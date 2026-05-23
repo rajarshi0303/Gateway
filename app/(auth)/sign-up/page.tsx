@@ -7,23 +7,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import LoginForm from "./login-form";
+import SignUpForm from "./sign-up-form";
 
-export default function LoginPage() {
+export default function SignUpPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 dark:bg-black">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>Welcome back. Enter your credentials to continue.</CardDescription>
+          <CardTitle>Create an account</CardTitle>
+          <CardDescription>Sign up to get started.</CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginForm />
+          <SignUpForm />
         </CardContent>
         <CardFooter className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="ml-1 font-medium text-foreground underline-offset-4 hover:underline">
-            Sign up
+          Already have an account?{" "}
+          <Link href="/sign-in" className="ml-1 font-medium text-foreground underline-offset-4 hover:underline">
+            Sign in
           </Link>
         </CardFooter>
       </Card>

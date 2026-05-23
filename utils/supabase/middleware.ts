@@ -4,8 +4,8 @@ import { type NextRequest, NextResponse } from "next/server";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-const AUTH_ROUTES = ["/login", "/signup"];
-const PROTECTED_PREFIXES = ["/dashboard"];
+const AUTH_ROUTES = ["/sign-in", "/sign-up"];
+const REQUIRES_AUTH_PREFIXES = ["/dashboard", "/onboarding"];
 
 export const updateSession = async (request: NextRequest) => {
   let supabaseResponse = NextResponse.next({ request });
@@ -30,19 +30,18 @@ export const updateSession = async (request: NextRequest) => {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-
-  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p));
-  if (!user && isProtected) {
+  const redirectTo = (target: string) => {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = target;
     return NextResponse.redirect(url);
+  };
+
+  if (!user && REQUIRES_AUTH_PREFIXES.some((p) => pathname.startsWith(p))) {
+    return redirectTo("/sign-in");
   }
 
-  const isAuthRoute = AUTH_ROUTES.includes(pathname);
-  if (user && isAuthRoute) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+  if (user && AUTH_ROUTES.includes(pathname)) {
+    return redirectTo("/dashboard");
   }
 
   return supabaseResponse;

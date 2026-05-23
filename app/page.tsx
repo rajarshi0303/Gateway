@@ -5,10 +5,10 @@ export default function Home() {
   return (
     <div className="flex min-h-screen flex-col items-center bg-zinc-50 font-sans dark:bg-black">
       <header className="flex w-full max-w-3xl items-center justify-end gap-4 px-16 py-6 text-sm">
-        <Link href="/login" className="font-medium hover:underline">
+        <Link href="/sign-in" className="font-medium hover:underline">
           Sign in
         </Link>
-        <Link href="/signup" className="font-medium hover:underline">
+        <Link href="/sign-up" className="font-medium hover:underline">
           Sign up
         </Link>
         <Link href="/dashboard" className="font-medium hover:underline">

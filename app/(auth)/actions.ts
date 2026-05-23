@@ -61,5 +61,5 @@ export async function signOut() {
   const supabase = createClient(await cookies());
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
-  redirect("/login");
+  redirect("/sign-in");
 }

@@ -4,16 +4,27 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signIn, type AuthActionState } from "../actions";
+import { signUp, type AuthActionState } from "../actions";
 
-export default function LoginForm() {
+export default function SignUpForm() {
   const [state, formAction, isPending] = useActionState<AuthActionState, FormData>(
-    signIn,
+    signUp,
     undefined
   );
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="fullName">Full name</Label>
+        <Input
+          id="fullName"
+          name="fullName"
+          type="text"
+          autoComplete="name"
+          required
+          disabled={isPending}
+        />
+      </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -31,7 +42,8 @@ export default function LoginForm() {
           id="password"
           name="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete="new-password"
+          minLength={8}
           required
           disabled={isPending}
         />
@@ -44,7 +56,7 @@ export default function LoginForm() {
       )}
 
       <Button type="submit" disabled={isPending}>
-        {isPending ? "Signing in..." : "Sign in"}
+        {isPending ? "Creating account..." : "Create account"}
       </Button>
     </form>
   );
