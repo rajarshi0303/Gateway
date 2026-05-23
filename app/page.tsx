@@ -1,8 +1,20 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
+    <div className="flex min-h-screen flex-col items-center bg-zinc-50 font-sans dark:bg-black">
+      <header className="flex w-full max-w-3xl items-center justify-end gap-4 px-16 py-6 text-sm">
+        <Link href="/login" className="font-medium hover:underline">
+          Sign in
+        </Link>
+        <Link href="/signup" className="font-medium hover:underline">
+          Sign up
+        </Link>
+        <Link href="/dashboard" className="font-medium hover:underline">
+          Dashboard
+        </Link>
+      </header>
       <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
         <Image
           className="dark:invert"
