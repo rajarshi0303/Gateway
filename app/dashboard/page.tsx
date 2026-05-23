@@ -22,6 +22,14 @@ export default async function DashboardPage() {
           Dashboard
         </Link>
         <div className="flex items-center gap-4">
+          {role === "admin" && (
+            <Link
+              href="/dashboard/team"
+              className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"
+            >
+              Team
+            </Link>
+          )}
           <OrganizationSwitcher
             afterSelectOrganizationUrl="/dashboard"
             afterCreateOrganizationUrl="/dashboard"
