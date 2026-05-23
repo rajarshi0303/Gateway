@@ -1,11 +1,16 @@
-import { currentUser } from "@clerk/nextjs/server";
-import { UserButton } from "@clerk/nextjs";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { syncUser } from "@/lib/sync-user";
+import { syncOrganization } from "@/lib/sync-organization";
 
 export default async function DashboardPage() {
   await syncUser();
+  const membership = await syncOrganization();
+  const { orgRole } = await auth();
   const user = await currentUser();
+
+  const role = orgRole === "org:admin" ? "admin" : "member";
 
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
@@ -16,14 +21,32 @@ export default async function DashboardPage() {
         >
           Dashboard
         </Link>
-        <UserButton />
+        <div className="flex items-center gap-4">
+          <OrganizationSwitcher
+            afterSelectOrganizationUrl="/dashboard"
+            afterCreateOrganizationUrl="/dashboard"
+            hidePersonal
+          />
+          <UserButton />
+        </div>
       </header>
       <main className="flex flex-1 flex-col items-start gap-4 px-8 py-12">
         <h1 className="text-3xl font-semibold tracking-tight text-black dark:text-zinc-50">
           Welcome, {user?.firstName ?? user?.username ?? "friend"}
         </h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Active organization:{" "}
+          <span className="font-medium text-black dark:text-zinc-50">
+            {membership?.org_name ?? "—"}
+          </span>{" "}
+          · Role:{" "}
+          <span className="font-medium text-black dark:text-zinc-50">
+            {role}
+          </span>
+        </p>
         <p className="max-w-md text-zinc-600 dark:text-zinc-400">
-          This is your protected dashboard. Only signed-in users can see it.
+          This is your protected dashboard. Only signed-in users with an
+          organization can see it.
         </p>
       </main>
     </div>

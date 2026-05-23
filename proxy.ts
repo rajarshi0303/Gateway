@@ -1,10 +1,29 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isProtectedRoute = createRouteMatcher(["/dashboard(.*)"]);
+const isOnboardingRoute = createRouteMatcher(["/onboarding(.*)"]);
+const isCreateOrgRoute = createRouteMatcher([
+  "/onboarding/create-organization",
+]);
 
 export default clerkMiddleware(async (auth, request) => {
   if (isProtectedRoute(request)) {
     await auth.protect();
+    const { orgId } = await auth();
+    if (!orgId) {
+      return NextResponse.redirect(
+        new URL("/onboarding/create-organization", request.url),
+      );
+    }
+  }
+
+  if (isOnboardingRoute(request)) {
+    await auth.protect();
+    const { orgId } = await auth();
+    if (orgId && isCreateOrgRoute(request)) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
   }
 });
 
