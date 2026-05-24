@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import {
+  BookOpen,
   ChevronsUpDown,
   Code,
   KeyRound,
@@ -59,6 +60,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Code,
     adminOnly: true,
   },
+  { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
   { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
 ];
 
