@@ -1,5 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { OrganizationSwitcher, UserButton } from "@clerk/nextjs";
+import { SignOutButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { syncUser } from "@/lib/sync-user";
 import { syncOrganization } from "@/lib/sync-organization";
@@ -36,12 +36,11 @@ export default async function DashboardPage() {
           >
             Account
           </Link>
-          <OrganizationSwitcher
-            afterSelectOrganizationUrl="/dashboard"
-            afterCreateOrganizationUrl="/dashboard"
-            hidePersonal
-          />
-          <UserButton />
+          <SignOutButton redirectUrl="/">
+            <button className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50">
+              Logout
+            </button>
+          </SignOutButton>
         </div>
       </header>
       <main className="flex flex-1 flex-col items-start gap-4 px-8 py-12">
