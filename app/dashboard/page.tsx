@@ -30,6 +30,12 @@ export default async function DashboardPage() {
               Team
             </Link>
           )}
+          <Link
+            href="/dashboard/account"
+            className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"
+          >
+            Account
+          </Link>
           <OrganizationSwitcher
             afterSelectOrganizationUrl="/dashboard"
             afterCreateOrganizationUrl="/dashboard"
