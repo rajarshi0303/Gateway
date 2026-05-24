@@ -1,5 +1,4 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
@@ -39,21 +38,15 @@ export default async function AccountPage() {
   const confirmTarget = user.username ?? primaryEmail;
 
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-      <header className="flex items-center justify-between border-b border-zinc-200 px-8 py-4 dark:border-zinc-800">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/dashboard"
-            className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"
-          >
-            ← Dashboard
-          </Link>
-          <span className="text-lg font-semibold text-black dark:text-zinc-50">
-            Manage Account
-          </span>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
+          Manage Account
+        </h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Update your profile, emails, password, and account settings.
+        </p>
+      </div>
         <section className="flex flex-col gap-4">
           <div>
             <h2 className="text-lg font-semibold tracking-tight text-black dark:text-zinc-50">
@@ -123,7 +116,6 @@ export default async function AccountPage() {
           </div>
           <DeleteAccount expectedConfirm={confirmTarget} />
         </section>
-      </main>
-    </div>
+    </main>
   );
 }
