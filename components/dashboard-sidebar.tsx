@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import {
   ChevronsUpDown,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   UserCog,
@@ -45,6 +46,12 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  {
+    label: "Provider Keys",
+    href: "/dashboard/provider-keys",
+    icon: KeyRound,
+    adminOnly: true,
+  },
   { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
 ];
 
