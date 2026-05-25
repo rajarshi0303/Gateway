@@ -10,6 +10,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  ScrollText,
   UserCog,
   Users,
 } from "lucide-react";
@@ -59,6 +60,11 @@ const NAV_ITEMS: NavItem[] = [
     href: "/dashboard/api-keys",
     icon: Code,
     adminOnly: true,
+  },
+  {
+    label: "Request Logs",
+    href: "/dashboard/request-logs",
+    icon: ScrollText,
   },
   { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
   { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
