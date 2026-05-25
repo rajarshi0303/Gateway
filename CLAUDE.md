@@ -1,0 +1,97 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+- `npm run dev` — start Next.js dev server on http://localhost:3000
+- `npm run build` — production build
+- `npm run start` — run the production build
+- `npm run lint` — ESLint (flat config in `eslint.config.mjs`, extends `eslint-config-next`)
+
+No test runner is configured.
+
+## Stack
+
+Next.js 16 (App Router) + React 19 + TypeScript, Tailwind v4 (PostCSS), shadcn/ui + Radix, TanStack Query/Table, Zustand, Zod, sonner. Auth via Clerk; data store via Supabase (server-side admin client only). Path alias `@/*` → repo root (see `tsconfig.json`).
+
+## Architecture
+
+This is the **frontend / BFF** for a multi-tenant API gateway product. It does not own most business data — it proxies to a separate backend service (`BACKEND_URL`) for gateway/API-key/provider-key/request-log operations, and uses Supabase directly only for user/org identity mirroring.
+
+### Auth + tenancy flow
+
+1. `proxy.ts` is the Clerk middleware (note: not the conventional `middleware.ts` filename — Next is configured to pick this up via the `matcher` config exported there). It:
+   - Protects `/dashboard/*` (requires sign-in) and redirects to `/onboarding/create-organization` when the user has no active `orgId`.
+   - Restricts `/dashboard/team/*` to `org:admin`.
+   - Leaves `/invite/*` open so Clerk invitation links resolve.
+2. After Clerk auth, server code calls `lib/sync-user.ts` (`syncUser`) and `lib/sync-organization.ts` to upsert the Clerk identity into Supabase `users` / `organizations` tables. These run with the **service role key** via `lib/supabase/admin.ts` — there is no anon/RLS client; treat the Supabase layer as trusted-server-only (the file uses `import "server-only"`).
+3. All other data access goes through `lib/backend/client.ts` (`backend.get/post/delete`). It attaches the Clerk session token as `Authorization: Bearer <token>` and the remote backend is responsible for tenant scoping. `BackendError` carries status + parsed body so server actions can map it to user-facing messages.
+
+### Server actions pattern
+
+Each dashboard feature directory (e.g. `app/dashboard/api-keys/`, `app/dashboard/provider-keys/`) follows the same shape:
+
+- `actions.ts` — `"use server"` actions that (a) re-check auth/role via `auth()` from Clerk, (b) validate FormData with a Zod schema from `lib/validations/*`, (c) call `backend.*`, (d) `revalidatePath` on success.
+- `action-state.ts` — discriminated-union result types (`{ ok: true, ... } | { ok: false, error }`) consumed by `useActionState` in client components.
+- `page.tsx` — server component that fetches initial data via `backend.get` and passes it to client table/form components.
+- `*-table.tsx`, `*-form.tsx`, `create-*-dialog.tsx` — client components using TanStack Table + shadcn primitives.
+
+When adding a new dashboard feature, mirror this structure rather than inventing a new pattern. Admin-only mutations must re-check `orgRole === "org:admin"` inside the action (the middleware check alone is not sufficient — server actions can be invoked directly).
+
+### Database schema
+
+SQL migrations live in `migrations/` and are applied externally (no migration runner is wired into this repo). The numeric prefix is the ordering. Core tables: `users`, `organizations`, `provider_keys` (BYO LLM provider credentials), `gateway_api_keys` (keys this gateway issues to customers), `request_logs` (proxied LLM call history with token/metadata columns). When changing a table, add a new numbered migration rather than editing an existing one.
+
+### UI conventions
+
+- shadcn components live under `components/ui/` and are owned by this repo (see `components.json`) — edit them directly when needed, don't wrap.
+- Theme tokens are CSS variables in `app/globals.css`; Tailwind v4 reads them directly (no `tailwind.config.*` file).
+- Toast via `sonner` (`Toaster` mounted in root layout); tooltips via the global `TooltipProvider` in `app/layout.tsx`.
+- Clerk components are themed with `@clerk/ui` `shadcn` theme — pass `appearance={{ theme: shadcn }}` if mounting new Clerk widgets.
+
+## Project structure
+
+```
+app/
+  layout.tsx, providers.tsx       # Clerk + TanStack Query + Tooltip + Toaster providers
+  page.tsx                        # marketing/landing
+  sign-in/, sign-up/              # Clerk catch-all routes
+  invite/accept/                  # invitation acceptance (unprotected)
+  onboarding/create-organization/ # forced when user has no orgId
+  dashboard/
+    layout.tsx, page.tsx          # sidebar shell + overview
+    account/                      # profile, password, emails, delete (server actions)
+    api-keys/                     # gateway-issued keys (create/revoke)
+    provider-keys/                # BYO LLM provider creds
+    request-logs/                 # proxied request history table
+    team/                         # org members + invites (admin-only)
+    docs/                         # in-app docs with code-block component
+components/
+  dashboard-sidebar.tsx, data-table.tsx
+  ui/                             # shadcn primitives (owned, editable)
+lib/
+  backend/client.ts               # authed fetch to BACKEND_URL
+  supabase/admin.ts               # service-role client (server-only)
+  sync-user.ts, sync-organization.ts
+  validations/                    # Zod schemas per feature
+  utils.ts                        # cn() etc
+hooks/use-mobile.ts
+migrations/                       # numbered .sql files (applied externally)
+proxy.ts                          # Clerk middleware (not middleware.ts)
+Spec/Skills.txt
+```
+
+## Dependencies
+
+**Runtime:** `next` 16, `react` 19, `@clerk/nextjs` + `@clerk/ui`, `@supabase/ssr` + `@supabase/supabase-js`, `@tanstack/react-query`, `@tanstack/react-table`, `@tanstack/react-virtual`, `radix-ui`, `lucide-react`, `shadcn`, `class-variance-authority`, `clsx`, `tailwind-merge`, `tw-animate-css`, `next-themes`, `sonner`, `zod`, `zustand`.
+
+**Dev:** `typescript` 5, `eslint` 9 + `eslint-config-next`, `tailwindcss` 4 + `@tailwindcss/postcss`, `@types/node`, `@types/react`, `@types/react-dom`.
+
+## Environment variables
+
+Required for the app to boot:
+
+- `BACKEND_URL` — base URL of the gateway backend (no trailing slash needed; `lib/backend/client.ts` trims it).
+- `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — service-role access for `syncUser`/`syncOrganization`. **Never** expose the service role key to the client.
+- Clerk: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (standard Clerk env names).
