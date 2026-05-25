@@ -27,7 +27,7 @@ import {
 import { saveProviderKey } from "./actions";
 import { INITIAL_STATE, type ActionState } from "./action-state";
 
-const ALL_PROVIDERS: ProviderName[] = ["openai"];
+const ALL_PROVIDERS: ProviderName[] = ["openai", "anthropic"];
 
 export function AddKeyDialog({
   existingProviders,
