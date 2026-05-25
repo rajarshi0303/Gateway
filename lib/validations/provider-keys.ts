@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const providerNameSchema = z.enum(["openai"]);
+export const providerNameSchema = z.enum(["openai", "anthropic"]);
 export type ProviderName = z.infer<typeof providerNameSchema>;
 
 export const saveProviderKeySchema = z.object({
@@ -14,4 +14,5 @@ export const deleteProviderKeySchema = z.object({
 
 export const PROVIDER_LABELS: Record<ProviderName, string> = {
   openai: "OpenAI",
+  anthropic: "Anthropic",
 };
