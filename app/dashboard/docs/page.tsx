@@ -2,7 +2,9 @@ import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CodeBlock } from "./code-block";
+import { DocsNav } from "./docs-nav";
 
 // --- Code samples ----------------------------------------------------------
 
@@ -164,15 +166,18 @@ try {
 }`;
 
 // Multi-provider routing
-const ROUTING_AUTO_TS = `// Provider is inferred from the model name. No SDK changes —
-// you keep using the OpenAI client.
-await openai.chat.completions.create({
-  model: "claude-3-5-sonnet-latest", // → routed to Anthropic
-  messages: [{ role: "user", content: "Hello" }],
-});
-
+const ROUTING_OPENAI_TS = `// Provider is inferred from the model name — no SDK changes.
+// gpt-*, o<digit>, chatgpt-*, and the legacy davinci-* / babbage-*
+// patterns are routed to OpenAI.
 await openai.chat.completions.create({
   model: "gpt-4o-mini", // → routed to OpenAI
+  messages: [{ role: "user", content: "Hello" }],
+});`;
+
+const ROUTING_ANTHROPIC_AUTO_TS = `// A claude-* model name auto-routes to Anthropic and is
+// translated to the Messages API on the fly — no SDK changes.
+await openai.chat.completions.create({
+  model: "claude-3-5-sonnet-latest", // → routed to Anthropic
   messages: [{ role: "user", content: "Hello" }],
 });`;
 
@@ -386,52 +391,6 @@ function PriceRow({
   );
 }
 
-function Toc() {
-  const items: Array<{ id: string; label: string }> = [
-    { id: "quickstart", label: "Quickstart" },
-    { id: "setup", label: "Setup" },
-    { id: "install", label: "Install the SDK" },
-    { id: "configure", label: "Configure your client" },
-    { id: "first-chat", label: "First chat completion" },
-    { id: "streaming", label: "Streaming" },
-    { id: "routing", label: "Multi-provider routing" },
-    { id: "metadata", label: "Tagging requests" },
-    { id: "log-fields", label: "Request log fields" },
-    { id: "headers", label: "OpenAI passthrough headers" },
-    { id: "request-id", label: "Request id & rate limits" },
-    { id: "reasoning", label: "Reasoning models & caching" },
-    { id: "vision", label: "Vision" },
-    { id: "tools", label: "Tool calling" },
-    { id: "structured", label: "Structured outputs" },
-    { id: "models", label: "Supported models" },
-    { id: "endpoints", label: "Endpoints" },
-    { id: "errors", label: "Errors" },
-    { id: "best-practices", label: "Best practices" },
-  ];
-  return (
-    <nav
-      aria-label="On this page"
-      className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950"
-    >
-      <p className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-        On this page
-      </p>
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-        {items.map((item) => (
-          <li key={item.id}>
-            <a
-              href={`#${item.id}`}
-              className="text-xs text-zinc-700 underline-offset-4 hover:text-black hover:underline dark:text-zinc-300 dark:hover:text-zinc-50"
-            >
-              {item.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
 // --- Page ------------------------------------------------------------------
 
 export default async function DocsPage() {
@@ -439,7 +398,8 @@ export default async function DocsPage() {
   if (!userId || !orgId) redirect("/dashboard");
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-12 px-8 py-12">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 justify-center gap-12 px-8 py-12">
+      <main className="flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-12">
       <header className="flex flex-col gap-3">
         <span className="font-mono text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
           Documentation
@@ -456,8 +416,6 @@ export default async function DocsPage() {
           rest of your code.
         </p>
       </header>
-
-      <Toc />
 
       {/* ------------------------------------------------------------------ */}
       <Section
@@ -623,122 +581,330 @@ export default async function DocsPage() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
-        id="routing"
-        title="Multi-provider routing"
-        description="The same OpenAI SDK call can target multiple providers. The gateway translates the request, the response, and the streaming SSE format on the fly — your client code doesn't change."
+        id="providers"
+        title="OpenAI & Anthropic"
+        description="The same OpenAI SDK call can target either provider — the gateway routes by model name and translates the request, response, and streaming SSE format on the fly. Everything above is identical for both; only the provider-specific details below differ. Pick a tab for the provider you're calling."
       >
-        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-          1. Auto-route by model name
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Model names matching <code className="font-mono">gpt-*</code>,{" "}
-          <code className="font-mono">o&lt;digit&gt;</code>,{" "}
-          <code className="font-mono">chatgpt-*</code>, or the legacy{" "}
-          <code className="font-mono">davinci-*</code> /{" "}
-          <code className="font-mono">babbage-*</code> patterns are routed to
-          OpenAI. Names starting with <code className="font-mono">claude-</code>{" "}
-          are routed to Anthropic and translated to the Messages API.
-        </p>
-        <CodeBlock language="typescript" code={ROUTING_AUTO_TS} />
+        <Tabs defaultValue="openai">
+          <TabsList className="w-full sm:w-auto">
+            <TabsTrigger value="openai">OpenAI</TabsTrigger>
+            <TabsTrigger value="anthropic">Anthropic</TabsTrigger>
+          </TabsList>
 
-        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-          2. Force a provider with a namespaced model id
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Prefix the model with the provider id and a slash to bypass auto-routing.
-          The prefix is stripped before the request reaches the upstream.
-        </p>
-        <CodeBlock language="typescript" code={ROUTING_NAMESPACED_TS} />
+          {/* ---- OpenAI ------------------------------------------------- */}
+          <TabsContent value="openai" className="flex flex-col gap-10 pt-2">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Route to OpenAI
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Model names matching <code className="font-mono">gpt-*</code>,{" "}
+                <code className="font-mono">o&lt;digit&gt;</code>,{" "}
+                <code className="font-mono">chatgpt-*</code>, or the legacy{" "}
+                <code className="font-mono">davinci-*</code> /{" "}
+                <code className="font-mono">babbage-*</code> patterns are routed
+                to OpenAI automatically &mdash; no SDK changes. To force the
+                route for a custom or ambiguous name, prefix it with{" "}
+                <code className="font-mono">openai/</code>; the prefix is
+                stripped before the request reaches the upstream.
+              </p>
+              <CodeBlock language="typescript" code={ROUTING_OPENAI_TS} />
+            </div>
 
-        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-          3. Pass provider-specific fields via{" "}
-          <code className="font-mono">provider_options</code>
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The <code className="font-mono">provider_options</code> envelope
-          serves two purposes: its sole top-level key forces the routing
-          target, and its value carries provider-specific request fields that
-          don&apos;t exist in the OpenAI shape. Only an allowlist of fields
-          is forwarded &mdash; anything that would clobber a translated field
-          (<code className="font-mono">model</code>,{" "}
-          <code className="font-mono">messages</code>,{" "}
-          <code className="font-mono">system</code>,{" "}
-          <code className="font-mono">tools</code>,{" "}
-          <code className="font-mono">max_tokens</code>) is dropped.
-        </p>
-        <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Anthropic passthrough fields">
-            <code className="font-mono">thinking</code>,{" "}
-            <code className="font-mono">top_k</code>,{" "}
-            <code className="font-mono">metadata</code>,{" "}
-            <code className="font-mono">service_tier</code>,{" "}
-            <code className="font-mono">container</code>,{" "}
-            <code className="font-mono">inference_geo</code>,{" "}
-            <code className="font-mono">output_config</code>,{" "}
-            <code className="font-mono">cache_control</code>.
-          </FeatureItem>
-          <FeatureItem title="OpenAI-only fields when routing to Anthropic">
-            Silently dropped:{" "}
-            <code className="font-mono">seed</code>,{" "}
-            <code className="font-mono">logprobs</code>,{" "}
-            <code className="font-mono">n</code>,{" "}
-            <code className="font-mono">parallel_tool_calls</code>,{" "}
-            <code className="font-mono">frequency_penalty</code>,{" "}
-            <code className="font-mono">presence_penalty</code>,{" "}
-            <code className="font-mono">logit_bias</code>. Anthropic
-            doesn&apos;t support them and the translator doesn&apos;t emulate.
-          </FeatureItem>
-          <FeatureItem title="Temperature is clamped">
-            OpenAI accepts <code className="font-mono">[0, 2]</code>;
-            Anthropic accepts <code className="font-mono">[0, 1]</code>. The
-            gateway clamps to <code className="font-mono">[0, 1]</code> for
-            Claude routes so you don&apos;t get an opaque upstream 400.
-          </FeatureItem>
-          <FeatureItem title="JSON mode is best-effort"><code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code> has no native
-            Anthropic equivalent. The gateway appends &ldquo;Respond with
-            valid JSON only&rdquo; to the system prompt. Use Anthropic&apos;s
-            native tool-use JSON for guarantees.
-          </FeatureItem>
-          <FeatureItem title="Stop reason mapping">
-            Anthropic <code className="font-mono">end_turn</code>,{" "}
-            <code className="font-mono">stop_sequence</code> &rarr;{" "}
-            <code className="font-mono">stop</code>;{" "}
-            <code className="font-mono">max_tokens</code> &rarr;{" "}
-            <code className="font-mono">length</code>;{" "}
-            <code className="font-mono">tool_use</code> &rarr;{" "}
-            <code className="font-mono">tool_calls</code>;{" "}
-            <code className="font-mono">refusal</code> &rarr;{" "}
-            <code className="font-mono">content_filter</code>.
-          </FeatureItem>
-          <FeatureItem title="max_tokens defaults to 4096">
-            Anthropic requires <code className="font-mono">max_tokens</code>;
-            OpenAI doesn&apos;t. If you omit it, the gateway sends 4096 so
-            requests don&apos;t fail upstream.
-          </FeatureItem>
-          <FeatureItem title="Prompt caching activation differs">
-            OpenAI caches prompts ≥ 1024 tokens automatically. Anthropic
-            requires explicit <code className="font-mono">cache_control</code>{" "}
-            markers on individual message blocks &mdash; the OpenAI-shape
-            translator doesn&apos;t add them. To use Anthropic caching today,
-            send native Anthropic messages via{" "}
-            <code className="font-mono">provider_options.anthropic</code>{" "}
-            with the cache markers in place.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info" title="Store an Anthropic key first">
-          Calls to a <code className="font-mono">claude-*</code> model
-          require an Anthropic key stored under{" "}
-          <Link
-            href="/dashboard/provider-keys"
-            className="font-medium underline underline-offset-2"
-          >
-            Provider Keys
-          </Link>
-          . Without one the gateway returns{" "}
-          <code className="font-mono">400 missing_provider_key</code>.
-          Each organization can store one key per provider.
-        </Callout>
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Forward organization &amp; project headers
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                If you scope your OpenAI usage by org/project, set the headers
+                on the SDK request &mdash; AI Gate forwards them to OpenAI
+                unchanged.
+              </p>
+              <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
+              <Callout tone="info">
+                Only{" "}
+                <code className="font-mono">OpenAI-Organization</code>,{" "}
+                <code className="font-mono">OpenAI-Project</code>, and{" "}
+                <code className="font-mono">OpenAI-Beta</code> are forwarded.
+                Arbitrary <code className="font-mono">X-*</code> headers are not
+                &mdash; use the{" "}
+                <a href="#metadata" className="font-medium underline underline-offset-2">
+                  metadata field
+                </a>{" "}
+                on the request body for custom tagging.
+              </Callout>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Reasoning models &amp; prompt caching
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Reasoning models (o-series and GPT-5 reasoning) and prompt cache
+                hits are both surfaced as separate token counts on the request
+                log.
+              </p>
+              <CodeBlock language="typescript" code={REASONING_TS} />
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FeatureItem title="Reasoning tokens">
+                  Logged as <code className="font-mono">reasoning_tokens</code>.
+                  Already included in <code className="font-mono">completion_tokens</code>{" "}
+                  and billed at the output rate &mdash; this column lets you audit
+                  how much spend is invisible &ldquo;thinking&rdquo;.
+                </FeatureItem>
+                <FeatureItem title="Prompt cache hits">
+                  OpenAI caches prompts ≥ 1024 tokens automatically. Cached input
+                  is logged as <code className="font-mono">cached_input_tokens</code>{" "}
+                  and billed at the cached rate (about 50% of the standard input
+                  price for most models).
+                </FeatureItem>
+              </ul>
+              <Callout tone="info" title="Long reasoning calls">
+                The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
+                per request. If you use <code className="font-mono">o1-pro</code>{" "}
+                or other slow reasoning configs, bump the SDK&apos;s request{" "}
+                <code className="font-mono">timeout</code> to match.
+              </Callout>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Supported models &amp; pricing
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Any chat model OpenAI accepts is proxied. The models below have
+                authoritative price entries used to compute{" "}
+                <code className="font-mono">cost_usd</code> on every log row;
+                others are accepted but logged with NULL cost until pricing is
+                added.
+              </p>
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <table className="w-full text-left">
+                  <thead className="bg-zinc-50 dark:bg-zinc-950">
+                    <tr>
+                      <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Model
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Input / 1K
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Output / 1K
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Cached / 1K
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="pl-4">
+                    <PriceRow model="gpt-5.5" input="$0.005" output="$0.030" cached="$0.0005" />
+                    <PriceRow model="gpt-5.5-pro" input="$0.030" output="$0.180" />
+                    <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
+                    <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
+                    <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
+                    <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
+                    <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
+                    <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
+                    <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
+                    <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
+                    <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
+                    <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
+                    <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
+                    <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
+                    <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
+                  </tbody>
+                </table>
+              </div>
+              <Callout tone="info">
+                Legacy <code className="font-mono">gpt-4</code>,{" "}
+                <code className="font-mono">gpt-4-turbo</code>, and{" "}
+                <code className="font-mono">gpt-3.5-turbo</code> are also priced
+                (no prompt-cache discount). Costs are rounded to six decimals;
+                unknown models are accepted but log a warning and store{" "}
+                <code className="font-mono">cost_usd = NULL</code>.
+              </Callout>
+            </div>
+          </TabsContent>
+
+          {/* ---- Anthropic ---------------------------------------------- */}
+          <TabsContent value="anthropic" className="flex flex-col gap-10 pt-2">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Route to Anthropic
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                A model name starting with <code className="font-mono">claude-</code>{" "}
+                auto-routes to Anthropic and is translated to the Messages API.
+                Your client code stays the OpenAI SDK.
+              </p>
+              <CodeBlock language="typescript" code={ROUTING_ANTHROPIC_AUTO_TS} />
+
+              <h4 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+                Force the route with a namespaced model id
+              </h4>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Prefix the model with <code className="font-mono">anthropic/</code>{" "}
+                to bypass auto-routing when a custom or ambiguous model name
+                doesn&apos;t match the routing regex. The prefix is stripped
+                before the request reaches the upstream.
+              </p>
+              <CodeBlock language="typescript" code={ROUTING_NAMESPACED_TS} />
+
+              <h4 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+                Pass provider-specific fields via{" "}
+                <code className="font-mono">provider_options</code>
+              </h4>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                The <code className="font-mono">provider_options</code> envelope
+                serves two purposes: its sole top-level key forces the routing
+                target, and its value carries provider-specific request fields
+                that don&apos;t exist in the OpenAI shape. Only an allowlist of
+                fields is forwarded &mdash; anything that would clobber a
+                translated field (<code className="font-mono">model</code>,{" "}
+                <code className="font-mono">messages</code>,{" "}
+                <code className="font-mono">system</code>,{" "}
+                <code className="font-mono">tools</code>,{" "}
+                <code className="font-mono">max_tokens</code>) is dropped.
+              </p>
+              <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
+              <Callout tone="info" title="Store an Anthropic key first">
+                Calls to a <code className="font-mono">claude-*</code> model
+                require an Anthropic key stored under{" "}
+                <Link
+                  href="/dashboard/provider-keys"
+                  className="font-medium underline underline-offset-2"
+                >
+                  Provider Keys
+                </Link>
+                . Without one the gateway returns{" "}
+                <code className="font-mono">400 missing_provider_key</code>.
+                Each organization can store one key per provider.
+              </Callout>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Translation caveats
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                OpenAI-shaped requests are translated into the Anthropic Messages
+                API. A handful of fields behave differently on Claude routes:
+              </p>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FeatureItem title="Anthropic passthrough fields">
+                  <code className="font-mono">thinking</code>,{" "}
+                  <code className="font-mono">top_k</code>,{" "}
+                  <code className="font-mono">metadata</code>,{" "}
+                  <code className="font-mono">service_tier</code>,{" "}
+                  <code className="font-mono">container</code>,{" "}
+                  <code className="font-mono">inference_geo</code>,{" "}
+                  <code className="font-mono">output_config</code>,{" "}
+                  <code className="font-mono">cache_control</code>.
+                </FeatureItem>
+                <FeatureItem title="OpenAI-only fields when routing to Anthropic">
+                  Silently dropped:{" "}
+                  <code className="font-mono">seed</code>,{" "}
+                  <code className="font-mono">logprobs</code>,{" "}
+                  <code className="font-mono">n</code>,{" "}
+                  <code className="font-mono">parallel_tool_calls</code>,{" "}
+                  <code className="font-mono">frequency_penalty</code>,{" "}
+                  <code className="font-mono">presence_penalty</code>,{" "}
+                  <code className="font-mono">logit_bias</code>. Anthropic
+                  doesn&apos;t support them and the translator doesn&apos;t emulate.
+                </FeatureItem>
+                <FeatureItem title="Temperature is clamped">
+                  OpenAI accepts <code className="font-mono">[0, 2]</code>;
+                  Anthropic accepts <code className="font-mono">[0, 1]</code>. The
+                  gateway clamps to <code className="font-mono">[0, 1]</code> for
+                  Claude routes so you don&apos;t get an opaque upstream 400.
+                </FeatureItem>
+                <FeatureItem title="JSON mode is best-effort"><code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code> has no native
+                  Anthropic equivalent. The gateway appends &ldquo;Respond with
+                  valid JSON only&rdquo; to the system prompt. Use Anthropic&apos;s
+                  native tool-use JSON for guarantees.
+                </FeatureItem>
+                <FeatureItem title="Stop reason mapping">
+                  Anthropic <code className="font-mono">end_turn</code>,{" "}
+                  <code className="font-mono">stop_sequence</code> &rarr;{" "}
+                  <code className="font-mono">stop</code>;{" "}
+                  <code className="font-mono">max_tokens</code> &rarr;{" "}
+                  <code className="font-mono">length</code>;{" "}
+                  <code className="font-mono">tool_use</code> &rarr;{" "}
+                  <code className="font-mono">tool_calls</code>;{" "}
+                  <code className="font-mono">refusal</code> &rarr;{" "}
+                  <code className="font-mono">content_filter</code>.
+                </FeatureItem>
+                <FeatureItem title="max_tokens defaults to 4096">
+                  Anthropic requires <code className="font-mono">max_tokens</code>;
+                  OpenAI doesn&apos;t. If you omit it, the gateway sends 4096 so
+                  requests don&apos;t fail upstream.
+                </FeatureItem>
+                <FeatureItem title="Prompt caching activation differs">
+                  OpenAI caches prompts ≥ 1024 tokens automatically. Anthropic
+                  requires explicit <code className="font-mono">cache_control</code>{" "}
+                  markers on individual message blocks &mdash; the OpenAI-shape
+                  translator doesn&apos;t add them. To use Anthropic caching today,
+                  send native Anthropic messages via{" "}
+                  <code className="font-mono">provider_options.anthropic</code>{" "}
+                  with the cache markers in place.
+                </FeatureItem>
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                Supported models &amp; pricing
+              </h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                The Claude models below have authoritative price entries used to
+                compute <code className="font-mono">cost_usd</code> on every log
+                row; others are accepted but logged with NULL cost until pricing
+                is added.
+              </p>
+              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                <table className="w-full text-left">
+                  <thead className="bg-zinc-50 dark:bg-zinc-950">
+                    <tr>
+                      <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Model
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Input / 1K
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Output / 1K
+                      </th>
+                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                        Cache read / 1K
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="pl-4">
+                    <PriceRow model="claude-opus-4-7" input="$0.015" output="$0.075" cached="$0.0015" />
+                    <PriceRow model="claude-opus-4-6" input="$0.015" output="$0.075" cached="$0.0015" />
+                    <PriceRow model="claude-opus-4-5" input="$0.015" output="$0.075" cached="$0.0015" />
+                    <PriceRow model="claude-sonnet-4-6" input="$0.003" output="$0.015" cached="$0.0003" />
+                    <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
+                    <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
+                    <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
+                    <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
+                    <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
+                    <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
+                    <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
+                  </tbody>
+                </table>
+              </div>
+              <Callout tone="info">
+                Anthropic billing semantics differ from OpenAI: cache{" "}
+                <em>reads</em> are billed separately from{" "}
+                <code className="font-mono">input_tokens</code> (not subtracted
+                from it), and cache <em>creation</em> tokens carry a premium that
+                isn&apos;t tracked here yet &mdash; so cache-warm requests
+                undercount by the write premium.
+              </Callout>
+            </div>
+          </TabsContent>
+        </Tabs>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -815,24 +981,6 @@ export default async function DocsPage() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
-        id="headers"
-        title="Forward OpenAI organization & project headers"
-        description="If you scope your OpenAI usage by org/project, set the headers on the SDK request — AI Gate forwards them to OpenAI unchanged."
-      >
-        <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
-        <Callout tone="info">
-          Only{" "}
-          <code className="font-mono">OpenAI-Organization</code>,{" "}
-          <code className="font-mono">OpenAI-Project</code>, and{" "}
-          <code className="font-mono">OpenAI-Beta</code> are forwarded.
-          Arbitrary <code className="font-mono">X-*</code> headers are not
-          &mdash; use the <a href="#metadata" className="font-medium underline underline-offset-2">metadata field</a>{" "}
-          on the request body for custom tagging.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
         id="request-id"
         title="Read the upstream request id and rate-limit headers"
         description="AI Gate echoes OpenAI's request id and rate-limit headers back to you so SDK retry logic and your own support workflows keep working."
@@ -845,35 +993,6 @@ export default async function DocsPage() {
           OpenAI <code className="font-mono">x-ratelimit-*</code> headers
           (limit/remaining/reset for both requests and tokens).
         </p>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="reasoning"
-        title="Reasoning models & prompt caching"
-        description="Reasoning models (o-series and GPT-5 reasoning) and prompt cache hits are both surfaced as separate token counts on the request log."
-      >
-        <CodeBlock language="typescript" code={REASONING_TS} />
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Reasoning tokens">
-            Logged as <code className="font-mono">reasoning_tokens</code>.
-            Already included in <code className="font-mono">completion_tokens</code>{" "}
-            and billed at the output rate &mdash; this column lets you audit
-            how much spend is invisible &ldquo;thinking&rdquo;.
-          </FeatureItem>
-          <FeatureItem title="Prompt cache hits">
-            OpenAI caches prompts ≥ 1024 tokens automatically. Cached input
-            is logged as <code className="font-mono">cached_input_tokens</code>{" "}
-            and billed at the cached rate (about 50% of the standard input
-            price for most models).
-          </FeatureItem>
-        </ul>
-        <Callout tone="info" title="Long reasoning calls">
-          The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
-          per request. If you use <code className="font-mono">o1-pro</code>{" "}
-          or other slow reasoning configs, bump the SDK&apos;s request{" "}
-          <code className="font-mono">timeout</code> to match.
-        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -911,100 +1030,6 @@ export default async function DocsPage() {
           tool-augmented JSON, and the full structured-outputs schema flow
           all work the same way they do against OpenAI directly.
         </p>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="models"
-        title="Supported models & pricing"
-        description="Any chat model OpenAI accepts will be proxied. The models below have authoritative price entries used to compute cost_usd on every log row — others are accepted but logged with NULL cost until pricing is added."
-      >
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full text-left">
-            <thead className="bg-zinc-50 dark:bg-zinc-950">
-              <tr>
-                <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Model
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Input / 1K
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Output / 1K
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Cached / 1K
-                </th>
-              </tr>
-            </thead>
-            <tbody className="pl-4">
-              <PriceRow model="gpt-5.5" input="$0.005" output="$0.030" cached="$0.0005" />
-              <PriceRow model="gpt-5.5-pro" input="$0.030" output="$0.180" />
-              <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
-              <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
-              <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
-              <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
-              <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
-              <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
-              <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
-              <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
-              <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
-              <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
-              <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
-              <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
-              <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
-            </tbody>
-          </table>
-        </div>
-        <p className="text-sm font-semibold text-black dark:text-zinc-50">
-          Anthropic (Claude)
-        </p>
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full text-left">
-            <thead className="bg-zinc-50 dark:bg-zinc-950">
-              <tr>
-                <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Model
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Input / 1K
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Output / 1K
-                </th>
-                <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Cache read / 1K
-                </th>
-              </tr>
-            </thead>
-            <tbody className="pl-4">
-              <PriceRow model="claude-opus-4-7" input="$0.015" output="$0.075" cached="$0.0015" />
-              <PriceRow model="claude-opus-4-6" input="$0.015" output="$0.075" cached="$0.0015" />
-              <PriceRow model="claude-opus-4-5" input="$0.015" output="$0.075" cached="$0.0015" />
-              <PriceRow model="claude-sonnet-4-6" input="$0.003" output="$0.015" cached="$0.0003" />
-              <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
-              <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
-              <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-              <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-              <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
-              <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
-              <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
-            </tbody>
-          </table>
-        </div>
-        <Callout tone="info">
-          Legacy <code className="font-mono">gpt-4</code>,{" "}
-          <code className="font-mono">gpt-4-turbo</code>, and{" "}
-          <code className="font-mono">gpt-3.5-turbo</code> are also priced
-          (no prompt-cache discount). Costs are rounded to six decimals;
-          unknown models are accepted but log a warning and store{" "}
-          <code className="font-mono">cost_usd = NULL</code>. Anthropic
-          billing semantics differ from OpenAI: cache <em>reads</em> are
-          billed separately from <code className="font-mono">input_tokens</code>{" "}
-          (not subtracted from it), and cache <em>creation</em> tokens carry
-          a premium that isn&apos;t tracked here yet &mdash; so cache-warm
-          requests undercount by the write premium.
-        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -1181,11 +1206,11 @@ export default async function DocsPage() {
           models, parallel tool calls, seed, logprobs &mdash; works through
           AI Gate unchanged. When routing to Anthropic, the gateway
           translates messages, tools, vision, and streaming SSE on the fly;
-          OpenAI-only fields are silently dropped &mdash; see{" "}
-          <a href="#routing" className="font-medium underline underline-offset-2">
-            Multi-provider routing
-          </a>
-          . Other OpenAI endpoints (embeddings, audio, images, responses,
+          OpenAI-only fields are silently dropped &mdash; see the{" "}
+          <a href="#providers" className="font-medium underline underline-offset-2">
+            OpenAI &amp; Anthropic
+          </a>{" "}
+          tabs. Other OpenAI endpoints (embeddings, audio, images, responses,
           batch) aren&apos;t proxied yet; track them on the{" "}
           <a href="#endpoints" className="font-medium underline underline-offset-2">
             Endpoints
@@ -1193,6 +1218,13 @@ export default async function DocsPage() {
           table.
         </p>
       </footer>
-    </main>
+      </main>
+
+      <aside className="hidden w-56 shrink-0 lg:block">
+        <div className="sticky top-20">
+          <DocsNav />
+        </div>
+      </aside>
+    </div>
   );
 }
