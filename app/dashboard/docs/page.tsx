@@ -206,6 +206,36 @@ await openai.chat.completions.create({
   messages: [{ role: "user", content: "Plan a complex refactor." }],
 });`;
 
+// Reliability: retry + provider fallback (gateway-only request fields)
+const RETRY_TS = `// Tune how many times the gateway retries a SINGLE provider on
+// transient failures (429 + 5xx, jittered backoff, Retry-After honored).
+// Clamped to 1-5; default is 3. Stripped from the body before forwarding.
+await openai.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Hi" }],
+  // @ts-expect-error gateway-only field, not in OpenAI's types
+  retry: { maxAttempts: 4 },
+});`;
+
+const FALLBACK_TS = `// If the primary provider keeps failing (429 / 5xx / network error
+// after its retries are exhausted), the gateway transparently retries
+// the SAME request against the next target in order and returns the
+// first success. The primary is routed normally by model name; each
+// fallback target names an explicit provider + model.
+await openai.chat.completions.create({
+  model: "gpt-4o", // primary
+  messages: [{ role: "user", content: "Summarize this incident report." }],
+  // @ts-expect-error gateway-only fields, not in OpenAI's types
+  fallback: {
+    enabled: true,
+    targets: [
+      { provider: "anthropic", model: "claude-sonnet-4-6" },
+      { provider: "openai",    model: "gpt-4o-mini" },
+    ],
+  },
+  retry: { maxAttempts: 3 }, // applies to EACH attempt above
+});`;
+
 // Responses API (OpenAI-only)
 const RESPONSES_TS = `// The Responses API is OpenAI's newer stateful primitive. Point the
 // same client at AI Gate's base URL — only OpenAI models are accepted
@@ -966,6 +996,116 @@ export default async function DocsPage() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="reliability"
+        title="Reliability: retry & fallback"
+        description="Two gateway-only request fields harden a call against transient upstream failures. retry tunes how aggressively a single provider is retried; fallback transparently fails over to other providers. Both are stripped from the body before it reaches any upstream — providers never see them."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Retry a single provider
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every call already retries transient upstream failures &mdash; 429
+            and 5xx (except <code className="font-mono">501</code>) &mdash; with
+            jittered exponential backoff that honors{" "}
+            <code className="font-mono">Retry-After</code>. Set{" "}
+            <code className="font-mono">retry.maxAttempts</code> to change the
+            ceiling. Values are clamped to{" "}
+            <code className="font-mono">1&ndash;5</code>; anything outside that
+            (or omitted) falls back to the default of{" "}
+            <code className="font-mono">3</code>.
+          </p>
+          <CodeBlock language="typescript" code={RETRY_TS} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Fail over to another provider
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Set <code className="font-mono">fallback.enabled: true</code> and
+            list ordered <code className="font-mono">targets</code>. When the
+            primary exhausts its retries on a transient failure, the gateway
+            replays the same request against each target in turn and returns the
+            first success &mdash; all before a single byte reaches your client,
+            so a failover is invisible to your code. Store a{" "}
+            <Link
+              href="/dashboard/provider-keys"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              provider key
+            </Link>{" "}
+            for every provider you target.
+          </p>
+          <CodeBlock language="typescript" code={FALLBACK_TS} />
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="When it fails over">
+              On <code className="font-mono">429</code>,{" "}
+              <code className="font-mono">5xx</code> (except{" "}
+              <code className="font-mono">501</code>), or a network error after
+              the primary&apos;s per-provider retries are exhausted &mdash; the
+              same transient class <code className="font-mono">retry</code>{" "}
+              already covers.
+            </FeatureItem>
+            <FeatureItem title="When it does NOT">
+              Permanent client errors are terminal:{" "}
+              <code className="font-mono">400</code>,{" "}
+              <code className="font-mono">401</code>,{" "}
+              <code className="font-mono">403</code>,{" "}
+              <code className="font-mono">404</code> &hellip; A bad or revoked
+              key won&apos;t be fixed by another provider, so the gateway
+              surfaces it immediately rather than masking a broken
+              configuration.
+            </FeatureItem>
+            <FeatureItem title="Pre-first-byte only">
+              Failover happens only before the response starts. Once a stream
+              has begun, a mid-stream error is terminal &mdash; the gateway
+              can&apos;t un-send bytes already delivered. Non-streaming calls can
+              fail over right up to the response.
+            </FeatureItem>
+            <FeatureItem title="Up to 5 targets">
+              <code className="font-mono">targets</code> is capped at{" "}
+              <span className="font-medium">5</span>; extra entries are dropped
+              (a server warning is logged). Malformed entries missing{" "}
+              <code className="font-mono">provider</code> or{" "}
+              <code className="font-mono">model</code> are skipped.
+            </FeatureItem>
+            <FeatureItem title="Skipped targets don't abort the chain">
+              A target naming an unknown model, an unsupported provider, or a
+              provider you haven&apos;t stored a key for is skipped (and logged),
+              and the gateway moves to the next target instead of failing the
+              request.
+            </FeatureItem>
+            <FeatureItem title="One log row per attempt">
+              Each failed-over or skipped attempt writes its own{" "}
+              <code className="font-mono">request_logs</code> row with{" "}
+              <code className="font-mono">status: error</code>, zero tokens, and
+              an <code className="font-mono">error_message</code> prefixed{" "}
+              <code className="font-mono">fallback_failover:</code> /{" "}
+              <code className="font-mono">fallback_skipped:</code>. The terminal
+              attempt is logged normally &mdash; expect multiple rows for one
+              client call when fallback engages.
+            </FeatureItem>
+          </ul>
+          <Callout tone="info" title="One shared deadline">
+            All attempts share the single{" "}
+            <span className="font-medium">5-minute</span> upstream deadline. A
+            slow primary leaves less time for fallbacks; the gateway will not
+            extend the timeout to fit the whole chain.
+          </Callout>
+          <Callout tone="warning" title="Retries and failover can bill twice">
+            If a provider actually processed your request but the response was
+            lost in transit (an edge 5xx or a dropped socket), the retry &mdash;
+            or the next fallback target &mdash; runs it again, and you&apos;re
+            billed for both. This is the standard tradeoff for automatic
+            failover; keep it in mind for expensive models and set{" "}
+            <code className="font-mono">maxAttempts</code> deliberately.
+          </Callout>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="metadata"
         title="Tag requests with metadata"
         description="Add arbitrary string tags to a request and they'll show up on the corresponding request log row for filtering and cost attribution."
@@ -1395,8 +1535,8 @@ export default async function DocsPage() {
           <ErrorRow
             status="502"
             type="gateway_error"
-            meaning="Network failure between gateway and OpenAI."
-            fix="The gateway already retried 3× (429 + 5xx with jittered backoff). Retry your request — if persistent, check status.openai.com."
+            meaning="Network failure between gateway and the upstream provider."
+            fix="The gateway already exhausted its retries (429 + 5xx, jittered backoff; up to retry.maxAttempts, default 3) and any configured fallback targets. Retry your request — if persistent, check the provider's status page."
           />
         </div>
         <Callout tone="info" title="Streaming clients">
@@ -1433,11 +1573,16 @@ export default async function DocsPage() {
             It costs nothing and makes the request log usable for cost
             attribution and abuse investigation.
           </FeatureItem>
-          <FeatureItem title="Let the gateway retry">
-            AI Gate already retries 429 and 5xx (except 501) up to 3 times
-            with jittered backoff, honoring{" "}
-            <code className="font-mono">Retry-After</code>. Disable client-side
-            retries on transient failures to avoid amplification.
+          <FeatureItem title="Let the gateway retry & fail over">
+            AI Gate retries 429 and 5xx (except 501) with jittered backoff,
+            honoring <code className="font-mono">Retry-After</code> &mdash; 3
+            attempts by default, tunable 1&ndash;5 via{" "}
+            <code className="font-mono">retry.maxAttempts</code>. Add{" "}
+            <a href="#reliability" className="font-medium underline underline-offset-2">
+              fallback targets
+            </a>{" "}
+            to fail over to another provider. Disable client-side retries on
+            transient failures to avoid amplification.
           </FeatureItem>
           <FeatureItem title="Set generous SDK timeouts">
             The proxy allows requests up to 5 minutes; SDK clients often
