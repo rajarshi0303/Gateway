@@ -1,0 +1,184 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
+import { Badge } from "@/components/ui/badge";
+import { CodeBlock } from "@/components/code-block";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { RequestLog } from "./columns";
+
+type PayloadResponse = {
+  request_body: unknown;
+  response_body: unknown;
+};
+
+const dateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+const numberFormatter = new Intl.NumberFormat();
+
+function formatCost(value: number | null): string {
+  if (value == null) return "—";
+  if (value === 0) return "$0";
+  if (value < 0.01) return `$${value.toFixed(6)}`;
+  return `$${value.toFixed(4)}`;
+}
+
+async function fetchPayload(id: string): Promise<PayloadResponse> {
+  const res = await fetch(`/api/request-logs/${id}/payload`, {
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as
+      | { error?: string }
+      | null;
+    throw new Error(body?.error ?? "Failed to load request payload.");
+  }
+  return (await res.json()) as PayloadResponse;
+}
+
+function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 text-xs">
+      <span className="text-zinc-500 dark:text-zinc-400">{label}</span>
+      <span className="font-mono tabular-nums text-black dark:text-zinc-50">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function PayloadBody({ body }: { body: unknown }) {
+  if (body == null) {
+    return (
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">Not captured.</p>
+    );
+  }
+  return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
+}
+
+export function RequestLogDetailSheet({
+  log,
+  open,
+  onOpenChange,
+}: {
+  log: RequestLog | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { data, isPending, isError, error } = useQuery({
+    queryKey: ["request-log-payload", log?.id],
+    queryFn: () => fetchPayload(log!.id),
+    // Payloads are immutable once written — never needs refetching.
+    staleTime: Infinity,
+    enabled: open && !!log,
+  });
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+        {log ? (
+          <>
+            <SheetHeader className="gap-1">
+              <SheetTitle className="font-mono text-sm">{log.model}</SheetTitle>
+              <SheetDescription className="flex items-center gap-2 text-xs">
+                <Badge variant="outline" className="capitalize">
+                  {log.provider}
+                </Badge>
+                <Badge
+                  variant={log.status === "ok" ? "secondary" : "destructive"}
+                >
+                  {log.status}
+                </Badge>
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  {dateFormatter.format(new Date(log.created_at))}
+                </span>
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6">
+              <div className="flex flex-col gap-1.5">
+                <MetaRow
+                  label="Tokens (in / out / total)"
+                  value={`${numberFormatter.format(log.input_tokens)} / ${numberFormatter.format(log.output_tokens)} / ${numberFormatter.format(log.total_tokens)}`}
+                />
+                <MetaRow label="Cost" value={formatCost(log.cost_usd)} />
+                <MetaRow
+                  label="Latency"
+                  value={`${numberFormatter.format(log.latency_ms)} ms`}
+                />
+                {log.provider_request_id ? (
+                  <MetaRow
+                    label="Request ID"
+                    value={log.provider_request_id}
+                  />
+                ) : null}
+                {log.error_message ? (
+                  <MetaRow
+                    label="Error"
+                    value={
+                      <span className="text-red-600 dark:text-red-400">
+                        {log.error_message}
+                      </span>
+                    }
+                  />
+                ) : null}
+              </div>
+
+              <Separator />
+
+              {isPending ? (
+                <div className="flex flex-col gap-3">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-32 w-full" />
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-32 w-full" />
+                </div>
+              ) : isError ? (
+                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                  {error instanceof Error
+                    ? error.message
+                    : "Failed to load request payload."}
+                </div>
+              ) : data.request_body == null && data.response_body == null ? (
+                <div className="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+                  No payload stored for this request. Payload logging was off
+                  when it was made; enable it in Organization settings to
+                  capture request and response bodies for future calls.
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                      Request body
+                    </h3>
+                    <PayloadBody body={data.request_body} />
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                      Response body
+                    </h3>
+                    <PayloadBody body={data.response_body} />
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        ) : null}
+      </SheetContent>
+    </Sheet>
+  );
+}

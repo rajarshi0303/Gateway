@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { DataTable } from "@/components/data-table";
 import { columns, type RequestLog } from "./columns";
+import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
 // How many of the most recent rows we pull in one request. DataTable paginates
 // this slice client-side (25/page); the API clamps anything larger.
@@ -60,6 +62,7 @@ async function fetchRequestLogs(): Promise<RequestLog[]> {
 }
 
 export function RequestLogsTable() {
+  const [selected, setSelected] = useState<RequestLog | null>(null);
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["request-logs"],
     queryFn: fetchRequestLogs,
@@ -82,10 +85,20 @@ export function RequestLogsTable() {
   }
 
   return (
-    <DataTable
-      columns={columns}
-      data={data}
-      emptyMessage="No requests logged yet. Make a call through the gateway to see it appear here."
-    />
+    <>
+      <DataTable
+        columns={columns}
+        data={data}
+        emptyMessage="No requests logged yet. Make a call through the gateway to see it appear here."
+        onRowClick={setSelected}
+      />
+      <RequestLogDetailSheet
+        log={selected}
+        open={selected !== null}
+        onOpenChange={(next) => {
+          if (!next) setSelected(null);
+        }}
+      />
+    </>
   );
 }

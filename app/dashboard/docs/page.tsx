@@ -3,7 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { CodeBlock } from "./code-block";
+import { CodeBlock } from "@/components/code-block";
 import { DocsNav } from "./docs-nav";
 
 // --- Code samples ----------------------------------------------------------
