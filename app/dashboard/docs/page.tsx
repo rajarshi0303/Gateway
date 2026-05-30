@@ -206,6 +206,53 @@ await openai.chat.completions.create({
   messages: [{ role: "user", content: "Plan a complex refactor." }],
 });`;
 
+// Responses API (OpenAI-only)
+const RESPONSES_TS = `// The Responses API is OpenAI's newer stateful primitive. Point the
+// same client at AI Gate's base URL — only OpenAI models are accepted
+// on this route (Claude models return 400 unsupported_provider).
+const response = await openai.responses.create({
+  model: "gpt-4o-mini",
+  input: "Write a haiku about the ocean.",
+});
+
+console.log(response.output_text);`;
+
+const RESPONSES_STREAM_TS = `const stream = await openai.responses.create({
+  model: "gpt-4o-mini",
+  input: "Tell me a short story.",
+  stream: true,
+});
+
+for await (const event of stream) {
+  if (event.type === "response.output_text.delta") {
+    process.stdout.write(event.delta);
+  }
+}
+// Token usage is logged automatically from the terminal
+// response.completed event — no stream_options flag needed.`;
+
+const RESPONSES_PY = `response = client.responses.create(
+    model="gpt-4o-mini",
+    input="Write a haiku about the ocean.",
+)
+
+print(response.output_text)`;
+
+// Models API (OpenAI-only)
+const MODELS_TS = `// List the OpenAI models your stored key can access. The gateway
+// forwards your org's OpenAI key to OpenAI and returns the list
+// verbatim — which also confirms the stored key still works.
+const models = await openai.models.list();
+
+for (const model of models.data) {
+  console.log(model.id);
+}`;
+
+const MODELS_PY = `models = client.models.list()
+
+for model in models.data:
+    print(model.id)`;
+
 // --- Layout primitives -----------------------------------------------------
 
 function Section({
@@ -409,11 +456,12 @@ export default async function DocsPage() {
         </h1>
         <p className="text-base text-zinc-600 dark:text-zinc-400">
           AI Gate is a drop-in proxy for OpenAI&apos;s{" "}
-          <code className="font-mono text-sm">chat/completions</code>{" "}
-          endpoint. Point the official OpenAI SDK at AI Gate&apos;s base URL
-          and you get bring-your-own-key, organization-scoped access, request
-          logging, and per-call cost tracking &mdash; without changing the
-          rest of your code.
+          <code className="font-mono text-sm">chat/completions</code> and{" "}
+          <code className="font-mono text-sm">responses</code> endpoints.
+          Point the official OpenAI SDK at AI Gate&apos;s base URL and you get
+          bring-your-own-key, organization-scoped access, request logging, and
+          per-call cost tracking &mdash; without changing the rest of your
+          code.
         </p>
       </header>
 
@@ -548,10 +596,19 @@ export default async function DocsPage() {
       >
         <CodeBlock language="typescript" code={CHAT_TS} />
         <Callout tone="info">
-          AI Gate currently proxies only{" "}
-          <code className="font-mono">POST /v1/chat/completions</code>. Other
-          OpenAI endpoints (embeddings, audio, images, responses, batch) will
-          return 404 until those routes ship. See{" "}
+          AI Gate proxies{" "}
+          <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
+          + Anthropic) and{" "}
+          <code className="font-mono">POST /v1/responses</code> (OpenAI only
+          &mdash; see{" "}
+          <a
+            href="#responses"
+            className="font-medium underline underline-offset-2"
+          >
+            Responses API
+          </a>
+          ). Other OpenAI endpoints (embeddings, audio, images, batch) return
+          404 until those routes ship. See{" "}
           <a
             href="#endpoints"
             className="font-medium underline underline-offset-2"
@@ -1034,6 +1091,140 @@ export default async function DocsPage() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="responses"
+        title="Responses API"
+        description="AI Gate also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
+      >
+        <CodeBlock language="typescript" code={RESPONSES_TS} />
+        <CodeBlock language="python" code={RESPONSES_PY} />
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Streaming
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Set <code className="font-mono">stream: true</code> and iterate the
+            typed event stream. AI Gate forwards OpenAI&apos;s SSE bytes
+            verbatim, so first-token latency matches calling OpenAI directly.
+          </p>
+          <CodeBlock language="typescript" code={RESPONSES_STREAM_TS} />
+          <Callout tone="info" title="Usage is captured without a flag">
+            Unlike <code className="font-mono">chat/completions</code> &mdash;
+            where the gateway injects{" "}
+            <code className="font-mono">stream_options.include_usage</code>{" "}
+            &mdash; the Responses API always reports token usage on the
+            terminal <code className="font-mono">response.completed</code>{" "}
+            event. AI Gate reads it from there to write the log row; you
+            don&apos;t set anything.
+          </Callout>
+        </div>
+
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="OpenAI models only">
+            A <code className="font-mono">claude-*</code> model (or any
+            non-OpenAI route) returns{" "}
+            <code className="font-mono">400 unsupported_provider</code> before
+            any upstream call &mdash; only OpenAI has a Responses API. Force
+            the route for a custom name with an{" "}
+            <code className="font-mono">openai/</code> prefix.
+          </FeatureItem>
+          <FeatureItem title="Native metadata">
+            The Responses API supports{" "}
+            <code className="font-mono">metadata</code> natively, so your tags
+            are forwarded to OpenAI <em>and</em> stored on the request log row.
+            Same 16-key / 64-char / 512-char limits as{" "}
+            <a href="#metadata" className="font-medium underline underline-offset-2">
+              chat metadata
+            </a>
+            .
+          </FeatureItem>
+          <FeatureItem title="Same logging & cost">
+            Each call writes a <code className="font-mono">request_logs</code>{" "}
+            row with <code className="font-mono">input_tokens</code>,{" "}
+            <code className="font-mono">output_tokens</code>,{" "}
+            <code className="font-mono">cached_input_tokens</code>,{" "}
+            <code className="font-mono">reasoning_tokens</code>, and{" "}
+            <code className="font-mono">cost_usd</code> &mdash; identical
+            pricing table to chat completions.
+          </FeatureItem>
+          <FeatureItem title="Same operational guarantees">
+            Bring-your-own OpenAI key, 5-minute upstream timeout, automatic
+            429/5xx retries, and forwarded{" "}
+            <code className="font-mono">x-request-id</code> /{" "}
+            <code className="font-mono">x-ratelimit-*</code> headers &mdash;
+            all work exactly as they do on the chat route.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          The gateway-only{" "}
+          <code className="font-mono">provider_options</code> envelope is
+          stripped before forwarding; every other field on the body is the
+          Responses API&apos;s own schema and passes through untouched. An
+          OpenAI key must be stored under{" "}
+          <Link
+            href="/dashboard/provider-keys"
+            className="font-medium underline underline-offset-2"
+          >
+            Provider Keys
+          </Link>{" "}
+          or the call returns{" "}
+          <code className="font-mono">400 missing_provider_key</code>.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="models"
+        title="List models"
+        description="GET /v1/models lets you call openai.models.list() against the gateway. It forwards your organization's OpenAI key to OpenAI's live model list and returns the response verbatim — a handy way to confirm a stored key still works."
+      >
+        <CodeBlock language="typescript" code={MODELS_TS} />
+        <CodeBlock language="python" code={MODELS_PY} />
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="OpenAI only">
+            Only OpenAI exposes a native{" "}
+            <code className="font-mono">/v1/models</code> endpoint, so this
+            route always uses your OpenAI key. There is no Anthropic
+            equivalent through the gateway.
+          </FeatureItem>
+          <FeatureItem title="Not logged">
+            A models call is a control-plane read with no tokens, model, or
+            cost &mdash; so it does <em>not</em> write a{" "}
+            <code className="font-mono">request_logs</code> row. It won&apos;t
+            appear in your request history.
+          </FeatureItem>
+          <FeatureItem title="Live key check">
+            The list reflects exactly what your stored OpenAI key can access.
+            A revoked or wrong key surfaces as OpenAI&apos;s own{" "}
+            <code className="font-mono">401</code>, forwarded verbatim &mdash;
+            so this is the cheapest way to validate a provider key.
+          </FeatureItem>
+          <FeatureItem title="List only">
+            Only <code className="font-mono">GET /v1/models</code> (list) is
+            proxied. Retrieving a single model by id
+            (<code className="font-mono">/v1/models/&#123;id&#125;</code>) is
+            not routed yet and returns 404.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          Requires an OpenAI key under{" "}
+          <Link
+            href="/dashboard/provider-keys"
+            className="font-medium underline underline-offset-2"
+          >
+            Provider Keys
+          </Link>
+          ; without one the gateway returns{" "}
+          <code className="font-mono">400 missing_provider_key</code>. The same
+          5-minute timeout and forwarded{" "}
+          <code className="font-mono">x-request-id</code> /{" "}
+          <code className="font-mono">x-ratelimit-*</code> headers apply as on
+          the chat route.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="endpoints"
         title="Endpoints"
         description="A single chat/completions route fronts every provider — pick OpenAI or Anthropic via the model name. Anything not listed as available returns 404 from the gateway."
@@ -1044,6 +1235,12 @@ export default async function DocsPage() {
             path="/openai/v1/chat/completions"
             status="supported"
             note="OpenAI + Anthropic, streaming + non-streaming"
+          />
+          <EndpointRow
+            method="POST"
+            path="/openai/v1/responses"
+            status="supported"
+            note="OpenAI only, streaming + non-streaming"
           />
           <EndpointRow
             method="GET"
@@ -1058,13 +1255,14 @@ export default async function DocsPage() {
             note="auth context for the current key/session"
           />
           <EndpointRow
-            method="POST"
-            path="/openai/v1/embeddings"
-            status="planned"
+            method="GET"
+            path="/openai/v1/models"
+            status="supported"
+            note="OpenAI only, lists models the stored key can access"
           />
           <EndpointRow
             method="POST"
-            path="/openai/v1/responses"
+            path="/openai/v1/embeddings"
             status="planned"
           />
           <EndpointRow
@@ -1075,11 +1273,6 @@ export default async function DocsPage() {
           <EndpointRow
             method="POST"
             path="/openai/v1/images/*"
-            status="planned"
-          />
-          <EndpointRow
-            method="GET"
-            path="/openai/v1/models"
             status="planned"
           />
         </div>
@@ -1117,6 +1310,12 @@ export default async function DocsPage() {
             type="invalid_request_error · unknown_model"
             meaning="No adapter recognized the model name."
             fix="Use an OpenAI id (gpt-4o-mini, gpt-4.1, o4-mini …), an Anthropic id (claude-…), or a namespaced prefix (openai/foo, anthropic/foo) to force-route."
+          />
+          <ErrorRow
+            status="400"
+            type="invalid_request_error · unsupported_provider"
+            meaning="A non-OpenAI model (e.g. claude-…) was sent to POST /v1/responses."
+            fix="The Responses API is OpenAI-only. Use an OpenAI model there, or call /v1/chat/completions for Anthropic routes."
           />
           <ErrorRow
             status="400"
@@ -1210,8 +1409,16 @@ export default async function DocsPage() {
           <a href="#providers" className="font-medium underline underline-offset-2">
             OpenAI &amp; Anthropic
           </a>{" "}
-          tabs. Other OpenAI endpoints (embeddings, audio, images, responses,
-          batch) aren&apos;t proxied yet; track them on the{" "}
+          tabs. OpenAI&apos;s{" "}
+          <a href="#responses" className="font-medium underline underline-offset-2">
+            Responses API
+          </a>{" "}
+          and{" "}
+          <a href="#models" className="font-medium underline underline-offset-2">
+            model listing
+          </a>{" "}
+          are also proxied (OpenAI only). Other OpenAI endpoints (embeddings,
+          audio, images, batch) aren&apos;t proxied yet; track them on the{" "}
           <a href="#endpoints" className="font-medium underline underline-offset-2">
             Endpoints
           </a>{" "}

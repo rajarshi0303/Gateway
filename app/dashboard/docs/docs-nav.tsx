@@ -17,6 +17,8 @@ const ITEMS: Array<{ id: string; label: string }> = [
   { id: "vision", label: "Vision" },
   { id: "tools", label: "Tool calling" },
   { id: "structured", label: "Structured outputs" },
+  { id: "responses", label: "Responses API" },
+  { id: "models", label: "List models" },
   { id: "endpoints", label: "Endpoints" },
   { id: "errors", label: "Errors" },
   { id: "best-practices", label: "Best practices" },
