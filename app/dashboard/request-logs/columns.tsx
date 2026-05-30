@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 
 export type RequestLog = {
   id: string;
-  created_at: string;
+  // started_at: when the gateway began handling the request.
+  // latency_ms: AI/upstream processing time.
+  started_at: string;
   provider: "openai" | "anthropic";
   model: string;
   status: "ok" | "error";
@@ -59,11 +61,11 @@ function metadataValue(
 
 export const columns: ColumnDef<RequestLog>[] = [
   {
-    accessorKey: "created_at",
-    header: "Time",
+    accessorKey: "started_at",
+    header: "Started",
     cell: ({ row }) => (
       <span className="font-mono text-xs text-zinc-700 dark:text-zinc-300">
-        {dateFormatter.format(new Date(row.original.created_at))}
+        {dateFormatter.format(new Date(row.original.started_at))}
       </span>
     ),
   },

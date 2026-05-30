@@ -5,15 +5,17 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 // Request history can grow without bound, so we never return the whole table.
 // The client asks for a page; we clamp the size and order newest-first using
-// the request_logs_org_time_idx (clerk_org_id, created_at desc) index.
+// the request_logs_org_started_idx (clerk_org_id, started_at desc) index.
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
 // Columns selected explicitly — avoids over-fetching and keeps the response
 // shape stable against future schema additions.
+//   started_at — when the gateway began handling the request
+//   latency_ms — AI/upstream processing time
 const SELECT_COLUMNS = [
   "id",
-  "created_at",
+  "started_at",
   "provider",
   "model",
   "status",
@@ -57,7 +59,7 @@ export async function GET(request: Request) {
     .from("request_logs")
     .select(SELECT_COLUMNS, { count: "exact" })
     .eq("clerk_org_id", orgId)
-    .order("created_at", { ascending: false })
+    .order("started_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (error) {

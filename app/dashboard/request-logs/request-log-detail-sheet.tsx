@@ -104,7 +104,7 @@ export function RequestLogDetailSheet({
                   {log.status}
                 </Badge>
                 <span className="text-zinc-500 dark:text-zinc-400">
-                  {dateFormatter.format(new Date(log.created_at))}
+                  {dateFormatter.format(new Date(log.started_at))}
                 </span>
               </SheetDescription>
             </SheetHeader>
@@ -117,7 +117,11 @@ export function RequestLogDetailSheet({
                 />
                 <MetaRow label="Cost" value={formatCost(log.cost_usd)} />
                 <MetaRow
-                  label="Latency"
+                  label="Started"
+                  value={dateFormatter.format(new Date(log.started_at))}
+                />
+                <MetaRow
+                  label="Latency (AI/upstream)"
                   value={`${numberFormatter.format(log.latency_ms)} ms`}
                 />
                 {log.provider_request_id ? (

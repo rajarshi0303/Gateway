@@ -32,7 +32,7 @@ function toCost(value: unknown): number | null {
 function normalize(raw: Record<string, unknown>): RequestLog {
   return {
     id: String(raw.id),
-    created_at: String(raw.created_at),
+    started_at: String(raw.started_at),
     provider: raw.provider as RequestLog["provider"],
     model: String(raw.model),
     status: raw.status === "error" ? "error" : "ok",
