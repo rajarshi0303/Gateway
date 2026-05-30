@@ -1038,6 +1038,63 @@ export default async function DocsPage() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="payload-logging"
+        title="Request & response payload logging"
+        description="Opt in to store the full request and response body alongside the token and cost metrics. Off by default — payloads can hold sensitive data and grow storage quickly."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          By default a request log row captures only metadata &mdash; tokens,
+          cost, latency, model. Turn on{" "}
+          <span className="font-medium">payload logging</span> and the gateway
+          additionally persists the full request body (prompts and messages)
+          and the full response body for every call your organization makes.
+          An org admin enables it under{" "}
+          <Link
+            href="/dashboard/settings"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Organization settings
+          </Link>
+          ; the change takes effect within about a minute (the gateway caches
+          the flag with a ~60s TTL).
+        </p>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Admin opt-in, org-wide">
+            Only organization admins can toggle it, and it applies to every
+            request made with the organization&apos;s gateway keys. It is{" "}
+            <span className="font-medium">disabled by default</span> &mdash;
+            nothing is captured until you opt in.
+          </FeatureItem>
+          <FeatureItem title="Stored separately">
+            Payloads live in their own table, keyed 1:1 to the request log row,
+            so the hot analytics table stays lean and bodies can be retained or
+            purged independently. Deleting a request log removes its payload
+            automatically.
+          </FeatureItem>
+          <FeatureItem title="request_body">
+            The original client request, OpenAI-shaped: messages / prompt,
+            parameters, and caller metadata. Can be large when vision images
+            are base64-inlined.
+          </FeatureItem>
+          <FeatureItem title="response_body">
+            Non-streaming calls store the OpenAI-shaped response JSON. Streaming
+            calls store{" "}
+            <code className="font-mono">&#123; stream: true, body: &quot;&lt;raw SSE&gt;&quot; &#125;</code>.
+            Failed calls store{" "}
+            <code className="font-mono">&#123; error: &quot;&lt;message&gt;&quot; &#125;</code>.
+          </FeatureItem>
+        </ul>
+        <Callout tone="warning" title="Payloads may contain sensitive data">
+          Request and response bodies can include personal or confidential
+          content from your prompts and completions, and they add meaningful
+          storage cost. Only enable this if your organization is comfortable
+          retaining full prompt and completion content. Turning it back off
+          stops new capture; rows already written are kept until deleted.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="request-id"
         title="Read the upstream request id and rate-limit headers"
         description="AI Gate echoes OpenAI's request id and rate-limit headers back to you so SDK retry logic and your own support workflows keep working."

@@ -6,7 +6,10 @@ const isOnboardingRoute = createRouteMatcher(["/onboarding(.*)"]);
 const isCreateOrgRoute = createRouteMatcher([
   "/onboarding/create-organization",
 ]);
-const isTeamRoute = createRouteMatcher(["/dashboard/team(.*)"]);
+const isAdminRoute = createRouteMatcher([
+  "/dashboard/team(.*)",
+  "/dashboard/settings(.*)",
+]);
 const isInviteRoute = createRouteMatcher(["/invite(.*)"]);
 
 export default clerkMiddleware(async (auth, request) => {
@@ -22,7 +25,7 @@ export default clerkMiddleware(async (auth, request) => {
         new URL("/onboarding/create-organization", request.url),
       );
     }
-    if (isTeamRoute(request) && orgRole !== "org:admin") {
+    if (isAdminRoute(request) && orgRole !== "org:admin") {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
   }
