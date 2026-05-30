@@ -13,6 +13,7 @@ const ITEMS: Array<{ id: string; label: string }> = [
   { id: "providers", label: "OpenAI & Anthropic" },
   { id: "metadata", label: "Tagging requests" },
   { id: "log-fields", label: "Request log fields" },
+  { id: "payload-logging", label: "Payload logging" },
   { id: "request-id", label: "Request id & rate limits" },
   { id: "vision", label: "Vision" },
   { id: "tools", label: "Tool calling" },
