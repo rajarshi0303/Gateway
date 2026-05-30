@@ -46,6 +46,17 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
+// Pull a single key out of the metadata jsonb for its own column. jsonb can
+// hold non-string values, so coerce defensively rather than assuming a string.
+function metadataValue(
+  metadata: Record<string, string> | null,
+  key: string,
+): string | null {
+  const value = metadata?.[key];
+  if (value == null) return null;
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
 export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "created_at",
@@ -147,21 +158,27 @@ export const columns: ColumnDef<RequestLog>[] = [
     ),
   },
   {
-    accessorKey: "metadata",
-    header: "Tags",
-    enableSorting: false,
-    cell: ({ row }) => {
-      const md = row.original.metadata;
-      if (!md) return <span className="text-xs text-zinc-400">—</span>;
-      const count = Object.keys(md).length;
-      const preview = Object.entries(md)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(", ");
+    id: "env",
+    accessorFn: (row) => metadataValue(row.metadata, "env"),
+    header: "Env",
+    cell: ({ getValue }) => {
+      const value = getValue<string | null>();
+      if (!value) return <span className="text-xs text-zinc-400">—</span>;
       return (
-        <Badge variant="outline" title={preview}>
-          {count} {count === 1 ? "tag" : "tags"}
+        <Badge variant="outline" className="capitalize">
+          {value}
         </Badge>
       );
+    },
+  },
+  {
+    id: "feature",
+    accessorFn: (row) => metadataValue(row.metadata, "feature"),
+    header: "Feature",
+    cell: ({ getValue }) => {
+      const value = getValue<string | null>();
+      if (!value) return <span className="text-xs text-zinc-400">—</span>;
+      return <span className="font-mono text-xs">{value}</span>;
     },
   },
   {

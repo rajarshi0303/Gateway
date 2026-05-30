@@ -1,18 +1,14 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
-import { DataTable } from "@/components/data-table";
-import { columns, type RequestLog } from "./columns";
-
-// TODO: replace with a real fetch once GET /request-logs ships in the backend.
-const PLACEHOLDER_ROWS: RequestLog[] = [];
+import { RequestLogsTable } from "./request-logs-table";
 
 export default async function RequestLogsPage() {
   const { userId, orgId } = await auth();
   if (!userId || !orgId) redirect("/dashboard");
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-8 py-12">
+    <main className="flex w-full flex-1 flex-col gap-6 px-8 py-12">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
           Request logs
@@ -23,11 +19,7 @@ export default async function RequestLogsPage() {
         </p>
       </header>
 
-      <DataTable
-        columns={columns}
-        data={PLACEHOLDER_ROWS}
-        emptyMessage="No requests logged yet. Make a call through the gateway to see it appear here."
-      />
+      <RequestLogsTable />
     </main>
   );
 }
