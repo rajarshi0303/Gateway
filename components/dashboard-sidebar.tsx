@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   ScrollText,
+  Settings,
   UserCog,
   Users,
 } from "lucide-react";
@@ -68,6 +69,12 @@ const NAV_ITEMS: NavItem[] = [
   },
   { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
   { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
+  {
+    label: "Settings",
+    href: "/dashboard/settings",
+    icon: Settings,
+    adminOnly: true,
+  },
 ];
 
 function getInitials(name: string) {
