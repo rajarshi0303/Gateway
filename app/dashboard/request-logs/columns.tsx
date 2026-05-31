@@ -3,6 +3,25 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 
+// One limiter's state from the normalized rate_limit snapshot (migration 015).
+// resetAt is an absolute ISO timestamp (OpenAI durations + Anthropic RFC 3339
+// are normalized server-side). Every field is optional — only present limiters
+// are stored.
+export type RateLimitWindow = {
+  limit?: number;
+  remaining?: number;
+  resetAt?: string;
+};
+
+// Normalized rate-limit header snapshot captured from the upstream response.
+export type RateLimitSnapshot = {
+  requests?: RateLimitWindow;
+  tokens?: RateLimitWindow;
+  inputTokens?: RateLimitWindow;
+  outputTokens?: RateLimitWindow;
+  retryAfterSeconds?: number;
+};
+
 export type RequestLog = {
   id: string;
   // started_at: when the gateway began handling the request.
@@ -21,7 +40,20 @@ export type RequestLog = {
   provider_request_id: string | null;
   metadata: Record<string, string> | null;
   error_message: string | null;
+  // Rate-limit intelligence (migration 015). provider_status_code is the
+  // upstream HTTP status (e.g. 200, 429); null when no HTTP response reached
+  // the gateway (timeout / disconnect / network error / preflight). error_type
+  // is the normalized failure class (rate_limit, timeout, …); null on success.
+  // rate_limit is the normalized header snapshot; null when none were sent.
+  provider_status_code: number | null;
+  error_type: string | null;
+  rate_limit: RateLimitSnapshot | null;
 };
+
+// Humanize an error_type token for display: "rate_limit" → "rate limit".
+function formatErrorType(value: string): string {
+  return value.replace(/_/g, " ");
+}
 
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
@@ -88,13 +120,29 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    cell: ({ row }) => (
-      <Badge
-        variant={row.original.status === "ok" ? "secondary" : "destructive"}
-      >
-        {row.original.status}
-      </Badge>
-    ),
+    cell: ({ row }) => {
+      const { status, provider_status_code } = row.original;
+      const isOk = status === "ok";
+      // On errors, show the upstream HTTP code (429/503/…) when we have it —
+      // far more actionable than a generic "error". Falls back to "error" when
+      // no HTTP response reached the gateway (timeout / disconnect / network).
+      const label =
+        isOk || provider_status_code == null
+          ? status
+          : String(provider_status_code);
+      return (
+        <Badge
+          variant={isOk ? "secondary" : "destructive"}
+          title={
+            provider_status_code != null
+              ? `HTTP ${provider_status_code}`
+              : undefined
+          }
+        >
+          {label}
+        </Badge>
+      );
+    },
   },
   {
     accessorKey: "input_tokens",
@@ -205,15 +253,29 @@ export const columns: ColumnDef<RequestLog>[] = [
     header: "Error",
     enableSorting: false,
     cell: ({ row }) => {
-      const msg = row.original.error_message;
-      if (!msg) return <span className="text-xs text-zinc-400">—</span>;
+      const { error_type, error_message } = row.original;
+      if (!error_type && !error_message) {
+        return <span className="text-xs text-zinc-400">—</span>;
+      }
       return (
-        <span
-          className="text-xs text-red-600 dark:text-red-400"
-          title={msg}
-        >
-          {truncate(msg, 50)}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {error_type ? (
+            <Badge
+              variant="outline"
+              className="border-red-200 text-red-700 dark:border-red-900 dark:text-red-300"
+            >
+              {formatErrorType(error_type)}
+            </Badge>
+          ) : null}
+          {error_message ? (
+            <span
+              className="text-xs text-red-600 dark:text-red-400"
+              title={error_message}
+            >
+              {truncate(error_message, 40)}
+            </span>
+          ) : null}
+        </div>
       );
     },
   },

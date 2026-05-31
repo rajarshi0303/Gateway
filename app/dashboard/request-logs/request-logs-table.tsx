@@ -4,7 +4,11 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { DataTable } from "@/components/data-table";
-import { columns, type RequestLog } from "./columns";
+import {
+  columns,
+  type RequestLog,
+  type RateLimitSnapshot,
+} from "./columns";
 import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
 // How many of the most recent rows we pull in one request. DataTable paginates
@@ -29,6 +33,12 @@ function toCost(value: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function toNullableNumber(value: unknown): number | null {
+  if (value == null) return null;
+  const n = typeof value === "string" ? Number(value) : (value as number);
+  return Number.isFinite(n) ? n : null;
+}
+
 function normalize(raw: Record<string, unknown>): RequestLog {
   return {
     id: String(raw.id),
@@ -46,6 +56,9 @@ function normalize(raw: Record<string, unknown>): RequestLog {
     provider_request_id: (raw.provider_request_id as string | null) ?? null,
     metadata: (raw.metadata as Record<string, string> | null) ?? null,
     error_message: (raw.error_message as string | null) ?? null,
+    provider_status_code: toNullableNumber(raw.provider_status_code),
+    error_type: (raw.error_type as string | null) ?? null,
+    rate_limit: (raw.rate_limit as RateLimitSnapshot | null) ?? null,
   };
 }
 

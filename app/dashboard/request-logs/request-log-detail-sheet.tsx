@@ -13,7 +13,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import type { RequestLog } from "./columns";
+import type {
+  RequestLog,
+  RateLimitSnapshot,
+  RateLimitWindow,
+} from "./columns";
 
 type PayloadResponse = {
   request_body: unknown;
@@ -30,11 +34,67 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 
 const numberFormatter = new Intl.NumberFormat();
 
+const timeFormatter = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
 function formatCost(value: number | null): string {
   if (value == null) return "—";
   if (value === 0) return "$0";
   if (value < 0.01) return `$${value.toFixed(6)}`;
   return `$${value.toFixed(4)}`;
+}
+
+function formatErrorType(value: string): string {
+  return value.replace(/_/g, " ");
+}
+
+// "59 / 60 · resets 12:00:01" — remaining / limit, with the reset clock time
+// when present. The snapshot stores resetAt as an absolute ISO timestamp.
+function formatWindow(window: RateLimitWindow): string {
+  const remaining =
+    window.remaining != null ? numberFormatter.format(window.remaining) : "—";
+  const limit = window.limit != null ? numberFormatter.format(window.limit) : "—";
+  const base = `${remaining} / ${limit}`;
+  if (!window.resetAt) return base;
+  return `${base} · resets ${timeFormatter.format(new Date(window.resetAt))}`;
+}
+
+// Renders the normalized rate-limit snapshot captured at the response. Read-only
+// awareness — the provider remains the source of truth. Hidden when empty.
+function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
+  const windows = (
+    [
+      ["Requests left", snapshot.requests],
+      ["Tokens left", snapshot.tokens],
+      ["Input tokens left", snapshot.inputTokens],
+      ["Output tokens left", snapshot.outputTokens],
+    ] as Array<[string, RateLimitWindow | undefined]>
+  ).filter((entry): entry is [string, RateLimitWindow] => entry[1] != null);
+
+  if (windows.length === 0 && snapshot.retryAfterSeconds == null) return null;
+
+  return (
+    <>
+      <Separator />
+      <div className="flex flex-col gap-1.5">
+        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          Rate limit (at response)
+        </h3>
+        {windows.map(([label, window]) => (
+          <MetaRow key={label} label={label} value={formatWindow(window)} />
+        ))}
+        {snapshot.retryAfterSeconds != null ? (
+          <MetaRow
+            label="Retry after"
+            value={`${numberFormatter.format(snapshot.retryAfterSeconds)}s`}
+          />
+        ) : null}
+      </div>
+    </>
+  );
 }
 
 async function fetchPayload(id: string): Promise<PayloadResponse> {
@@ -124,6 +184,22 @@ export function RequestLogDetailSheet({
                   label="Latency (AI/upstream)"
                   value={`${numberFormatter.format(log.latency_ms)} ms`}
                 />
+                {log.provider_status_code != null ? (
+                  <MetaRow
+                    label="HTTP status"
+                    value={log.provider_status_code}
+                  />
+                ) : null}
+                {log.error_type ? (
+                  <MetaRow
+                    label="Error type"
+                    value={
+                      <span className="text-red-600 dark:text-red-400">
+                        {formatErrorType(log.error_type)}
+                      </span>
+                    }
+                  />
+                ) : null}
                 {log.provider_request_id ? (
                   <MetaRow
                     label="Request ID"
@@ -141,6 +217,10 @@ export function RequestLogDetailSheet({
                   />
                 ) : null}
               </div>
+
+              {log.rate_limit ? (
+                <RateLimitSection snapshot={log.rate_limit} />
+              ) : null}
 
               <Separator />
 

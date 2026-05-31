@@ -1286,6 +1286,50 @@ export default async function DocsPage() {
             disconnects (<code className="font-mono">client_disconnected</code>)
             and translator errors.
           </FeatureItem>
+          <FeatureItem title="provider_status_code">
+            The upstream HTTP status of the terminal attempt (e.g.{" "}
+            <code className="font-mono">200</code>,{" "}
+            <code className="font-mono">429</code>,{" "}
+            <code className="font-mono">503</code>). NULL when no HTTP response
+            reached the gateway &mdash; a timeout, client disconnect, network
+            error, or pre-upstream failure. Lets you count{" "}
+            <code className="font-mono">429</code>s and provider{" "}
+            <code className="font-mono">5xx</code> directly instead of parsing{" "}
+            <code className="font-mono">error_message</code>.
+          </FeatureItem>
+          <FeatureItem title="error_type">
+            Normalized failure class for analytics:{" "}
+            <code className="font-mono">rate_limit</code>,{" "}
+            <code className="font-mono">quota_exceeded</code>,{" "}
+            <code className="font-mono">upstream_error</code>,{" "}
+            <code className="font-mono">upstream_client_error</code>,{" "}
+            <code className="font-mono">timeout</code>,{" "}
+            <code className="font-mono">client_disconnect</code>,{" "}
+            <code className="font-mono">network_error</code>,{" "}
+            <code className="font-mono">invalid_request</code>, or{" "}
+            <code className="font-mono">configuration</code>. NULL on success.
+            Distinct from the client-facing{" "}
+            <a href="#errors" className="font-medium underline underline-offset-2">
+              error type
+            </a>{" "}
+            &mdash; this one slices failures in the logs.
+          </FeatureItem>
+          <FeatureItem title="rate_limit (JSONB)">
+            Normalized snapshot of the provider&apos;s rate-limit headers at the
+            response &mdash; requests &amp; tokens limit/remaining/reset (plus
+            Anthropic input/output token windows) and{" "}
+            <code className="font-mono">retry-after</code>. Reset times are
+            normalized to absolute timestamps (OpenAI durations &amp; Anthropic
+            RFC 3339 alike). NULL when the provider sent none. Powers headroom
+            and throttling views &mdash; expand a row in{" "}
+            <Link
+              href="/dashboard/request-logs"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              Request logs
+            </Link>{" "}
+            to see it.
+          </FeatureItem>
           <FeatureItem title="provider_request_id">
             Upstream <code className="font-mono">x-request-id</code> (when
             available). Cite this in OpenAI / Anthropic support tickets to
@@ -1379,16 +1423,42 @@ export default async function DocsPage() {
       <Section
         id="request-id"
         title="Read the upstream request id and rate-limit headers"
-        description="AI Gate echoes OpenAI's request id and rate-limit headers back to you so SDK retry logic and your own support workflows keep working."
+        description="AI Gate echoes the provider's request id and rate-limit headers back to you so SDK retry logic and your own support workflows keep working — and records them so you can see throttling after the fact, too."
       >
         <CodeBlock language="typescript" code={REQUEST_ID_TS} />
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           Forwarded response headers:{" "}
-          <code className="font-mono">x-request-id</code>,{" "}
+          <code className="font-mono">x-request-id</code> (OpenAI) /{" "}
+          <code className="font-mono">request-id</code> (Anthropic),{" "}
           <code className="font-mono">retry-after</code>, and the full set of
-          OpenAI <code className="font-mono">x-ratelimit-*</code> headers
-          (limit/remaining/reset for both requests and tokens).
+          OpenAI <code className="font-mono">x-ratelimit-*</code> and Anthropic{" "}
+          <code className="font-mono">anthropic-ratelimit-*</code> headers
+          (limit/remaining/reset for requests and tokens).
         </p>
+        <Callout tone="info" title="Also recorded, not just forwarded">
+          AI Gate is rate-limit aware: it doesn&apos;t enforce or replicate
+          provider limits &mdash; the provider stays the source of truth &mdash;
+          but it captures a normalized snapshot of these headers on every log
+          row (<code className="font-mono">rate_limit</code>), records the
+          upstream status (<code className="font-mono">provider_status_code</code>),
+          and classifies throttling as{" "}
+          <code className="font-mono">rate_limit</code> vs{" "}
+          <code className="font-mono">quota_exceeded</code> in{" "}
+          <code className="font-mono">error_type</code>. So a{" "}
+          <code className="font-mono">429</code> retried away mid-call still
+          leaves a trail. See{" "}
+          <a href="#log-fields" className="font-medium underline underline-offset-2">
+            Request log fields
+          </a>{" "}
+          and expand any row in{" "}
+          <Link
+            href="/dashboard/request-logs"
+            className="font-medium underline underline-offset-2"
+          >
+            Request logs
+          </Link>
+          .
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}

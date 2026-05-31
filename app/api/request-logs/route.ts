@@ -29,6 +29,11 @@ const SELECT_COLUMNS = [
   "provider_request_id",
   "metadata",
   "error_message",
+  // Rate-limit intelligence (migration 015): upstream HTTP status, normalized
+  // failure classification, and the normalized rate-limit header snapshot.
+  "provider_status_code",
+  "error_type",
+  "rate_limit",
 ].join(", ");
 
 function clampInt(
