@@ -11,7 +11,7 @@ const ITEMS: Array<{ id: string; label: string }> = [
   { id: "first-chat", label: "First chat completion" },
   { id: "streaming", label: "Streaming" },
   { id: "providers", label: "OpenAI & Anthropic" },
-  { id: "reliability", label: "Reliability" },
+  { id: "reliability", label: "Reliability & timeouts" },
   { id: "metadata", label: "Tagging requests" },
   { id: "log-fields", label: "Request log fields" },
   { id: "payload-logging", label: "Payload logging" },

@@ -236,6 +236,30 @@ await openai.chat.completions.create({
   retry: { maxAttempts: 3 }, // applies to EACH attempt above
 });`;
 
+const TIMEOUT_TS = `// Bound how long the gateway waits on upstream. Two independent
+// ceilings, both gateway-only (stripped before forwarding):
+//   totalMs      — the whole request: primary + every fallback + every
+//                  retry. Default 300_000 (5 min), clamped to 1s–600s.
+//   perAttemptMs — budget for ONE provider on its own: connect + that
+//                  provider's retry.maxAttempts retries + time to its
+//                  response headers. (Different sense of "attempt" than
+//                  retry.maxAttempts, which counts retries inside one
+//                  provider.) Clamped to 1s–totalMs. With a fallback chain
+//                  it defaults to 150_000 so a hanging primary can't starve
+//                  the fallbacks; a lone attempt keeps the full totalMs
+//                  unless you set it.
+await openai.chat.completions.create({
+  model: "gpt-4o", // primary
+  messages: [{ role: "user", content: "Summarize this incident report." }],
+  // @ts-expect-error gateway-only fields, not in OpenAI's types
+  fallback: {
+    enabled: true,
+    targets: [{ provider: "anthropic", model: "claude-sonnet-4-6" }],
+  },
+  // Give each provider 90s; cap the whole chain at 240s.
+  timeout: { perAttemptMs: 90_000, totalMs: 240_000 },
+});`;
+
 // Responses API (OpenAI-only)
 const RESPONSES_TS = `// The Responses API is OpenAI's newer stateful primitive. Point the
 // same client at AI Gate's base URL — only OpenAI models are accepted
@@ -748,8 +772,12 @@ export default async function DocsPage() {
               </ul>
               <Callout tone="info" title="Long reasoning calls">
                 The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
-                per request. If you use <code className="font-mono">o1-pro</code>{" "}
-                or other slow reasoning configs, bump the SDK&apos;s request{" "}
+                per request by default (raise it to 10 via{" "}
+                <a href="#reliability" className="font-medium underline underline-offset-2">
+                  timeout.totalMs
+                </a>
+                ). If you use <code className="font-mono">o1-pro</code> or other
+                slow reasoning configs, bump the SDK&apos;s request{" "}
                 <code className="font-mono">timeout</code> to match.
               </Callout>
             </div>
@@ -997,8 +1025,8 @@ export default async function DocsPage() {
       {/* ------------------------------------------------------------------ */}
       <Section
         id="reliability"
-        title="Reliability: retry & fallback"
-        description="Two gateway-only request fields harden a call against transient upstream failures. retry tunes how aggressively a single provider is retried; fallback transparently fails over to other providers. Both are stripped from the body before it reaches any upstream — providers never see them."
+        title="Reliability: retry, fallback & timeout"
+        description="Three gateway-only request fields harden a call against transient upstream failures. retry tunes how aggressively a single provider is retried; fallback transparently fails over to other providers; timeout bounds how long the gateway waits — per attempt and for the whole request. All three are stripped from the body before it reaches any upstream — providers never see them."
       >
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
@@ -1087,12 +1115,6 @@ export default async function DocsPage() {
               client call when fallback engages.
             </FeatureItem>
           </ul>
-          <Callout tone="info" title="One shared deadline">
-            All attempts share the single{" "}
-            <span className="font-medium">5-minute</span> upstream deadline. A
-            slow primary leaves less time for fallbacks; the gateway will not
-            extend the timeout to fit the whole chain.
-          </Callout>
           <Callout tone="warning" title="Retries and failover can bill twice">
             If a provider actually processed your request but the response was
             lost in transit (an edge 5xx or a dropped socket), the retry &mdash;
@@ -1100,6 +1122,107 @@ export default async function DocsPage() {
             billed for both. This is the standard tradeoff for automatic
             failover; keep it in mind for expensive models and set{" "}
             <code className="font-mono">maxAttempts</code> deliberately.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Bound how long the gateway waits
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The optional <code className="font-mono">timeout</code> field sets
+            two independent ceilings.{" "}
+            <code className="font-mono">totalMs</code> is the whole-request
+            budget &mdash; the primary attempt plus every fallback target plus
+            every internal retry must all complete within it.{" "}
+            <code className="font-mono">perAttemptMs</code> bounds a single
+            provider on its own &mdash; one target, <em>including</em> that
+            provider&apos;s own{" "}
+            <code className="font-mono">retry.maxAttempts</code> retries and
+            their backoff waits &mdash; measured from the start of the attempt
+            until its response headers arrive. (That&apos;s a different sense of
+            &ldquo;attempt&rdquo; than{" "}
+            <code className="font-mono">retry.maxAttempts</code>, which counts
+            retries <em>within</em> one provider.) It exists so one slow or
+            hanging provider can&apos;t consume the entire budget and starve the
+            remaining fallback targets. Both fields are stripped from the body
+            before forwarding.
+          </p>
+          <CodeBlock language="typescript" code={TIMEOUT_TS} />
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Field</th>
+                  <th className="px-4 py-2 font-medium">Default</th>
+                  <th className="px-4 py-2 font-medium">Min</th>
+                  <th className="px-4 py-2 font-medium">Max</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono">totalMs</td>
+                  <td className="px-4 py-2">300s</td>
+                  <td className="px-4 py-2">1s</td>
+                  <td className="px-4 py-2">600s</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono">perAttemptMs</td>
+                  <td className="px-4 py-2">150s*</td>
+                  <td className="px-4 py-2">1s</td>
+                  <td className="px-4 py-2 font-mono">totalMs</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            * The <code className="font-mono">150s</code> per-attempt default
+            applies only when a fallback chain is active (more than one
+            attempt). A lone attempt with no fallback keeps the full{" "}
+            <code className="font-mono">totalMs</code> unless you set{" "}
+            <code className="font-mono">perAttemptMs</code> explicitly &mdash; so
+            slow non-streaming reasoning models aren&apos;t cut off early.
+            Values outside a field&apos;s range are clamped; invalid or omitted
+            values fall back to the default.
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Per-attempt covers headers, not the stream">
+              The per-attempt timer stops the instant response headers arrive.
+              A long streaming body read is then governed only by{" "}
+              <code className="font-mono">totalMs</code> &mdash; so a slow
+              token stream is never cut off by the per-attempt budget.
+            </FeatureItem>
+            <FeatureItem title="Timeouts surface as 504">
+              When the last remaining attempt exceeds{" "}
+              <code className="font-mono">perAttemptMs</code>, or the whole
+              request exceeds <code className="font-mono">totalMs</code>, the
+              gateway returns <code className="font-mono">504</code>. A
+              per-attempt timeout with a later target still to try just fails
+              over instead.
+            </FeatureItem>
+            <FeatureItem title="Always &le; totalMs">
+              <code className="font-mono">perAttemptMs</code> is clamped to{" "}
+              <code className="font-mono">totalMs</code>; a per-attempt limit
+              larger than the whole-request budget is meaningless because the
+              global deadline fires first.
+            </FeatureItem>
+            <FeatureItem title="Works on the Responses API too">
+              The same <code className="font-mono">timeout</code> field is
+              honored on{" "}
+              <code className="font-mono">/v1/responses</code>. That route has
+              no fallback chain, so <code className="font-mono">perAttemptMs</code>{" "}
+              simply tightens its single attempt.
+            </FeatureItem>
+          </ul>
+          <Callout tone="info" title="One shared deadline">
+            All attempts share the single{" "}
+            <code className="font-mono">totalMs</code> deadline (default{" "}
+            <span className="font-medium">5 minutes</span>). A slow primary
+            leaves less time for fallbacks; the gateway will not extend{" "}
+            <code className="font-mono">totalMs</code> to fit the whole chain.
+            Keep your SDK&apos;s client-side timeout &ge;{" "}
+            <code className="font-mono">totalMs</code> so the gateway&apos;s
+            response isn&apos;t cut off by your own client first.
           </Callout>
         </div>
       </Section>
@@ -1125,7 +1248,7 @@ export default async function DocsPage() {
       <Section
         id="log-fields"
         title="Request log fields"
-        description="Every proxied call writes one row. Logging is best-effort — a failed write never breaks your request."
+        description="Every proxied call writes one row. Logging is fire-and-forget — it's scheduled off the request hot path after your response is flushed, so it never adds latency, and a failed or dropped write never breaks your request."
       >
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FeatureItem title="provider · model">
@@ -1174,6 +1297,25 @@ export default async function DocsPage() {
             analytics view ships.
           </FeatureItem>
         </ul>
+        <Callout tone="info" title="Logging never blocks your call">
+          The log write (and its payload, if{" "}
+          <a href="#payload-logging" className="font-medium underline underline-offset-2">
+            payload logging
+          </a>{" "}
+          is on) is scheduled in the background <em>after</em> your response is
+          flushed &mdash; the gateway never holds your call open waiting on the
+          database, so logging adds no latency even when the database is slow.
+          Because it&apos;s best-effort, a row can be dropped in two cases: under
+          extreme database backpressure (the gateway caps concurrent background
+          writes and sheds load rather than growing memory without bound), or if
+          an in-flight write doesn&apos;t land within the short drain window when
+          the server is restarting or being redeployed. A dropped row never
+          affects the response your client already received. When{" "}
+          <a href="#reliability" className="font-medium underline underline-offset-2">
+            fallback
+          </a>{" "}
+          engages, each per-attempt row is scheduled the same way.
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -1345,8 +1487,10 @@ export default async function DocsPage() {
             pricing table to chat completions.
           </FeatureItem>
           <FeatureItem title="Same operational guarantees">
-            Bring-your-own OpenAI key, 5-minute upstream timeout, automatic
-            429/5xx retries, and forwarded{" "}
+            Bring-your-own OpenAI key, a configurable upstream timeout
+            (5-minute default; <code className="font-mono">timeout.perAttemptMs</code>{" "}
+            / <code className="font-mono">totalMs</code>), automatic 429/5xx
+            retries, and forwarded{" "}
             <code className="font-mono">x-request-id</code> /{" "}
             <code className="font-mono">x-ratelimit-*</code> headers &mdash;
             all work exactly as they do on the chat route.
@@ -1412,8 +1556,9 @@ export default async function DocsPage() {
             Provider Keys
           </Link>
           ; without one the gateway returns{" "}
-          <code className="font-mono">400 missing_provider_key</code>. The same
-          5-minute timeout and forwarded{" "}
+          <code className="font-mono">400 missing_provider_key</code>. This is a
+          body-less route, so the timeout is the fixed 5-minute default (not
+          caller-configurable here); the same forwarded{" "}
           <code className="font-mono">x-request-id</code> /{" "}
           <code className="font-mono">x-ratelimit-*</code> headers apply as on
           the chat route.
@@ -1480,6 +1625,25 @@ export default async function DocsPage() {
           &mdash; the session fallback exists for dashboard-side debugging
           and is not part of the public contract.
         </Callout>
+        <Callout tone="info" title="Control-plane endpoints have a 15s timeout">
+          The lightweight control-plane routes &mdash;{" "}
+          <code className="font-mono">/health</code>,{" "}
+          <code className="font-mono">/me</code>,{" "}
+          <code className="font-mono">/provider-keys</code>, and{" "}
+          <code className="font-mono">/api-keys</code> &mdash; are bounded by a
+          15s server-side handler timeout; a stalled database round-trip is
+          aborted and returns{" "}
+          <a href="#errors" className="font-medium underline underline-offset-2">
+            503
+          </a>
+          . The <code className="font-mono">/openai</code> proxy routes are
+          exempt &mdash; they use the configurable{" "}
+          <a href="#reliability" className="font-medium underline underline-offset-2">
+            timeout
+          </a>{" "}
+          field instead, so slow streaming and reasoning calls are never cut
+          off by this limit.
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -1529,14 +1693,20 @@ export default async function DocsPage() {
           <ErrorRow
             status="504"
             type="gateway_error"
-            meaning="Upstream exceeded the 5-minute timeout."
-            fix="Mostly affects slow reasoning calls. Retry, or split the work — the gateway will not extend the timeout."
+            meaning="Upstream exceeded a timeout — either the whole-request timeout.totalMs (5-minute default) or, on the last attempt, timeout.perAttemptMs."
+            fix="Mostly affects slow reasoning calls. Retry, raise timeout.totalMs (up to 600s), or split the work — the gateway will not extend totalMs to fit the chain."
           />
           <ErrorRow
             status="502"
             type="gateway_error"
             meaning="Network failure between gateway and the upstream provider."
             fix="The gateway already exhausted its retries (429 + 5xx, jittered backoff; up to retry.maxAttempts, default 3) and any configured fallback targets. Retry your request — if persistent, check the provider's status page."
+          />
+          <ErrorRow
+            status="503"
+            type="(control-plane timeout)"
+            meaning="A control-plane endpoint — /me, /provider-keys, /api-keys, or /health — stalled on its database round-trip past the gateway's 15s server-side handler timeout."
+            fix='Transient — the gateway aborts the stalled query and returns { "error": "Request timed out" }, then you retry. This timeout does NOT apply to /openai proxy calls, which are bounded by the configurable timeout field (504) instead.'
           />
         </div>
         <Callout tone="info" title="Streaming clients">
@@ -1585,16 +1755,30 @@ export default async function DocsPage() {
             transient failures to avoid amplification.
           </FeatureItem>
           <FeatureItem title="Set generous SDK timeouts">
-            The proxy allows requests up to 5 minutes; SDK clients often
-            default to 10 minutes. If you use{" "}
+            The proxy allows requests up to 5 minutes by default (tunable to
+            600s via{" "}
+            <a href="#reliability" className="font-medium underline underline-offset-2">
+              timeout.totalMs
+            </a>
+            ); SDK clients often default to 10 minutes. If you use{" "}
             <code className="font-mono">o1-pro</code> or other slow models,
-            keep your SDK timeout ≥ the gateway timeout.
+            keep your SDK timeout ≥ the gateway&apos;s{" "}
+            <code className="font-mono">totalMs</code>.
           </FeatureItem>
           <FeatureItem title="Read the request id on failures">
             On any error, capture{" "}
             <code className="font-mono">x-request-id</code> from the
             response. OpenAI support uses it to look up the call; AI Gate
             stores it on the request log row for the same purpose.
+          </FeatureItem>
+          <FeatureItem title="Don't pad timeouts for logging">
+            Request logging is{" "}
+            <a href="#log-fields" className="font-medium underline underline-offset-2">
+              fire-and-forget
+            </a>{" "}
+            &mdash; written in the background after your response is flushed, so
+            it adds no latency to your call. Size your SDK timeout to the model,
+            not to logging; a slow database can never stall your request.
           </FeatureItem>
         </ul>
       </Section>
