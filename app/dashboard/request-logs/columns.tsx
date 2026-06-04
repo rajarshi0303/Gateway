@@ -225,11 +225,13 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "provider",
     header: "Provider",
+    enableSorting: false,
     cell: ({ row }) => <ProviderBadge provider={row.original.provider} />,
   },
   {
     accessorKey: "model",
     header: "Model",
+    enableSorting: false,
     cell: ({ row }) => (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -246,6 +248,7 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "status",
     header: "Status",
+    enableSorting: false,
     cell: ({ row }) => (
       <StatusBadge
         status={row.original.status}
@@ -333,6 +336,8 @@ export const columns: ColumnDef<RequestLog>[] = [
     id: "env",
     accessorFn: (row) => metadataValue(row.metadata, "env"),
     header: "Env",
+    // Derived from metadata jsonb — not server-sortable.
+    enableSorting: false,
     cell: ({ getValue }) => {
       const value = getValue<string | null>();
       if (!value) return <EmptyCell />;
@@ -347,6 +352,8 @@ export const columns: ColumnDef<RequestLog>[] = [
     id: "feature",
     accessorFn: (row) => metadataValue(row.metadata, "feature"),
     header: "Feature",
+    // Derived from metadata jsonb — not server-sortable.
+    enableSorting: false,
     cell: ({ getValue }) => {
       const value = getValue<string | null>();
       if (!value) return <EmptyCell />;
