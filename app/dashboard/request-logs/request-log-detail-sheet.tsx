@@ -80,7 +80,7 @@ function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
     <>
       <Separator />
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="text-sm font-semibold text-foreground">
           Rate limit (at response)
         </h3>
         {windows.map(([label, window]) => (
@@ -113,8 +113,8 @@ async function fetchPayload(id: string): Promise<PayloadResponse> {
 function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 text-xs">
-      <span className="text-zinc-500 dark:text-zinc-400">{label}</span>
-      <span className="font-mono tabular-nums text-black dark:text-zinc-50">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="font-mono tabular-nums text-foreground">
         {value}
       </span>
     </div>
@@ -124,7 +124,7 @@ function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
 function PayloadBody({ body }: { body: unknown }) {
   if (body == null) {
     return (
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">Not captured.</p>
+      <p className="text-xs text-muted-foreground">Not captured.</p>
     );
   }
   return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
@@ -152,18 +152,24 @@ export function RequestLogDetailSheet({
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
         {log ? (
           <>
-            <SheetHeader className="gap-1">
+            <SheetHeader className="gap-1.5">
               <SheetTitle className="font-mono text-sm">{log.model}</SheetTitle>
-              <SheetDescription className="flex items-center gap-2 text-xs">
+              <SheetDescription className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="outline" className="capitalize">
                   {log.provider}
                 </Badge>
                 <Badge
-                  variant={log.status === "ok" ? "secondary" : "destructive"}
+                  className={
+                    log.status === "ok"
+                      ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                      : "border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400"
+                  }
                 >
-                  {log.status}
+                  {log.status === "ok"
+                    ? "OK"
+                    : (log.provider_status_code ?? "error")}
                 </Badge>
-                <span className="text-zinc-500 dark:text-zinc-400">
+                <span className="text-muted-foreground">
                   {dateFormatter.format(new Date(log.started_at))}
                 </span>
               </SheetDescription>
@@ -238,7 +244,7 @@ export function RequestLogDetailSheet({
                     : "Failed to load request payload."}
                 </div>
               ) : data.request_body == null && data.response_body == null ? (
-                <div className="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-400">
+                <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                   No payload stored for this request. Payload logging was off
                   when it was made; enable it in Organization settings to
                   capture request and response bodies for future calls.
@@ -246,13 +252,13 @@ export function RequestLogDetailSheet({
               ) : (
                 <>
                   <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                    <h3 className="text-sm font-semibold text-foreground">
                       Request body
                     </h3>
                     <PayloadBody body={data.request_body} />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+                    <h3 className="text-sm font-semibold text-foreground">
                       Response body
                     </h3>
                     <PayloadBody body={data.response_body} />
