@@ -1,78 +1,95 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { DOC_PAGES, type DocPageMeta } from "./docs-pages";
 
-const ITEMS: Array<{ id: string; label: string }> = [
-  { id: "quickstart", label: "Quickstart" },
-  { id: "setup", label: "Setup" },
-  { id: "install", label: "Install the SDK" },
-  { id: "configure", label: "Configure your client" },
-  { id: "first-chat", label: "First chat completion" },
-  { id: "streaming", label: "Streaming" },
-  { id: "providers", label: "OpenAI & Anthropic" },
-  { id: "reliability", label: "Reliability & timeouts" },
-  { id: "metadata", label: "Tagging requests" },
-  { id: "log-fields", label: "Request log fields" },
-  { id: "payload-logging", label: "Payload logging" },
-  { id: "request-id", label: "Request id & rate limits" },
-  { id: "vision", label: "Vision" },
-  { id: "tools", label: "Tool calling" },
-  { id: "structured", label: "Structured outputs" },
-  { id: "responses", label: "Responses API" },
-  { id: "models", label: "List models" },
-  { id: "endpoints", label: "Endpoints" },
-  { id: "errors", label: "Errors" },
-  { id: "best-practices", label: "Best practices" },
-];
+// Group the flat page list into ordered sections, preserving first-seen order.
+function groupedPages(): { group: string; items: DocPageMeta[] }[] {
+  const groups: { group: string; items: DocPageMeta[] }[] = [];
+  for (const page of DOC_PAGES) {
+    let bucket = groups.find((g) => g.group === page.group);
+    if (!bucket) {
+      bucket = { group: page.group, items: [] };
+      groups.push(bucket);
+    }
+    bucket.items.push(page);
+  }
+  return groups;
+}
 
-export function DocsNav() {
-  const [active, setActive] = useState<string>(ITEMS[0].id);
+const GROUPS = groupedPages();
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Pick the topmost section currently in the active band.
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      // Active band sits just below the dashboard header; a section counts
-      // as "current" once its top passes that line until the next does.
-      { rootMargin: "-80px 0px -65% 0px", threshold: 0 }
-    );
-
-    const nodes = ITEMS.map(({ id }) => document.getElementById(id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
-    nodes.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
+// Desktop: a grouped, sticky table of contents. Navigation flips the URL hash,
+// which the shell (DocsView) listens for to swap the visible page.
+export function DocsNav({ active }: { active: string }) {
   return (
-    <nav aria-label="On this page" className="flex flex-col">
-      <p className="mb-3 font-mono text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-        On this page
+    <nav aria-label="Documentation" className="hidden flex-col gap-6 lg:flex">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+        Documentation
       </p>
-      <ul className="flex flex-col gap-0.5 border-l border-zinc-200 dark:border-zinc-800">
-        {ITEMS.map((item) => (
-          <li key={item.id}>
-            <a
-              href={`#${item.id}`}
-              aria-current={active === item.id ? "true" : undefined}
-              className={cn(
-                "-ml-px block border-l border-transparent py-1 pl-4 text-xs transition-colors",
-                active === item.id
-                  ? "border-black font-medium text-black dark:border-zinc-50 dark:text-zinc-50"
-                  : "text-zinc-500 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"
-              )}
-            >
-              {item.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+      {GROUPS.map((group) => (
+        <div key={group.group} className="flex flex-col gap-1.5">
+          <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+            {group.group}
+          </p>
+          <ul className="flex flex-col gap-0.5">
+            {group.items.map((item) => {
+              const isActive = active === item.id;
+              return (
+                <li key={item.id} className="relative">
+                  {isActive && (
+                    <span className="pointer-events-none absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand" />
+                  )}
+                  <a
+                    href={`#${item.id}`}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "block rounded-md px-2 py-1.5 text-[13px] transition-colors",
+                      isActive
+                        ? "bg-brand-subtle font-medium text-brand-strong dark:text-brand"
+                        : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                    )}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </nav>
+  );
+}
+
+// Mobile: a single native select that mirrors the same grouped structure.
+export function DocsMobileNav({ active }: { active: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 lg:hidden">
+      <label
+        htmlFor="docs-mobile-nav"
+        className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70"
+      >
+        Documentation
+      </label>
+      <select
+        id="docs-mobile-nav"
+        value={active}
+        onChange={(e) => {
+          window.location.hash = e.target.value;
+        }}
+        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium text-foreground shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {GROUPS.map((group) => (
+          <optgroup key={group.group} label={group.group}>
+            {group.items.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
   );
 }
