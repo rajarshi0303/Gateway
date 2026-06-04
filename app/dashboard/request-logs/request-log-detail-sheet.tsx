@@ -1,18 +1,30 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Clock,
+  Zap,
+  DollarSign,
+  Copy,
+  Check,
+  Activity,
+  Gauge,
+} from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { CodeBlock } from "@/components/code-block";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
-  SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 import type {
   RequestLog,
   RateLimitSnapshot,
@@ -24,15 +36,16 @@ type PayloadResponse = {
   response_body: unknown;
 };
 
+// ── Formatters ──────────────────────────────────────────────────────────────
+
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
+  year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   second: "2-digit",
 });
-
-const numberFormatter = new Intl.NumberFormat();
 
 const timeFormatter = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
@@ -40,62 +53,34 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, {
   second: "2-digit",
 });
 
+const numberFormatter = new Intl.NumberFormat();
+
 function formatCost(value: number | null): string {
   if (value == null) return "—";
-  if (value === 0) return "$0";
+  if (value === 0) return "$0.00";
+  if (value < 0.0001) return `$${value.toFixed(8)}`;
   if (value < 0.01) return `$${value.toFixed(6)}`;
   return `$${value.toFixed(4)}`;
 }
 
 function formatErrorType(value: string): string {
-  return value.replace(/_/g, " ");
+  return value
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
 }
 
-// "59 / 60 · resets 12:00:01" — remaining / limit, with the reset clock time
-// when present. The snapshot stores resetAt as an absolute ISO timestamp.
 function formatWindow(window: RateLimitWindow): string {
   const remaining =
     window.remaining != null ? numberFormatter.format(window.remaining) : "—";
-  const limit = window.limit != null ? numberFormatter.format(window.limit) : "—";
+  const limit =
+    window.limit != null ? numberFormatter.format(window.limit) : "—";
   const base = `${remaining} / ${limit}`;
   if (!window.resetAt) return base;
   return `${base} · resets ${timeFormatter.format(new Date(window.resetAt))}`;
 }
 
-// Renders the normalized rate-limit snapshot captured at the response. Read-only
-// awareness — the provider remains the source of truth. Hidden when empty.
-function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
-  const windows = (
-    [
-      ["Requests left", snapshot.requests],
-      ["Tokens left", snapshot.tokens],
-      ["Input tokens left", snapshot.inputTokens],
-      ["Output tokens left", snapshot.outputTokens],
-    ] as Array<[string, RateLimitWindow | undefined]>
-  ).filter((entry): entry is [string, RateLimitWindow] => entry[1] != null);
-
-  if (windows.length === 0 && snapshot.retryAfterSeconds == null) return null;
-
-  return (
-    <>
-      <Separator />
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-semibold text-foreground">
-          Rate limit (at response)
-        </h3>
-        {windows.map(([label, window]) => (
-          <MetaRow key={label} label={label} value={formatWindow(window)} />
-        ))}
-        {snapshot.retryAfterSeconds != null ? (
-          <MetaRow
-            label="Retry after"
-            value={`${numberFormatter.format(snapshot.retryAfterSeconds)}s`}
-          />
-        ) : null}
-      </div>
-    </>
-  );
-}
+// ── Fetch ────────────────────────────────────────────────────────────────────
 
 async function fetchPayload(id: string): Promise<PayloadResponse> {
   const res = await fetch(`/api/request-logs/${id}/payload`, {
@@ -110,25 +95,213 @@ async function fetchPayload(id: string): Promise<PayloadResponse> {
   return (await res.json()) as PayloadResponse;
 }
 
-function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
+// ── Primitives ───────────────────────────────────────────────────────────────
+
+function CopyButton({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    void navigator.clipboard.writeText(value).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
   return (
-    <div className="flex items-center justify-between gap-4 text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono tabular-nums text-foreground">
+    <button
+      onClick={copy}
+      className="ml-1 inline-flex items-center rounded p-0.5 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
+      aria-label="Copy"
+    >
+      {copied ? (
+        <Check className="size-3 text-emerald-500" />
+      ) : (
+        <Copy className="size-3" />
+      )}
+    </button>
+  );
+}
+
+// Stat card used in the 2×2/4-up grid at the top of the panel.
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+  tone?: "default" | "success" | "warning" | "danger";
+}) {
+  const iconTone =
+    tone === "success"
+      ? "text-emerald-500"
+      : tone === "warning"
+        ? "text-amber-500"
+        : tone === "danger"
+          ? "text-red-500"
+          : "text-muted-foreground";
+
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/30 px-3.5 py-3">
+      <div className="flex items-center gap-1.5">
+        <Icon className={cn("size-3.5 shrink-0", iconTone)} />
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          {label}
+        </span>
+      </div>
+      <div className="font-mono text-sm font-semibold tabular-nums text-foreground">
+        {value}
+      </div>
+      {sub && (
+        <div className="text-[11px] text-muted-foreground/70">{sub}</div>
+      )}
+    </div>
+  );
+}
+
+// A simple label → value row used inside grouped sections.
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-6 py-2">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-right font-mono text-xs tabular-nums text-foreground">
         {value}
       </span>
     </div>
   );
 }
 
+// Token bar: proportional bar broken into in / out / cached segments.
+function TokenBreakdown({
+  input,
+  output,
+  cached,
+  reasoning,
+}: {
+  input: number;
+  output: number;
+  cached: number;
+  reasoning: number;
+}) {
+  const total = input + output;
+  const pct = (n: number) =>
+    total === 0 ? 0 : Math.round((n / total) * 100);
+
+  const rows = [
+    { label: "Input", value: input, color: "bg-primary/70", pct: pct(input) },
+    { label: "Output", value: output, color: "bg-primary/30", pct: pct(output) },
+    ...(cached > 0
+      ? [{ label: "Cached input", value: cached, color: "bg-emerald-500/60", pct: pct(cached) }]
+      : []),
+    ...(reasoning > 0
+      ? [{ label: "Reasoning", value: reasoning, color: "bg-violet-500/60", pct: pct(reasoning) }]
+      : []),
+  ];
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      {/* Stacked bar */}
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className={cn("h-full transition-all", r.color)}
+            style={{ width: `${r.pct}%` }}
+          />
+        ))}
+      </div>
+      {/* Legend */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className={cn("size-2 shrink-0 rounded-sm", r.color)} />
+              <span className="text-[11px] text-muted-foreground">{r.label}</span>
+            </div>
+            <span className="font-mono text-[11px] font-medium tabular-nums text-foreground">
+              {r.value === 0 ? "—" : numberFormatter.format(r.value)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Rate-limit rows section.
+function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
+  const windows = (
+    [
+      ["Requests", snapshot.requests],
+      ["Tokens", snapshot.tokens],
+      ["Input tokens", snapshot.inputTokens],
+      ["Output tokens", snapshot.outputTokens],
+    ] as Array<[string, RateLimitWindow | undefined]>
+  ).filter((entry): entry is [string, RateLimitWindow] => entry[1] != null);
+
+  if (windows.length === 0 && snapshot.retryAfterSeconds == null) return null;
+
+  return (
+    <Section title="Rate Limits" icon={Gauge}>
+      <div className="divide-y divide-border/50">
+        {windows.map(([label, window]) => (
+          <Row key={label} label={label} value={formatWindow(window)} />
+        ))}
+        {snapshot.retryAfterSeconds != null && (
+          <Row
+            label="Retry after"
+            value={`${numberFormatter.format(snapshot.retryAfterSeconds)}s`}
+          />
+        )}
+      </div>
+    </Section>
+  );
+}
+
+// Titled section wrapper with a subtle left-accent style.
+function Section({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon?: React.ElementType;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        {Icon && <Icon className="size-3.5 text-muted-foreground/60" />}
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </h3>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// Payload display — either a code block or an empty-state message.
 function PayloadBody({ body }: { body: unknown }) {
   if (body == null) {
     return (
-      <p className="text-xs text-muted-foreground">Not captured.</p>
+      <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
+        Not captured
+      </div>
     );
   }
   return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
 }
+
+// Provider color dot used in the header.
+const PROVIDER_COLORS: Record<string, string> = {
+  openai: "bg-emerald-500",
+  anthropic: "bg-orange-500",
+};
+
+// ── Main component ───────────────────────────────────────────────────────────
 
 export function RequestLogDetailSheet({
   log,
@@ -142,129 +315,231 @@ export function RequestLogDetailSheet({
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["request-log-payload", log?.id],
     queryFn: () => fetchPayload(log!.id),
-    // Payloads are immutable once written — never needs refetching.
     staleTime: Infinity,
     enabled: open && !!log,
   });
 
+  const isOk = log?.status === "ok";
+  const isRateLimited =
+    log?.error_type === "rate_limit" || log?.provider_status_code === 429;
+
+  const statusTone = isOk
+    ? "success"
+    : isRateLimited
+      ? "warning"
+      : ("danger" as const);
+
+  const latencyTone =
+    (log?.latency_ms ?? 0) >= 10_000
+      ? ("danger" as const)
+      : (log?.latency_ms ?? 0) >= 3_000
+        ? ("warning" as const)
+        : ("default" as const);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+      <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
         {log ? (
           <>
-            <SheetHeader className="gap-1.5">
-              <SheetTitle className="font-mono text-sm">{log.model}</SheetTitle>
-              <SheetDescription className="flex flex-wrap items-center gap-2 text-xs">
-                <Badge variant="outline" className="capitalize">
-                  {log.provider}
-                </Badge>
-                <Badge
-                  className={
-                    log.status === "ok"
-                      ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                      : "border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400"
-                  }
-                >
-                  {log.status === "ok"
-                    ? "OK"
-                    : (log.provider_status_code ?? "error")}
-                </Badge>
-                <span className="text-muted-foreground">
-                  {dateFormatter.format(new Date(log.started_at))}
-                </span>
+            {/* ── Header ── */}
+            <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
+              {/* Visually hidden accessible title */}
+              <SheetTitle className="sr-only">
+                Request log — {log.model}
+              </SheetTitle>
+              <SheetDescription className="sr-only">
+                Detail view for request {log.id} made at{" "}
+                {dateFormatter.format(new Date(log.started_at))}
               </SheetDescription>
-            </SheetHeader>
 
-            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-6">
-              <div className="flex flex-col gap-1.5">
-                <MetaRow
-                  label="Tokens (in / out / total)"
-                  value={`${numberFormatter.format(log.input_tokens)} / ${numberFormatter.format(log.output_tokens)} / ${numberFormatter.format(log.total_tokens)}`}
-                />
-                <MetaRow label="Cost" value={formatCost(log.cost_usd)} />
-                <MetaRow
-                  label="Started"
-                  value={dateFormatter.format(new Date(log.started_at))}
-                />
-                <MetaRow
-                  label="Latency (AI/upstream)"
-                  value={`${numberFormatter.format(log.latency_ms)} ms`}
-                />
-                {log.provider_status_code != null ? (
-                  <MetaRow
-                    label="HTTP status"
-                    value={log.provider_status_code}
+              {/* Provider + status row */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      PROVIDER_COLORS[log.provider] ?? "bg-zinc-400",
+                    )}
                   />
-                ) : null}
-                {log.error_type ? (
-                  <MetaRow
-                    label="Error type"
-                    value={
-                      <span className="text-red-600 dark:text-red-400">
-                        {formatErrorType(log.error_type)}
-                      </span>
-                    }
-                  />
-                ) : null}
-                {log.provider_request_id ? (
-                  <MetaRow
-                    label="Request ID"
-                    value={log.provider_request_id}
-                  />
-                ) : null}
-                {log.error_message ? (
-                  <MetaRow
-                    label="Error"
-                    value={
-                      <span className="text-red-600 dark:text-red-400">
-                        {log.error_message}
-                      </span>
-                    }
-                  />
-                ) : null}
+                  <span className="text-xs font-medium capitalize text-muted-foreground">
+                    {log.provider}
+                  </span>
+                </div>
+
+                {/* Status pill */}
+                <div
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                    isOk
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                      : isRateLimited
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
+                  )}
+                >
+                  {isOk ? (
+                    <CheckCircle2 className="size-3" />
+                  ) : isRateLimited ? (
+                    <AlertTriangle className="size-3" />
+                  ) : (
+                    <XCircle className="size-3" />
+                  )}
+                  {isOk
+                    ? "Success"
+                    : isRateLimited
+                      ? `Rate Limited ${log.provider_status_code != null ? `· ${log.provider_status_code}` : ""}`
+                      : log.provider_status_code != null
+                        ? `Error · ${log.provider_status_code}`
+                        : "Error"}
+                </div>
               </div>
 
-              {log.rate_limit ? (
-                <RateLimitSection snapshot={log.rate_limit} />
-              ) : null}
+              {/* Model name */}
+              <div>
+                <span className="font-mono text-base font-semibold tracking-tight text-foreground">
+                  {log.model}
+                </span>
+              </div>
 
-              <Separator />
+              {/* Timestamp + request ID */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <Clock className="size-3" />
+                  {dateFormatter.format(new Date(log.started_at))}
+                </span>
+                {log.provider_request_id && (
+                  <span className="flex items-center gap-0.5 font-mono">
+                    <span className="text-muted-foreground/60">#</span>
+                    <span className="text-foreground/70">
+                      {log.provider_request_id.slice(0, 18)}
+                      {log.provider_request_id.length > 18 ? "…" : ""}
+                    </span>
+                    <CopyButton value={log.provider_request_id} />
+                  </span>
+                )}
+              </div>
+            </div>
 
-              {isPending ? (
-                <div className="flex flex-col gap-3">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-32 w-full" />
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-32 w-full" />
-                </div>
-              ) : isError ? (
-                <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                  {error instanceof Error
-                    ? error.message
-                    : "Failed to load request payload."}
-                </div>
-              ) : data.request_body == null && data.response_body == null ? (
-                <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                  No payload stored for this request. Payload logging was off
-                  when it was made; enable it in Organization settings to
-                  capture request and response bodies for future calls.
-                </div>
-              ) : (
-                <>
-                  <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Request body
-                    </h3>
-                    <PayloadBody body={data.request_body} />
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold text-foreground">
-                      Response body
-                    </h3>
-                    <PayloadBody body={data.response_body} />
-                  </div>
-                </>
+            {/* ── Scrollable body ── */}
+            <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
+              {/* Stat cards grid */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <StatCard
+                  icon={Activity}
+                  label="Tokens"
+                  value={numberFormatter.format(log.total_tokens)}
+                  sub={`${numberFormatter.format(log.input_tokens)} in · ${numberFormatter.format(log.output_tokens)} out`}
+                />
+                <StatCard
+                  icon={DollarSign}
+                  label="Cost"
+                  value={formatCost(log.cost_usd)}
+                />
+                <StatCard
+                  icon={Zap}
+                  label="Latency"
+                  value={`${numberFormatter.format(log.latency_ms)} ms`}
+                  tone={latencyTone}
+                />
+                <StatCard
+                  icon={isOk ? CheckCircle2 : XCircle}
+                  label="Status"
+                  value={
+                    isOk
+                      ? "OK"
+                      : log.provider_status_code != null
+                        ? String(log.provider_status_code)
+                        : "Error"
+                  }
+                  tone={statusTone}
+                />
+              </div>
+
+              {/* Token breakdown */}
+              {log.total_tokens > 0 && (
+                <Section title="Token Breakdown" icon={Activity}>
+                  <TokenBreakdown
+                    input={log.input_tokens}
+                    output={log.output_tokens}
+                    cached={log.cached_input_tokens}
+                    reasoning={log.reasoning_tokens}
+                  />
+                </Section>
               )}
+
+              {/* Error details */}
+              {!isOk && (log.error_type || log.error_message) && (
+                <Section title="Error Details" icon={XCircle}>
+                  <div className="rounded-lg border border-red-200/60 bg-red-50/50 dark:border-red-900/40 dark:bg-red-950/20">
+                    {log.error_type && (
+                      <div className="flex items-center gap-2 border-b border-red-200/50 px-3.5 py-2.5 dark:border-red-900/30">
+                        <span className="rounded-md border border-red-500/20 bg-red-500/10 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-red-700 dark:text-red-400">
+                          {formatErrorType(log.error_type)}
+                        </span>
+                      </div>
+                    )}
+                    {log.error_message && (
+                      <p className="px-3.5 py-2.5 text-xs leading-relaxed text-red-700 dark:text-red-300">
+                        {log.error_message}
+                      </p>
+                    )}
+                  </div>
+                </Section>
+              )}
+
+              {/* Rate limits */}
+              {log.rate_limit && (
+                <RateLimitSection snapshot={log.rate_limit} />
+              )}
+
+              {/* Payload tabs */}
+              <Section title="Payload">
+                {isPending ? (
+                  <div className="flex flex-col gap-3">
+                    <Skeleton className="h-8 w-40 rounded-md" />
+                    <Skeleton className="h-40 w-full rounded-lg" />
+                  </div>
+                ) : isError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+                    {error instanceof Error
+                      ? error.message
+                      : "Failed to load request payload."}
+                  </div>
+                ) : data.request_body == null && data.response_body == null ? (
+                  <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      No payload captured for this request.
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground/60">
+                      Enable payload logging in Organization settings to capture
+                      request and response bodies for future calls.
+                    </p>
+                  </div>
+                ) : (
+                  <Tabs defaultValue="request" className="w-full">
+                    <TabsList className="mb-3 h-8 w-full justify-start gap-0 rounded-lg bg-muted/50 p-0.5">
+                      <TabsTrigger
+                        value="request"
+                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                      >
+                        Request
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="response"
+                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                      >
+                        Response
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="request" className="mt-0">
+                      <PayloadBody body={data.request_body} />
+                    </TabsContent>
+                    <TabsContent value="response" className="mt-0">
+                      <PayloadBody body={data.response_body} />
+                    </TabsContent>
+                  </Tabs>
+                )}
+              </Section>
             </div>
           </>
         ) : null}
