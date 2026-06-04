@@ -8,6 +8,7 @@ import {
   Clock,
   Coins,
   DollarSign,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 
@@ -36,8 +37,6 @@ import {
   RequestsOverTimeChart,
 } from "./analytics-charts";
 
-// Mirrors the preset keys the API route accepts. 24h buckets hourly; the rest
-// bucket daily (see RANGES in app/api/analytics/route.ts).
 const RANGE_OPTIONS = [
   { value: "24h", label: "Last 24 hours", bucket: "hour" as Bucket },
   { value: "7d", label: "Last 7 days", bucket: "day" as Bucket },
@@ -48,17 +47,16 @@ const RANGE_OPTIONS = [
 type RangeKey = (typeof RANGE_OPTIONS)[number]["value"];
 
 const numberFormatter = new Intl.NumberFormat();
-const compactFormatter = new Intl.NumberFormat(undefined, { notation: "compact" });
+const compactFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+});
 
 function formatCost(value: number): string {
-  if (value === 0) return "$0";
+  if (value === 0) return "$0.00";
   if (value < 0.01) return `$${value.toFixed(6)}`;
   return `$${value.toFixed(2)}`;
 }
 
-// Period-over-period delta vs the previous equal-length window.
-//   higherIsBetter: true → up is good (green), false → up is bad (red),
-//   undefined → neutral (just informational, e.g. request volume).
 function computeDelta(
   current: number,
   previous: number,
@@ -68,15 +66,21 @@ function computeDelta(
     return current > 0 ? { label: "new vs prev", tone: "neutral" } : undefined;
   }
   const pct = ((current - previous) / previous) * 100;
-  if (Math.abs(pct) < 0.5) return { label: "no change vs prev", tone: "neutral" };
+  if (Math.abs(pct) < 0.5)
+    return { label: "no change vs prev", tone: "neutral" };
   const up = pct > 0;
   const tone: StatDelta["tone"] =
-    higherIsBetter === undefined ? "neutral" : up === higherIsBetter ? "good" : "bad";
-  return { label: `${up ? "↑" : "↓"} ${Math.abs(pct).toFixed(0)}% vs prev`, tone };
+    higherIsBetter === undefined
+      ? "neutral"
+      : up === higherIsBetter
+        ? "good"
+        : "bad";
+  return {
+    label: `${up ? "↑" : "↓"} ${Math.abs(pct).toFixed(0)}% vs prev`,
+    tone,
+  };
 }
 
-// Metadata cost-attribution filters. Absent keys = no filter; each maps to a
-// query param consumed by the analytics RPC, re-scoping the whole dashboard.
 type Filters = {
   provider?: string;
   model?: string;
@@ -87,11 +91,10 @@ type Filters = {
 const FILTER_CONFIG = [
   { key: "provider", label: "Provider", facet: "providers" },
   { key: "model", label: "Model", facet: "models" },
-  { key: "env", label: "Environment", facet: "envs" },
+  { key: "env", label: "Env", facet: "envs" },
   { key: "feature", label: "Feature", facet: "features" },
 ] as const;
 
-// Radix Select can't use an empty-string value, so "All" needs a sentinel.
 const ALL = "__all__";
 
 async function fetchAnalytics(
@@ -106,7 +109,9 @@ async function fetchAnalytics(
     cache: "no-store",
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    const body = (await res.json().catch(() => null)) as {
+      error?: string;
+    } | null;
     throw new Error(body?.error ?? "Failed to load analytics.");
   }
   return (await res.json()) as AnalyticsResponse;
@@ -123,15 +128,18 @@ function FilterSelect({
   options: string[];
   onChange: (value: string | undefined) => void;
 }) {
-  // Keep an active value visible even if it falls outside the current facet set
-  // (e.g. after switching the date range).
-  const items = value && !options.includes(value) ? [value, ...options] : options;
+  const items =
+    value && !options.includes(value) ? [value, ...options] : options;
   return (
     <Select
       value={value ?? ALL}
       onValueChange={(v) => onChange(v === ALL ? undefined : v)}
     >
-      <SelectTrigger size="sm" className="w-40" aria-label={label}>
+      <SelectTrigger
+        size="sm"
+        className="h-7 w-32 rounded-md text-xs"
+        aria-label={label}
+      >
         <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
@@ -146,6 +154,8 @@ function FilterSelect({
   );
 }
 
+// ── Main component ────────────────────────────────────────────────────────────
+
 export function AnalyticsOverview() {
   const [range, setRange] = useState<RangeKey>("7d");
   const [filters, setFilters] = useState<Filters>({});
@@ -154,8 +164,6 @@ export function AnalyticsOverview() {
   const { data, isPending, isFetching, isError, error } = useQuery({
     queryKey: ["analytics", range, filters],
     queryFn: () => fetchAnalytics(range, filters),
-    // Keep the previous slice (and facets) on screen while a new filter loads,
-    // so the controls don't flash back to a skeleton on every change.
     placeholderData: keepPreviousData,
   });
 
@@ -163,37 +171,52 @@ export function AnalyticsOverview() {
   const hasActiveFilters = Object.values(filters).some(Boolean);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        {facets
-          ? FILTER_CONFIG.map(({ key, label, facet }) => {
-              const options = facets[facet];
-              if (options.length === 0) return null;
-              return (
-                <FilterSelect
-                  key={key}
-                  label={label}
-                  value={filters[key]}
-                  options={options}
-                  onChange={(v) =>
-                    setFilters((prev) => ({ ...prev, [key]: v }))
-                  }
-                />
-              );
-            })
-          : null}
-        {hasActiveFilters ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setFilters({})}
-            aria-label="Clear filters"
-          >
-            <X /> Clear
-          </Button>
-        ) : null}
+    <div className="flex flex-col gap-8">
+      {/* ── Toolbar ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
+            <SlidersHorizontal className="size-3.5" />
+            Filters
+          </div>
+          <div className="h-4 w-px bg-border/70" />
+          {facets
+            ? FILTER_CONFIG.map(({ key, label, facet }) => {
+                const options = facets[facet];
+                if (options.length === 0) return null;
+                return (
+                  <FilterSelect
+                    key={key}
+                    label={label}
+                    value={filters[key]}
+                    options={options}
+                    onChange={(v) =>
+                      setFilters((prev) => ({ ...prev, [key]: v }))
+                    }
+                  />
+                );
+              })
+            : null}
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFilters({})}
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              aria-label="Clear filters"
+            >
+              <X className="size-3" />
+              Clear
+            </Button>
+          )}
+        </div>
+
+        {/* Date range — right side */}
         <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-          <SelectTrigger className="w-44" aria-label="Date range">
+          <SelectTrigger
+            className="h-7 w-40 text-xs"
+            aria-label="Date range"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -207,41 +230,16 @@ export function AnalyticsOverview() {
       </div>
 
       {isError ? (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {error instanceof Error ? error.message : "Failed to load analytics."}
         </div>
       ) : isPending ? (
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40"
-              />
-            ))}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40"
-              />
-            ))}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-[324px] animate-pulse rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40"
-              />
-            ))}
-          </div>
-        </div>
+        <LoadingSkeleton />
       ) : (
         <div
           className={
-            "flex flex-col gap-6 transition-opacity" +
-            (isFetching ? " opacity-60" : "")
+            "flex flex-col gap-10 transition-opacity" +
+            (isFetching ? " opacity-60 pointer-events-none" : "")
           }
         >
           <AnalyticsContent data={data} bucket={bucket} />
@@ -251,8 +249,60 @@ export function AnalyticsOverview() {
   );
 }
 
-// Themed grouping for the dashboard so the page reads as a skim-able spine
-// (Overview → Cost → Reliability → Performance) instead of one flat stream.
+// ── Loading skeleton ──────────────────────────────────────────────────────────
+
+function PulseSlab({ className }: { className?: string }) {
+  return (
+    <div
+      className={`animate-pulse rounded-xl border border-border/50 bg-muted/40 ${className ?? ""}`}
+    />
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-4">
+        <SectionLabel />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <PulseSlab className="h-[130px]" />
+          <PulseSlab className="h-[130px]" />
+          <PulseSlab className="h-[130px]" />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PulseSlab className="h-[110px]" />
+          <PulseSlab className="h-[110px]" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-4">
+        <SectionLabel />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PulseSlab className="h-[340px]" />
+          <PulseSlab className="h-[340px]" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-4">
+        <SectionLabel />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PulseSlab className="h-[340px]" />
+          <PulseSlab className="h-[340px]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionLabel() {
+  return (
+    <div className="flex flex-col gap-1.5 pb-3 border-b border-border/50">
+      <div className="h-2.5 w-12 animate-pulse rounded bg-muted" />
+      <div className="h-4 w-36 animate-pulse rounded bg-muted" />
+    </div>
+  );
+}
+
+// ── Section ───────────────────────────────────────────────────────────────────
+
 function Section({
   title,
   description,
@@ -263,19 +313,19 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight text-black dark:text-zinc-50">
-          {title}
-        </h2>
-        {description ? (
-          <p className="text-sm text-muted-foreground">{description}</p>
-        ) : null}
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-col gap-0.5 border-b border-border/50 pb-3">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        {description && (
+          <p className="text-xs text-muted-foreground">{description}</p>
+        )}
       </div>
       {children}
     </section>
   );
 }
+
+// ── Content ───────────────────────────────────────────────────────────────────
 
 function AnalyticsContent({
   data,
@@ -285,6 +335,7 @@ function AnalyticsContent({
   bucket: Bucket;
 }) {
   const { summary, summary_prev: prev } = data;
+
   const errorRate = summary.total_requests
     ? (summary.error_count / summary.total_requests) * 100
     : 0;
@@ -294,8 +345,6 @@ function AnalyticsContent({
   const cacheHitRate = summary.total_input_tokens
     ? (summary.cached_tokens / summary.total_input_tokens) * 100
     : 0;
-  // Reserve card-level color for a genuine reliability problem: ≥5% errors is
-  // critical, ≥1% is worth a warning, anything lower stays neutral.
   const errorStatus: StatStatus =
     errorRate >= 5 ? "critical" : errorRate >= 1 ? "warning" : "ok";
 
@@ -305,8 +354,7 @@ function AnalyticsContent({
         title="Overview"
         description="Headline usage, cost, and reliability for the selected range."
       >
-        {/* Hero row: the three numbers users check daily, enlarged. */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             size="hero"
             label="Total cost"
@@ -331,8 +379,7 @@ function AnalyticsContent({
             hint={`${numberFormatter.format(summary.error_count)} error${summary.error_count === 1 ? "" : "s"} · ${formatCost(summary.failed_cost)} wasted`}
           />
         </div>
-        {/* Secondary row: supporting detail, smaller. */}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <StatCard
             label="Avg latency"
             value={`${numberFormatter.format(Math.round(summary.avg_latency))} ms`}

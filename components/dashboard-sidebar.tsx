@@ -40,6 +40,7 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { cn } from "@/lib/utils";
 
 type NavItem = {
   label: string;
@@ -48,32 +49,50 @@ type NavItem = {
   adminOnly?: boolean;
 };
 
-const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+type NavSection = {
+  label: string;
+  items: NavItem[];
+};
+
+const NAV_SECTIONS: NavSection[] = [
   {
-    label: "Provider Keys",
-    href: "/dashboard/provider-keys",
-    icon: KeyRound,
-    adminOnly: true,
+    label: "Overview",
+    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
   },
   {
-    label: "API Keys",
-    href: "/dashboard/api-keys",
-    icon: Code,
-    adminOnly: true,
+    label: "Resources",
+    items: [
+      {
+        label: "Provider Keys",
+        href: "/dashboard/provider-keys",
+        icon: KeyRound,
+        adminOnly: true,
+      },
+      {
+        label: "API Keys",
+        href: "/dashboard/api-keys",
+        icon: Code,
+        adminOnly: true,
+      },
+      {
+        label: "Request Logs",
+        href: "/dashboard/request-logs",
+        icon: ScrollText,
+      },
+      { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
+    ],
   },
   {
-    label: "Request Logs",
-    href: "/dashboard/request-logs",
-    icon: ScrollText,
-  },
-  { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
-  { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
-  {
-    label: "Settings",
-    href: "/dashboard/settings",
-    icon: Settings,
-    adminOnly: true,
+    label: "Organization",
+    items: [
+      { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
+      {
+        label: "Settings",
+        href: "/dashboard/settings",
+        icon: Settings,
+        adminOnly: true,
+      },
+    ],
   },
 ];
 
@@ -102,21 +121,24 @@ export function DashboardSidebar({
   const pathname = usePathname();
   const { isMobile } = useSidebar();
 
-  const items = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+  const sections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.adminOnly || isAdmin),
+  })).filter((section) => section.items.length > 0);
   const initials = getInitials(userName) || "U";
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex items-center gap-2 px-2 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-indigo-500 to-fuchsia-500 text-sm font-semibold text-white">
+        <div className="flex items-center gap-2.5 px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white shadow-sm ring-1 ring-white/10">
             {orgName.charAt(0).toUpperCase()}
           </div>
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold text-foreground">
+            <span className="truncate text-sm font-semibold leading-tight text-foreground">
               {orgName}
             </span>
-            <span className="truncate text-xs text-muted-foreground">
+            <span className="truncate text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               AI Gateway
             </span>
           </div>
@@ -126,34 +148,52 @@ export function DashboardSidebar({
       <SidebarSeparator />
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => {
-                const isActive =
-                  item.href === "/dashboard"
-                    ? pathname === "/dashboard"
-                    : pathname.startsWith(item.href);
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={item.label}
-                      className="group-data-[collapsible=icon]:justify-center"
-                    >
-                      <Link href={item.href}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {sections.map((section) => (
+          <SidebarGroup key={section.label}>
+            <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70">
+              {section.label}
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                {section.items.map((item) => {
+                  const isActive =
+                    item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname.startsWith(item.href);
+                  return (
+                    <SidebarMenuItem key={item.href} className="relative">
+                      {/* Branded active accent bar */}
+                      {isActive && (
+                        <span className="pointer-events-none absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand group-data-[collapsible=icon]:hidden" />
+                      )}
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={item.label}
+                        className={cn(
+                          "group-data-[collapsible=icon]:justify-center",
+                          isActive &&
+                            "bg-brand-subtle font-medium text-brand-strong hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand",
+                        )}
+                      >
+                        <Link href={item.href}>
+                          <item.icon
+                            className={cn(
+                              "transition-colors",
+                              !isActive &&
+                                "text-muted-foreground group-hover/menu-button:text-foreground",
+                            )}
+                          />
+                          <span>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
       <SidebarFooter>

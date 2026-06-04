@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -16,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import type { AnalyticsResponse } from "./analytics-charts";
 
 const numberFormatter = new Intl.NumberFormat();
@@ -28,9 +28,35 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 
 function formatCost(value: number | null): string {
   if (value == null) return "—";
-  if (value === 0) return "$0";
+  if (value === 0) return "$0.00";
   if (value < 0.01) return `$${value.toFixed(6)}`;
   return `$${value.toFixed(4)}`;
+}
+
+const PROVIDER_DOT: Record<string, string> = {
+  openai: "bg-emerald-500",
+  anthropic: "bg-orange-500",
+};
+
+function StatusPill({ status }: { status: "ok" | "error" }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+        status === "ok"
+          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          : "bg-red-500/10 text-red-700 dark:text-red-400",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 rounded-full",
+          status === "ok" ? "bg-emerald-500" : "bg-red-500",
+        )}
+      />
+      {status === "ok" ? "OK" : "Error"}
+    </span>
+  );
 }
 
 export function SpendInsights({ data }: { data: AnalyticsResponse }) {
@@ -40,36 +66,55 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
     <Card>
       <CardHeader>
         <CardTitle>Most expensive requests</CardTitle>
-          <CardDescription>
-            Top 10 single calls by cost — catch runaway prompts.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {expensive.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No requests in this range.</p>
-          ) : (
+        <CardDescription>
+          Top 10 single calls by cost — catch runaway prompts before they
+          compound.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-0">
+        {expensive.length === 0 ? (
+          <div className="px-6 pb-6 text-sm text-muted-foreground">
+            No requests in this range.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Started</TableHead>
-                  <TableHead>Model</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Tokens</TableHead>
-                  <TableHead className="text-right">Latency</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
+                <TableRow className="border-b border-border/60 hover:bg-transparent">
+                  <TableHead className="pl-6 text-xs">Time</TableHead>
+                  <TableHead className="text-xs">Model</TableHead>
+                  <TableHead className="text-xs">Status</TableHead>
+                  <TableHead className="text-right text-xs">Tokens</TableHead>
+                  <TableHead className="text-right text-xs">Latency</TableHead>
+                  <TableHead className="pr-6 text-right text-xs">
+                    Cost
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {expensive.map((row) => (
-                  <TableRow key={row.id}>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableRow
+                    key={row.id}
+                    className="border-b border-border/40 last:border-0"
+                  >
+                    <TableCell className="pl-6 font-mono text-xs text-muted-foreground">
                       {dateFormatter.format(new Date(row.started_at))}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{row.model}</TableCell>
                     <TableCell>
-                      <Badge variant={row.status === "ok" ? "secondary" : "destructive"}>
-                        {row.status}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            PROVIDER_DOT[row.provider] ?? "bg-zinc-400",
+                          )}
+                        />
+                        <span className="max-w-[160px] truncate font-mono text-xs text-foreground/90">
+                          {row.model}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <StatusPill status={row.status} />
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums">
                       {numberFormatter.format(row.total_tokens)}
@@ -77,15 +122,16 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
                     <TableCell className="text-right font-mono text-xs tabular-nums text-muted-foreground">
                       {numberFormatter.format(row.latency_ms)} ms
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs tabular-nums">
+                    <TableCell className="pr-6 text-right font-mono text-xs font-medium tabular-nums">
                       {formatCost(row.cost_usd)}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

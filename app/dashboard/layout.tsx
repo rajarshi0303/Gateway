@@ -43,12 +43,19 @@ export default async function DashboardLayout({
         userImageUrl={userImageUrl}
       />
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-zinc-200 bg-white/80 px-4 backdrop-blur dark:border-zinc-800 dark:bg-black/80">
-          <SidebarTrigger />
-          <div className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
-          <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-            {orgName}
-          </span>
+        {/* Top bar */}
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80">
+          <SidebarTrigger className="shrink-0 text-muted-foreground hover:text-foreground" />
+          <div className="h-4 w-px bg-border/80" />
+          <div className="flex flex-1 items-center gap-2 min-w-0">
+            <span className="truncate text-sm font-medium text-foreground">
+              {orgName}
+            </span>
+            <span className="hidden text-muted-foreground/40 sm:block">·</span>
+            <span className="hidden text-xs text-muted-foreground sm:block">
+              AI Gateway
+            </span>
+          </div>
         </header>
         {children}
       </SidebarInset>
