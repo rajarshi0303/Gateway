@@ -79,7 +79,7 @@ const NAV_SECTIONS: NavSection[] = [
         href: "/dashboard/request-logs",
         icon: ScrollText,
       },
-      { label: "Docs", href: "/dashboard/docs", icon: BookOpen },
+      { label: "Docs", href: "/docs", icon: BookOpen },
     ],
   },
   {
