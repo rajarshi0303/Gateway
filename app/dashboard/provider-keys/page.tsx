@@ -1,12 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { KeyRound, ShieldCheck } from "lucide-react";
 import { backend, BackendError } from "@/lib/backend/client";
 import type { ProviderName } from "@/lib/validations/provider-keys";
-import { AddKeyDialog } from "./add-key-form";
 import {
-  ProviderKeysTable,
+  ProviderKeysCards,
   type ProviderKeyRow,
-} from "./provider-keys-table";
+} from "./provider-keys-cards";
+
+// Order the provider cards are rendered in.
+const PROVIDER_ORDER: ProviderName[] = ["openai", "anthropic"];
 
 type BackendListResponse = {
   data: Array<{
@@ -49,29 +52,58 @@ export default async function ProviderKeysPage() {
   if (orgRole !== "org:admin") redirect("/dashboard");
 
   const { rows, error } = await fetchProviderKeys();
-  const existingProviders = new Set(rows.map((r) => r.provider));
+  const byProvider = new Map(rows.map((r) => [r.provider, r]));
+  const providers = PROVIDER_ORDER.map((provider) => ({
+    provider,
+    row: byProvider.get(provider) ?? null,
+  }));
+  const connectedCount = rows.length;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-            Provider keys
-          </h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Bring your own API keys. Keys are encrypted at rest and used only
-            to make requests on your organization&apos;s behalf.
-          </p>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      {/* ── Page header ── */}
+      <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/5 blur-3xl dark:bg-amber-400/8" />
+        <div className="relative flex items-start gap-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
+            <KeyRound className="size-5" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                Provider keys
+              </h1>
+              <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                {connectedCount} of {PROVIDER_ORDER.length} connected
+              </span>
+            </div>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Bring your own API keys. Keys are encrypted at rest and used only
+              to make requests on your organization&apos;s behalf.
+            </p>
+          </div>
         </div>
-        <AddKeyDialog existingProviders={Array.from(existingProviders)} />
-      </div>
+      </header>
 
       {error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       ) : (
-        <ProviderKeysTable rows={rows} />
+        <>
+          <ProviderKeysCards providers={providers} />
+
+          {/* ── Security reassurance ── */}
+          <div className="flex items-start gap-3 rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Keys are encrypted with AES-256-GCM before they touch the database
+              and decrypted only in memory to sign upstream requests. We store a
+              masked preview — the first three and last four characters — and
+              the full key is never shown again after saving.
+            </p>
+          </div>
+        </>
       )}
     </main>
   );
