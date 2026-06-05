@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, Copy, Plus } from "lucide-react";
+import { Check, Copy, Plus, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,7 +82,7 @@ export function CreateKeyDialog() {
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-black dark:text-zinc-50">
+              <label className="text-sm font-medium text-foreground">
                 {created.name}
               </label>
               <div className="flex items-stretch gap-2">
@@ -90,7 +90,7 @@ export function CreateKeyDialog() {
                   readOnly
                   value={created.key}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-9 flex-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 font-mono text-xs text-black outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
+                  className="h-9 flex-1 rounded-md border border-input bg-muted/50 px-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <Button type="button" variant="outline" onClick={copyKey}>
                   {copied ? (
@@ -105,6 +105,13 @@ export function CreateKeyDialog() {
                     </>
                   )}
                 </Button>
+              </div>
+              <div className="mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  This is the only time the full key is shown. Once you close
+                  this dialog it can&apos;t be retrieved.
+                </span>
               </div>
             </div>
             <DialogFooter>
@@ -126,7 +133,7 @@ export function CreateKeyDialog() {
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="name"
-                  className="text-sm font-medium text-black dark:text-zinc-50"
+                  className="text-sm font-medium text-foreground"
                 >
                   Name
                 </label>
@@ -138,7 +145,7 @@ export function CreateKeyDialog() {
                   maxLength={64}
                   autoComplete="off"
                   placeholder="production-backend"
-                  className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
                 />
               </div>
               <DialogFooter>
