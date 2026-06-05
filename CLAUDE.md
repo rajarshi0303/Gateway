@@ -95,3 +95,37 @@ Required for the app to boot:
 - `BACKEND_URL` — base URL of the gateway backend (no trailing slash needed; `lib/backend/client.ts` trims it).
 - `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — service-role access for `syncUser`/`syncOrganization`. **Never** expose the service role key to the client.
 - Clerk: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (standard Clerk env names).
+
+## Development guidelines
+
+You are working in a production-grade, multi-tenant codebase. Prioritize
+correctness, simplicity, maintainability, and minimal blast radius.
+
+**Before changing anything**
+
+- Read the relevant files first. Understand the existing architecture and
+  patterns (see Architecture above) before editing.
+- Don't assume requirements, behavior, or edge cases. If something is
+  ambiguous, ask — don't guess.
+- For non-trivial changes, briefly restate your understanding and surface
+  assumptions, risks, tradeoffs, and affected areas before starting.
+
+**When writing the change**
+
+- Make the smallest change that fully solves the problem (KISS/YAGNI).
+  Preserve existing behavior unless the task is to change it.
+- Reuse existing patterns and utilities before introducing new abstractions
+  (DRY). For dashboard features, mirror the server-actions pattern; reuse
+  `backend.*`, the Zod schemas in `lib/validations/`, and `cn()`.
+- No unrelated refactors, speculative features, or new dependencies without
+  asking first.
+- Verify types, Zod schemas, backend contracts, and DB columns/migrations
+  before relying on them — don't assume a field exists.
+
+**Correctness & errors**
+
+- Handle errors explicitly. Never silently swallow a failure. Map
+  `BackendError` to a user-facing message rather than letting it surface raw.
+- Fix root causes, not symptoms.
+- Re-check auth/role inside server actions (`org:admin` for admin mutations) —
+  middleware alone is not sufficient.
