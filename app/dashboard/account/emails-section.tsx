@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
+import { Mail, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +37,14 @@ function RemoveButton({ emailAddressId }: { emailAddressId: string }) {
   return (
     <form action={formAction}>
       <input type="hidden" name="emailAddressId" value={emailAddressId} />
-      <Button type="submit" variant="outline" size="sm" disabled={isPending}>
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        disabled={isPending}
+        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+      >
+        <Trash2 className="size-3.5" />
         {isPending ? "Removing…" : "Remove"}
       </Button>
     </form>
@@ -46,27 +54,43 @@ function RemoveButton({ emailAddressId }: { emailAddressId: string }) {
 export function EmailsSection({ emails }: { emails: EmailRow[] }) {
   if (emails.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+      <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-12 text-center text-sm text-muted-foreground">
         No email addresses on this account.
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Email</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+          <TableRow className="border-border/60 hover:bg-transparent">
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Email
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Status
+            </TableHead>
+            <TableHead className="h-10 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Action
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {emails.map((e) => (
-            <TableRow key={e.emailAddressId}>
-              <TableCell className="font-medium text-black dark:text-zinc-50">
-                {e.emailAddress}
+            <TableRow
+              key={e.emailAddressId}
+              className="border-border/60 transition-colors hover:bg-muted/30"
+            >
+              <TableCell className="py-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-muted-foreground">
+                    <Mail className="size-4" />
+                  </div>
+                  <span className="font-medium text-foreground">
+                    {e.emailAddress}
+                  </span>
+                </div>
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap gap-1.5">
@@ -78,9 +102,7 @@ export function EmailsSection({ emails }: { emails: EmailRow[] }) {
               </TableCell>
               <TableCell className="text-right">
                 {e.isPrimary ? (
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    —
-                  </span>
+                  <span className="text-xs text-muted-foreground">—</span>
                 ) : (
                   <RemoveButton emailAddressId={e.emailAddressId} />
                 )}

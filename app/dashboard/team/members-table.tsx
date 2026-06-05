@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,6 +54,31 @@ function formatDate(ms: number): string {
 function displayName(m: MemberRow): string {
   const name = [m.firstName, m.lastName].filter(Boolean).join(" ").trim();
   return name || m.email;
+}
+
+function initials(m: MemberRow): string {
+  const first = m.firstName?.trim()?.[0];
+  const last = m.lastName?.trim()?.[0];
+  if (first || last) return `${first ?? ""}${last ?? ""}`.toUpperCase();
+  return (m.email?.trim()?.[0] ?? "?").toUpperCase();
+}
+
+function Avatar({ member }: { member: MemberRow }) {
+  if (member.imageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={member.imageUrl}
+        alt={displayName(member)}
+        className="size-9 shrink-0 rounded-full border border-border/60 object-cover"
+      />
+    );
+  }
+  return (
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-strong">
+      {initials(member)}
+    </div>
+  );
 }
 
 function RoleSelect({
@@ -125,7 +151,12 @@ function RemoveMemberDialog({ member }: { member: MemberRow }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 className="size-3.5" />
           Remove
         </Button>
       </DialogTrigger>
@@ -169,52 +200,66 @@ export function MembersTable({
 }) {
   if (members.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+      <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-12 text-center text-sm text-muted-foreground">
         No members yet.
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Member</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Joined</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+          <TableRow className="border-border/60 hover:bg-transparent">
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Member
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Role
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Joined
+            </TableHead>
+            <TableHead className="h-10 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Action
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {members.map((m) => {
             const isSelf = m.userId === currentUserId;
             return (
-              <TableRow key={m.membershipId}>
-                <TableCell>
-                  <div className="flex flex-col">
-                    <span className="font-medium text-black dark:text-zinc-50">
-                      {displayName(m)}
-                      {isSelf && (
-                        <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                          (you)
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {m.email}
-                    </span>
+              <TableRow
+                key={m.membershipId}
+                className="border-border/60 transition-colors hover:bg-muted/30"
+              >
+                <TableCell className="py-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar member={m} />
+                    <div className="flex flex-col">
+                      <span className="font-medium text-foreground">
+                        {displayName(m)}
+                        {isSelf && (
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            (you)
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {m.email}
+                      </span>
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell>
                   <RoleSelect member={m} isSelf={isSelf} />
                 </TableCell>
-                <TableCell>{formatDate(m.joinedAt)}</TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {formatDate(m.joinedAt)}
+                </TableCell>
                 <TableCell className="text-right">
                   {isSelf ? (
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                      —
-                    </span>
+                    <span className="text-xs text-muted-foreground">—</span>
                   ) : (
                     <RemoveMemberDialog member={m} />
                   )}

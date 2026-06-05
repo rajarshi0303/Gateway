@@ -46,7 +46,7 @@ export function ProfileImageForm({ imageUrl, displayName }: Props) {
       action={formAction}
       className="flex flex-col gap-4 sm:flex-row sm:items-center"
     >
-      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-border bg-brand-subtle">
         {shownImage ? (
           <Image
             src={shownImage}
@@ -57,7 +57,7 @@ export function ProfileImageForm({ imageUrl, displayName }: Props) {
             unoptimized
           />
         ) : (
-          <span className="text-lg font-semibold text-zinc-600 dark:text-zinc-300">
+          <span className="text-lg font-semibold text-brand-strong">
             {initials(displayName)}
           </span>
         )}
@@ -77,9 +77,9 @@ export function ProfileImageForm({ imageUrl, displayName }: Props) {
               setPreview(null);
             }
           }}
-          className="block w-full text-sm text-zinc-700 file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-zinc-200 file:bg-white file:px-3 file:text-sm file:font-medium file:text-black hover:file:bg-zinc-50 dark:text-zinc-300 dark:file:border-zinc-800 dark:file:bg-zinc-950 dark:file:text-zinc-50 dark:hover:file:bg-zinc-900"
+          className="block w-full text-sm text-muted-foreground file:mr-3 file:h-9 file:cursor-pointer file:rounded-md file:border file:border-input file:bg-background file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted/50"
         />
-        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <p className="text-xs text-muted-foreground">
           PNG, JPG or GIF, up to 10&nbsp;MB.
         </p>
         <div>

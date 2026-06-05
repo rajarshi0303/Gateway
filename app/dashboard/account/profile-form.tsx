@@ -29,7 +29,7 @@ export function ProfileForm({ firstName, lastName, username }: Props) {
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="profile-first-name"
-            className="text-sm font-medium text-black dark:text-zinc-50"
+            className="text-sm font-medium text-foreground"
           >
             First name
           </label>
@@ -40,13 +40,13 @@ export function ProfileForm({ firstName, lastName, username }: Props) {
             required
             defaultValue={firstName}
             autoComplete="given-name"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="profile-last-name"
-            className="text-sm font-medium text-black dark:text-zinc-50"
+            className="text-sm font-medium text-foreground"
           >
             Last name
           </label>
@@ -57,7 +57,7 @@ export function ProfileForm({ firstName, lastName, username }: Props) {
             required
             defaultValue={lastName}
             autoComplete="family-name"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
       </div>

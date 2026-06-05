@@ -51,13 +51,12 @@ export function DeleteAccount({ expectedConfirm }: Props) {
   }
 
   return (
-    <div className="rounded-md border border-red-200 bg-red-50/40 p-4 dark:border-red-900/50 dark:bg-red-950/20">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-red-900 dark:text-red-200">
+          <p className="text-sm font-medium text-foreground">
             Permanently delete this account
           </p>
-          <p className="text-sm text-red-800/80 dark:text-red-300/80">
+          <p className="text-sm text-muted-foreground">
             This removes your sign-in, profile and Supabase user record. It can&apos;t be undone.
           </p>
         </div>
@@ -80,7 +79,7 @@ export function DeleteAccount({ expectedConfirm }: Props) {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder={expectedConfirm}
               autoComplete="off"
-              className="h-9 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
             />
             <DialogFooter>
               <Button
@@ -102,7 +101,6 @@ export function DeleteAccount({ expectedConfirm }: Props) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
     </div>
   );
 }

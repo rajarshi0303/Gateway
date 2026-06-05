@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { SignInButton, SignUpButton, SignOutButton, Show } from "@clerk/nextjs";
+import { SignUpButton, Show } from "@clerk/nextjs";
+
+import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
   return (
@@ -7,41 +9,9 @@ export default function Home() {
       <div className="pointer-events-none absolute -top-40 -right-40 h-[500px] w-[500px] rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/10" />
       <div className="pointer-events-none absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-fuchsia-400/20 blur-3xl dark:bg-fuchsia-500/10" />
 
-      <header className="relative z-10 flex items-center justify-between px-8 py-6 sm:px-16">
-        <Link
-          href="/"
-          className="text-lg font-semibold tracking-tight text-black dark:text-zinc-50"
-        >
-          AI Gateway
-        </Link>
-        <div className="flex items-center gap-4">
-          <Show when="signed-out">
-            <SignInButton forceRedirectUrl="/dashboard">
-              <button className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50">
-                Sign in
-              </button>
-            </SignInButton>
-            <SignUpButton forceRedirectUrl="/dashboard">
-              <button className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200">
-                Sign up
-              </button>
-            </SignUpButton>
-          </Show>
-          <Show when="signed-in">
-            <Link
-              href="/dashboard"
-              className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200"
-            >
-              Dashboard
-            </Link>
-            <SignOutButton redirectUrl="/">
-              <button className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50">
-                Logout
-              </button>
-            </SignOutButton>
-          </Show>
-        </div>
-      </header>
+      <div className="relative z-10">
+        <SiteHeader variant="marketing" />
+      </div>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-8 text-center sm:px-16">
         <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/60 px-4 py-1.5 text-xs font-medium text-zinc-700 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">

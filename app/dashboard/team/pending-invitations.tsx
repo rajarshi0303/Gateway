@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
+import { Mail, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,10 +49,12 @@ function RevokeButton({ invitationId }: { invitationId: string }) {
       <input type="hidden" name="invitationId" value={invitationId} />
       <Button
         type="submit"
-        variant="outline"
+        variant="ghost"
         size="sm"
         disabled={isPending}
+        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
       >
+        <X className="size-3.5" />
         {isPending ? "Revoking…" : "Revoke"}
       </Button>
     </form>
@@ -65,35 +68,66 @@ export function PendingInvitations({
 }) {
   if (invitations.length === 0) {
     return (
-      <div className="rounded-md border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-        No pending invitations.
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
+        <div className="flex size-10 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground">
+          <Mail className="size-5" />
+        </div>
+        <p className="text-sm text-muted-foreground">
+          No pending invitations.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Sent</TableHead>
-            <TableHead>Expires</TableHead>
-            <TableHead className="text-right">Action</TableHead>
+          <TableRow className="border-border/60 hover:bg-transparent">
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Email
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Role
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Sent
+            </TableHead>
+            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Expires
+            </TableHead>
+            <TableHead className="h-10 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Action
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {invitations.map((inv) => (
-            <TableRow key={inv.invitationId}>
-              <TableCell className="font-medium">{inv.email}</TableCell>
+            <TableRow
+              key={inv.invitationId}
+              className="border-border/60 transition-colors hover:bg-muted/30"
+            >
+              <TableCell className="py-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-muted-foreground">
+                    <Mail className="size-4" />
+                  </div>
+                  <span className="font-medium text-foreground">
+                    {inv.email}
+                  </span>
+                </div>
+              </TableCell>
               <TableCell>
                 <Badge variant={inv.role === "admin" ? "default" : "secondary"}>
                   {inv.role}
                 </Badge>
               </TableCell>
-              <TableCell>{formatDate(inv.createdAt)}</TableCell>
-              <TableCell>{formatDate(inv.expiresAt)}</TableCell>
+              <TableCell className="text-sm text-muted-foreground">
+                {formatDate(inv.createdAt)}
+              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">
+                {formatDate(inv.expiresAt)}
+              </TableCell>
               <TableCell className="text-right">
                 <RevokeButton invitationId={inv.invitationId} />
               </TableCell>

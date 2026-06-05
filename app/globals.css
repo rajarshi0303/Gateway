@@ -40,6 +40,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-border: var(--brand-border);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -66,11 +71,12 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Chart palette — semantic colors for data visualisation */
+  --chart-1: oklch(0.585 0.233 277);   /* indigo-500  — primary/cost */
+  --chart-2: oklch(0.696 0.170 162);   /* emerald-500 — success/healthy */
+  --chart-3: oklch(0.606 0.250 293);   /* violet-500  — latency/perf */
+  --chart-4: oklch(0.769 0.188 70);    /* amber-500   — warning/rate-limit (= brand) */
+  --chart-5: oklch(0.685 0.169 237);   /* sky-500     — secondary */
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -82,6 +88,14 @@
   --sidebar-ring: oklch(0.708 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
+  /* Amber brand accent (maps to Tailwind amber-500/600/200/50). Reserved for
+     interactive/brand emphasis — primary buttons, active filters, focus, links.
+     Kept distinct from the neutral grayscale so accent reads as "actionable". */
+  --brand: oklch(0.769 0.188 70.08); /* amber-500 */
+  --brand-strong: oklch(0.666 0.179 58.318); /* amber-600 */
+  --brand-foreground: oklch(0.279 0.077 45.635); /* readable on amber */
+  --brand-subtle: oklch(0.987 0.022 95.277); /* amber-50 */
+  --brand-border: oklch(0.924 0.12 95.746); /* amber-200 */
 }
 
 .dark {
@@ -103,11 +117,12 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Chart palette dark — slightly lighter / more saturated variants */
+  --chart-1: oklch(0.673 0.182 277);   /* indigo-400 */
+  --chart-2: oklch(0.765 0.177 163);   /* emerald-400 */
+  --chart-3: oklch(0.702 0.205 295);   /* violet-400 */
+  --chart-4: oklch(0.828 0.189 84);    /* amber-400 */
+  --chart-5: oklch(0.745 0.151 238);   /* sky-400 */
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -116,6 +131,11 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+  --brand: oklch(0.769 0.188 70.08); /* amber-500 */
+  --brand-strong: oklch(0.828 0.189 84.429); /* amber-400 — brighter on dark */
+  --brand-foreground: oklch(0.279 0.077 45.635);
+  --brand-subtle: oklch(0.279 0.077 45.635 / 22%); /* deep amber tint */
+  --brand-border: oklch(0.473 0.137 46.201 / 45%);
 }
 
 @layer base {

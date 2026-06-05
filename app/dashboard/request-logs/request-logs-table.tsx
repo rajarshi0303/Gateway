@@ -1,26 +1,61 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-
-import { DataTable } from "@/components/data-table";
+import * as React from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  columns,
-  type RequestLog,
-  type RateLimitSnapshot,
-} from "./columns";
+  type OnChangeFn,
+  type PaginationState,
+  type SortingState,
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+} from "@tanstack/react-table";
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  RotateCw,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { columns, type RequestLog, type RateLimitSnapshot } from "./columns";
 import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
-// How many of the most recent rows we pull in one request. DataTable paginates
-// this slice client-side (25/page); the API clamps anything larger.
-const FETCH_LIMIT = 200;
+const PAGE_SIZES = [25, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 25;
+
+// ── API types ────────────────────────────────────────────────────────────────
 
 type RequestLogsResponse = {
   data: Array<Record<string, unknown>>;
   total: number;
-  limit: number;
-  offset: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 };
+
+type FetchParams = {
+  page: number;       // 1-based
+  pageSize: number;
+  sort: string;
+  dir: "asc" | "desc";
+};
+
+// ── Normalizers ───────────────────────────────────────────────────────────────
+// Coerce raw API values to the strict RequestLog shape. Every field is checked
+// so a bad API response never reaches the table as undefined behaviour.
 
 function toNumber(value: unknown): number {
   const n = typeof value === "string" ? Number(value) : (value as number);
@@ -62,8 +97,18 @@ function normalize(raw: Record<string, unknown>): RequestLog {
   };
 }
 
-async function fetchRequestLogs(): Promise<RequestLog[]> {
-  const res = await fetch(`/api/request-logs?limit=${FETCH_LIMIT}`, {
+// ── Fetch ─────────────────────────────────────────────────────────────────────
+
+async function fetchRequestLogs(
+  params: FetchParams,
+): Promise<{ rows: RequestLog[]; total: number; totalPages: number }> {
+  const url = new URLSearchParams({
+    page: String(params.page),
+    pageSize: String(params.pageSize),
+    sort: params.sort,
+    dir: params.dir,
+  });
+  const res = await fetch(`/api/request-logs?${url.toString()}`, {
     cache: "no-store",
   });
   if (!res.ok) {
@@ -71,40 +116,439 @@ async function fetchRequestLogs(): Promise<RequestLog[]> {
     throw new Error(body?.error ?? "Failed to load request logs.");
   }
   const json = (await res.json()) as RequestLogsResponse;
-  return json.data.map(normalize);
+  return {
+    rows: json.data.map(normalize),
+    total: json.total,
+    totalPages: json.totalPages,
+  };
 }
 
+// ── Shared UI shells ──────────────────────────────────────────────────────────
+
+function TableShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      {children}
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-end">
+        <div className="h-7 w-28 animate-pulse rounded-lg bg-muted" />
+      </div>
+      <TableShell>
+        <div className="h-10 border-b border-border bg-muted/40" />
+        <div className="divide-y divide-border">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4 px-4 py-3">
+              <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-20 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+              <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-16 animate-pulse rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+      </TableShell>
+    </div>
+  );
+}
+
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <TableShell>
+      <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+        <div className="flex size-11 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400">
+          <AlertCircle className="size-5" />
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium text-foreground">
+            Couldn&apos;t load request logs
+          </p>
+          <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          <RotateCw /> Try again
+        </Button>
+      </div>
+    </TableShell>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
+      <div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted/50 text-muted-foreground">
+        <Inbox className="size-5" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-medium text-foreground">
+          No requests logged yet
+        </p>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Make a call through the gateway and it will appear here within seconds.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Pagination UI ─────────────────────────────────────────────────────────────
+// Always show: first, last, current ±2, with "…" gaps in between.
+
+function getPageNumbers(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i);
+  const pages = new Set([0, total - 1, current]);
+  for (let d = -2; d <= 2; d++) {
+    const p = current + d;
+    if (p >= 0 && p < total) pages.add(p);
+  }
+  const sorted = [...pages].sort((a, b) => a - b);
+  const result: (number | "…")[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) result.push("…");
+    result.push(sorted[i]);
+  }
+  return result;
+}
+
+function PageNumbers({
+  pageIndex,
+  pageCount,
+  onPageChange,
+}: {
+  pageIndex: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+}) {
+  return (
+    <>
+      {getPageNumbers(pageIndex, pageCount).map((item, i) =>
+        item === "…" ? (
+          <span
+            key={`ellipsis-${i}`}
+            className="w-7 text-center text-muted-foreground"
+          >
+            …
+          </span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            onClick={() => onPageChange(item)}
+            className={cn(
+              "flex size-7 items-center justify-center rounded-md text-xs font-medium transition-colors",
+              item === pageIndex
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+            aria-current={item === pageIndex ? "page" : undefined}
+          >
+            {item + 1}
+          </button>
+        ),
+      )}
+    </>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+// All state that affects the query (page, pageSize, sort) lives here so it can
+// key the React Query cache. Changing any of them triggers a real server fetch.
+
 export function RequestLogsTable() {
-  const [selected, setSelected] = useState<RequestLog | null>(null);
-  const { data, isPending, isError, error } = useQuery({
-    queryKey: ["request-logs"],
-    queryFn: fetchRequestLogs,
+  const [selected, setSelected] = React.useState<RequestLog | null>(null);
+
+  // Pagination: pageIndex is 0-based in TanStack, converted to 1-based for the API.
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: DEFAULT_PAGE_SIZE,
   });
 
-  if (isPending) {
-    return (
-      <div className="flex flex-col gap-3">
-        <div className="h-64 animate-pulse rounded-md border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/40" />
-      </div>
-    );
-  }
+  // Sorting: single-column, defaulting to newest-first.
+  const [sorting, setSorting] = React.useState<SortingState>([
+    { id: "started_at", desc: true },
+  ]);
 
-  if (isError) {
+  const sort = sorting[0] ?? { id: "started_at", desc: true };
+
+  const fetchParams: FetchParams = {
+    page: pagination.pageIndex + 1,         // API is 1-based
+    pageSize: pagination.pageSize,
+    sort: sort.id,
+    dir: sort.desc ? "desc" : "asc",
+  };
+
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
+    // Every element of fetchParams is in the key so any change triggers a fetch.
+    queryKey: ["request-logs", fetchParams],
+    queryFn: () => fetchRequestLogs(fetchParams),
+    // Hold the previous page on screen while the next one loads — prevents the
+    // table from flashing back to the skeleton on every page/sort change.
+    placeholderData: keepPreviousData,
+  });
+
+  // Sorting changes should always reset to page 1 — page 4 of the old sort
+  // order is meaningless after the sort column changes.
+  const onSortingChange: OnChangeFn<SortingState> = (updater) => {
+    setSorting((prev) =>
+      typeof updater === "function" ? updater(prev) : updater,
+    );
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  };
+
+  // Page size changes also reset to page 1.
+  const onPaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    setPagination((prev) => {
+      const next =
+        typeof updater === "function" ? updater(prev) : updater;
+      // If only pageSize changed, reset to first page.
+      if (next.pageSize !== prev.pageSize) {
+        return { pageIndex: 0, pageSize: next.pageSize };
+      }
+      return next;
+    });
+  };
+
+  const rows = data?.rows ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+
+  // TanStack is in manual mode — we drive it from server state, not internal
+  // row models. pageCount comes from the API, not data.length.
+  const table = useReactTable({
+    data: rows,
+    columns,
+    state: { sorting, pagination },
+    onSortingChange,
+    onPaginationChange,
+    manualSorting: true,
+    manualPagination: true,
+    pageCount: totalPages,
+    getCoreRowModel: getCoreRowModel(),
+    // No getPaginationRowModel / getSortedRowModel — the server handles both.
+  });
+
+  const { pageIndex, pageSize } = pagination;
+  const rangeStart = total === 0 ? 0 : pageIndex * pageSize + 1;
+  const rangeEnd = Math.min((pageIndex + 1) * pageSize, total);
+
+  // First load — nothing in cache yet.
+  if (isPending) return <LoadingState />;
+
+  // Hard error with nothing to fall back on (keepPreviousData handles transient
+  // errors during a refetch by keeping the old page visible).
+  if (isError && !data) {
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-        {error instanceof Error ? error.message : "Failed to load request logs."}
-      </div>
+      <ErrorState
+        message={
+          error instanceof Error ? error.message : "Failed to load request logs."
+        }
+        onRetry={() => refetch()}
+      />
     );
   }
 
   return (
     <>
-      <DataTable
-        columns={columns}
-        data={data}
-        emptyMessage="No requests logged yet. Make a call through the gateway to see it appear here."
-        onRowClick={setSelected}
-      />
+      <div className="flex flex-col gap-4">
+        {/* Toolbar */}
+        <div className="flex items-center justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            aria-label="Refresh"
+          >
+            <RotateCw className={cn(isFetching && "animate-spin")} />
+            Refresh
+          </Button>
+        </div>
+
+        {/* Table */}
+        <TableShell>
+          <div
+            className={cn(
+              "overflow-x-auto transition-opacity duration-150",
+              // Dim while a page/sort fetch is in flight, but keep the old rows
+              // visible (keepPreviousData) so the UI doesn't flash.
+              isFetching && "opacity-60 pointer-events-none",
+            )}
+          >
+            <table className="w-full border-separate border-spacing-0 text-sm">
+              <thead>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => {
+                      const canSort = header.column.getCanSort();
+                      const sortDir = header.column.getIsSorted();
+                      const align = header.column.columnDef.meta?.align;
+                      return (
+                        <th
+                          key={header.id}
+                          className={cn(
+                            "h-10 border-b border-border bg-muted/60 px-3 align-middle text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase first:pl-4 last:pr-4",
+                            // Active sort column gets a subtle amber underline + foreground text
+                            // so it's immediately obvious which column is driving the order.
+                            sortDir
+                              ? "text-brand-strong"
+                              : "text-muted-foreground",
+                            align === "right" ? "text-right" : "text-left",
+                          )}
+                        >
+                          {header.isPlaceholder ? null : canSort ? (
+                            <button
+                              type="button"
+                              onClick={header.column.getToggleSortingHandler()}
+                              className={cn(
+                                "group inline-flex items-center gap-1 transition-colors hover:text-brand-strong",
+                                align === "right" && "flex-row-reverse",
+                              )}
+                            >
+                              {flexRender(
+                                header.column.columnDef.header,
+                                header.getContext(),
+                              )}
+                              {sortDir === "asc" ? (
+                                <ArrowUp className="size-3.5 shrink-0" />
+                              ) : sortDir === "desc" ? (
+                                <ArrowDown className="size-3.5 shrink-0" />
+                              ) : (
+                                <ChevronsUpDown className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-40" />
+                              )}
+                            </button>
+                          ) : (
+                            flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )
+                          )}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </thead>
+              <tbody>
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={columns.length}>
+                      <EmptyState />
+                    </td>
+                  </tr>
+                ) : (
+                  table.getRowModel().rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      tabIndex={0}
+                      onClick={() => setSelected(row.original)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(row.original);
+                        }
+                      }}
+                      className="group cursor-pointer outline-none transition-colors odd:bg-transparent even:bg-muted/30 hover:bg-brand-subtle focus-visible:bg-brand-subtle focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand"
+                    >
+                      {row.getVisibleCells().map((cell) => {
+                        const align = cell.column.columnDef.meta?.align;
+                        return (
+                          <td
+                            key={cell.id}
+                            className={cn(
+                              "border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap first:pl-4 last:pr-4",
+                              align === "right" && "text-right",
+                            )}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer: rows (left) · pagination (center) · range summary (right) */}
+          <div className="grid grid-cols-3 items-center border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+            {/* Left: rows-per-page */}
+            <div className="flex items-center gap-2">
+              <span>Rows</span>
+              <Select
+                value={String(pageSize)}
+                onValueChange={(v) =>
+                  onPaginationChange({ pageIndex: 0, pageSize: Number(v) })
+                }
+              >
+                <SelectTrigger size="sm" className="h-7 w-18">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Center: pagination */}
+            <div className="flex items-center justify-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => table.previousPage()}
+                disabled={!table.getCanPreviousPage() || isFetching}
+              >
+                <ChevronLeft className="size-3.5" /> Previous
+              </Button>
+              <PageNumbers
+                pageIndex={pageIndex}
+                pageCount={totalPages}
+                onPageChange={(p) =>
+                  setPagination((prev) => ({ ...prev, pageIndex: p }))
+                }
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => table.nextPage()}
+                disabled={!table.getCanNextPage() || isFetching}
+              >
+                Next <ChevronRight className="size-3.5" />
+              </Button>
+            </div>
+
+            {/* Right: range summary */}
+            <span className="text-right tabular-nums">
+              {total === 0 ? (
+                "No results"
+              ) : (
+                <>
+                  Showing{" "}
+                  <span className="font-medium text-foreground">
+                    {rangeStart}–{rangeEnd}
+                  </span>{" "}
+                  of{" "}
+                  <span className="font-medium text-foreground">{total}</span>{" "}
+                  requests
+                </>
+              )}
+            </span>
+          </div>
+        </TableShell>
+      </div>
+
       <RequestLogDetailSheet
         log={selected}
         open={selected !== null}

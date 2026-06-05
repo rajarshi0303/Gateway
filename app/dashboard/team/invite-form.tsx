@@ -38,7 +38,7 @@ export function InviteForm() {
       <div className="flex flex-1 flex-col gap-1.5">
         <label
           htmlFor="invite-email"
-          className="text-sm font-medium text-black dark:text-zinc-50"
+          className="text-sm font-medium text-foreground"
         >
           Email
         </label>
@@ -49,13 +49,13 @@ export function InviteForm() {
           required
           autoComplete="off"
           placeholder="teammate@example.com"
-          className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
       <div className="flex w-full flex-col gap-1.5 sm:w-44">
         <label
           htmlFor="invite-role"
-          className="text-sm font-medium text-black dark:text-zinc-50"
+          className="text-sm font-medium text-foreground"
         >
           Role
         </label>
