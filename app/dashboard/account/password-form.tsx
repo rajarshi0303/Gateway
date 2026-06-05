@@ -36,7 +36,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="current-password"
-              className="text-sm font-medium text-black dark:text-zinc-50"
+              className="text-sm font-medium text-foreground"
             >
               Current password
             </label>
@@ -47,7 +47,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
               required
               minLength={8}
               autoComplete="current-password"
-              className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         )}
@@ -70,7 +70,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           />
         </div>
       </div>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      <p className="text-xs text-muted-foreground">
         {hasPassword
           ? "Changing your password will sign you out of every other active session."
           : "Setting a password lets you sign in with email instead of your social account."}
