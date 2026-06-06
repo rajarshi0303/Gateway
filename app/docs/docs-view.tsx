@@ -36,8 +36,7 @@ const CHAT_TS = `const completion = await openai.chat.completions.create({
   ],
 });
 
-console.log(completion.choices[0].message.content);
-// => "Hello! How can I help you today?"`;
+console.log(completion.choices[0].message.content);`;
 
 const STREAM_TS = `const stream = await openai.chat.completions.create({
   model: "gpt-4o-mini",
@@ -52,8 +51,6 @@ for await (const chunk of stream) {
 const METADATA_TS = `await openai.chat.completions.create({
   model: "gpt-4o-mini",
   messages: [{ role: "user", content: "Hi" }],
-  // Gateway-level tags. Stored on the request log row for analytics
-  // and forwarded to OpenAI's own metadata field.
   metadata: {
     feature: "support-bot",
     env: "production",
@@ -84,10 +81,7 @@ const REQUEST_ID_TS = `const { data, response } = await openai.chat.completions
 console.log("upstream request id:", response.headers.get("x-request-id"));
 console.log("remaining tokens:",    response.headers.get("x-ratelimit-remaining-tokens"));`;
 
-const REASONING_TS = `// Reasoning tokens are billed as output tokens but invisible in the
-// message content. The gateway logs them separately so you can audit
-// how much of your spend was "thinking".
-const completion = await openai.chat.completions.create({
+const REASONING_TS = `const completion = await openai.chat.completions.create({
   model: "o4-mini",
   messages: [
     { role: "user", content: "Plan a week-long trip to Tokyo." },
@@ -152,7 +146,7 @@ const completion = await openai.chat.completions.parse({
   response_format: zodResponseFormat(Recipe, "recipe"),
 });
 
-const recipe = completion.choices[0].message.parsed; // fully typed`;
+const recipe = completion.choices[0].message.parsed;`;
 
 const ERROR_HANDLING_TS = `import OpenAI from "openai";
 
@@ -164,43 +158,27 @@ try {
 } catch (err) {
   if (err instanceof OpenAI.APIError) {
     console.error(err.status, err.code, err.message);
-    // Upstream OpenAI errors come through verbatim.
-    // Gateway-originated errors use type: "gateway_error" |
-    // "configuration_error" | "invalid_request_error".
   }
   throw err;
 }`;
 
 // Multi-provider routing
-const ROUTING_OPENAI_TS = `// Provider is inferred from the model name — no SDK changes.
-// gpt-*, o<digit>, chatgpt-*, and the legacy davinci-* / babbage-*
-// patterns are routed to OpenAI.
-await openai.chat.completions.create({
-  model: "gpt-4o-mini", // → routed to OpenAI
+const ROUTING_OPENAI_TS = `await openai.chat.completions.create({
+  model: "gpt-4o-mini",
   messages: [{ role: "user", content: "Hello" }],
 });`;
 
-const ROUTING_ANTHROPIC_AUTO_TS = `// A claude-* model name auto-routes to Anthropic and is
-// translated to the Messages API on the fly — no SDK changes.
-await openai.chat.completions.create({
-  model: "claude-3-5-sonnet-latest", // → routed to Anthropic
+const ROUTING_ANTHROPIC_AUTO_TS = `await openai.chat.completions.create({
+  model: "claude-3-5-sonnet-latest",
   messages: [{ role: "user", content: "Hello" }],
 });`;
 
-const ROUTING_NAMESPACED_TS = `// Force a provider with a "<provider>/<model>" prefix.
-// Useful when a custom or ambiguous model name doesn't match
-// the auto-routing regex.
-await openai.chat.completions.create({
+const ROUTING_NAMESPACED_TS = `await openai.chat.completions.create({
   model: "anthropic/claude-3-5-sonnet-latest",
   messages: [{ role: "user", content: "Hello" }],
 });`;
 
-const ROUTING_OPTIONS_TS = `// provider_options is the gateway envelope:
-//   - its sole top-level key overrides routing
-//   - its value is a passthrough bag of provider-specific fields
-//     that have no OpenAI Chat Completions equivalent
-await openai.chat.completions.create({
-  // @ts-expect-error gateway-only field, not in OpenAI's types
+const ROUTING_OPTIONS_TS = `await openai.chat.completions.create({
   provider_options: {
     anthropic: {
       thinking: { type: "enabled", budget_tokens: 4000 },
@@ -213,25 +191,15 @@ await openai.chat.completions.create({
 });`;
 
 // Reliability: retry + provider fallback (gateway-only request fields)
-const RETRY_TS = `// Tune how many times the gateway retries a SINGLE provider on
-// transient failures (429 + 5xx, jittered backoff, Retry-After honored).
-// Clamped to 1-5; default is 3. Stripped from the body before forwarding.
-await openai.chat.completions.create({
+const RETRY_TS = `await openai.chat.completions.create({
   model: "gpt-4o-mini",
   messages: [{ role: "user", content: "Hi" }],
-  // @ts-expect-error gateway-only field, not in OpenAI's types
   retry: { maxAttempts: 4 },
 });`;
 
-const FALLBACK_TS = `// If the primary provider keeps failing (429 / 5xx / network error
-// after its retries are exhausted), the gateway transparently retries
-// the SAME request against the next target in order and returns the
-// first success. The primary is routed normally by model name; each
-// fallback target names an explicit provider + model.
-await openai.chat.completions.create({
-  model: "gpt-4o", // primary
+const FALLBACK_TS = `await openai.chat.completions.create({
+  model: "gpt-4o",
   messages: [{ role: "user", content: "Summarize this incident report." }],
-  // @ts-expect-error gateway-only fields, not in OpenAI's types
   fallback: {
     enabled: true,
     targets: [
@@ -239,38 +207,21 @@ await openai.chat.completions.create({
       { provider: "openai",    model: "gpt-4o-mini" },
     ],
   },
-  retry: { maxAttempts: 3 }, // applies to EACH attempt above
+  retry: { maxAttempts: 3 },
 });`;
 
-const TIMEOUT_TS = `// Bound how long the gateway waits on upstream. Two independent
-// ceilings, both gateway-only (stripped before forwarding):
-//   totalMs      — the whole request: primary + every fallback + every
-//                  retry. Default 300_000 (5 min), clamped to 1s–600s.
-//   perAttemptMs — budget for ONE provider on its own: connect + that
-//                  provider's retry.maxAttempts retries + time to its
-//                  response headers. (Different sense of "attempt" than
-//                  retry.maxAttempts, which counts retries inside one
-//                  provider.) Clamped to 1s–totalMs. With a fallback chain
-//                  it defaults to 150_000 so a hanging primary can't starve
-//                  the fallbacks; a lone attempt keeps the full totalMs
-//                  unless you set it.
-await openai.chat.completions.create({
-  model: "gpt-4o", // primary
+const TIMEOUT_TS = `await openai.chat.completions.create({
+  model: "gpt-4o",
   messages: [{ role: "user", content: "Summarize this incident report." }],
-  // @ts-expect-error gateway-only fields, not in OpenAI's types
   fallback: {
     enabled: true,
     targets: [{ provider: "anthropic", model: "claude-sonnet-4-6" }],
   },
-  // Give each provider 90s; cap the whole chain at 240s.
   timeout: { perAttemptMs: 90_000, totalMs: 240_000 },
 });`;
 
 // Responses API (OpenAI-only)
-const RESPONSES_TS = `// The Responses API is OpenAI's newer stateful primitive. Point the
-// same client at AI Gate's base URL — only OpenAI models are accepted
-// on this route (Claude models return 400 unsupported_provider).
-const response = await openai.responses.create({
+const RESPONSES_TS = `const response = await openai.responses.create({
   model: "gpt-4o-mini",
   input: "Write a haiku about the ocean.",
 });
@@ -287,9 +238,7 @@ for await (const event of stream) {
   if (event.type === "response.output_text.delta") {
     process.stdout.write(event.delta);
   }
-}
-// Token usage is logged automatically from the terminal
-// response.completed event — no stream_options flag needed.`;
+}`;
 
 const RESPONSES_PY = `response = client.responses.create(
     model="gpt-4o-mini",
@@ -299,10 +248,7 @@ const RESPONSES_PY = `response = client.responses.create(
 print(response.output_text)`;
 
 // Models API (OpenAI-only)
-const MODELS_TS = `// List the OpenAI models your stored key can access. The gateway
-// forwards your org's OpenAI key to OpenAI and returns the list
-// verbatim — which also confirms the stored key still works.
-const models = await openai.models.list();
+const MODELS_TS = `const models = await openai.models.list();
 
 for (const model of models.data) {
   console.log(model.id);
@@ -734,6 +680,11 @@ export function DocsView() {
         description="A non-streaming request returns the same response shape as calling OpenAI directly — message content, finish_reason, usage."
       >
         <CodeBlock language="typescript" code={CHAT_TS} />
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          The response shape is identical to calling OpenAI directly &mdash;
+          message content, <code className="font-mono">finish_reason</code>, and{" "}
+          <code className="font-mono">usage</code> are all present.
+        </p>
         <Callout tone="info">
           AI Gate proxies{" "}
           <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
@@ -762,7 +713,7 @@ export function DocsView() {
       <Section
         id="streaming"
         title="Streaming responses"
-        description="Set stream: true and iterate. AI Gate streams upstream bytes through verbatim, so first-token latency matches OpenAI."
+        description="Set stream: true and iterate. OpenAI routes passthrough upstream SSE bytes verbatim; Anthropic routes translate each event into OpenAI-shaped SSE before writing — your async iterator always sees the OpenAI chunk shape."
       >
         <CodeBlock language="typescript" code={STREAM_TS} />
         <Callout tone="info" title="Token usage is captured automatically">
@@ -902,15 +853,18 @@ export function DocsView() {
                     <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
                     <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
                     <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
+                    <PriceRow model="gpt-5.4-pro" input="$0.030" output="$0.180" />
                     <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
                     <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
                     <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
                     <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
                     <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
                     <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
+                    <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" />
                     <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
                     <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
                     <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
+                    <PriceRow model="o3-pro" input="$0.020" output="$0.080" />
                     <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
                   </tbody>
                 </table>
@@ -964,7 +918,8 @@ export function DocsView() {
                 <code className="font-mono">messages</code>,{" "}
                 <code className="font-mono">system</code>,{" "}
                 <code className="font-mono">tools</code>,{" "}
-                <code className="font-mono">max_tokens</code>) is dropped.
+                <code className="font-mono">max_tokens</code>) is dropped. This
+                field is gateway-only and not in the OpenAI SDK types.
               </p>
               <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
               <Callout tone="info" title="Store an Anthropic key first">
@@ -1095,12 +1050,14 @@ export function DocsView() {
                 </table>
               </div>
               <Callout tone="info">
-                Anthropic billing semantics differ from OpenAI: cache{" "}
-                <em>reads</em> are billed separately from{" "}
-                <code className="font-mono">input_tokens</code> (not subtracted
-                from it), and cache <em>creation</em> tokens carry a premium that
-                isn&apos;t tracked here yet &mdash; so cache-warm requests
-                undercount by the write premium.
+                The gateway normalizes Anthropic usage to the same shape as
+                OpenAI: <code className="font-mono">cached_input_tokens</code>{" "}
+                is a subset of <code className="font-mono">input_tokens</code>,
+                and cost is{" "}
+                <code className="font-mono">uncached &times; input rate + cached &times; cache-read rate + output &times; output rate</code>.
+                Anthropic cache <em>creation</em> tokens carry a premium that
+                isn&apos;t tracked yet &mdash; cache-warm requests undercount by
+                the write premium.
               </Callout>
             </div>
           </TabsContent>
@@ -1113,6 +1070,15 @@ export function DocsView() {
         title="Reliability: retry, fallback & timeout"
         description="Three gateway-only request fields harden a call against transient upstream failures. retry tunes how aggressively a single provider is retried; fallback transparently fails over to other providers; timeout bounds how long the gateway waits — per attempt and for the whole request. All three are stripped from the body before it reaches any upstream — providers never see them."
       >
+        <Callout tone="info" title="Gateway-only fields">
+          <code className="font-mono">retry</code>,{" "}
+          <code className="font-mono">fallback</code>,{" "}
+          <code className="font-mono">timeout</code>, and{" "}
+          <code className="font-mono">provider_options</code> are AI Gate
+          extensions &mdash; not part of the OpenAI SDK types. Add them to
+          your request body as shown; TypeScript projects may need a type
+          assertion.
+        </Callout>
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
             Retry a single provider
@@ -1316,8 +1282,14 @@ export function DocsView() {
       <Section
         id="metadata"
         title="Tag requests with metadata"
-        description="Add arbitrary string tags to a request and they'll show up on the corresponding request log row for filtering and cost attribution."
+        description="Add string tags to any request. They appear on the request log row and power dashboard filters."
       >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Use short keys like <code className="font-mono">feature</code>,{" "}
+          <code className="font-mono">env</code>, and{" "}
+          <code className="font-mono">end_user_id</code> so you can slice cost
+          and volume later.
+        </p>
         <CodeBlock language="typescript" code={METADATA_TS} />
         <Callout tone="warning" title="Limits enforced silently">
           Up to <span className="font-medium">16 keys</span> per request. Keys
@@ -1326,6 +1298,16 @@ export function DocsView() {
           arrays, and <code className="font-mono">null</code> are dropped.
           Extra pairs beyond the 16th are dropped silently &mdash; the
           request itself is not rejected.
+        </Callout>
+        <Callout tone="info" title="OpenAI vs Anthropic routes">
+          On <strong>OpenAI</strong> chat routes, validated tags are forwarded
+          to OpenAI&apos;s <code className="font-mono">metadata</code> field{" "}
+          <em>and</em> stored on the log row. On{" "}
+          <strong>Anthropic</strong> routes, the OpenAI-shaped{" "}
+          <code className="font-mono">metadata</code> field is stripped before
+          translation and stored on the log row only &mdash; use{" "}
+          <code className="font-mono">provider_options.anthropic.metadata</code>{" "}
+          for Anthropic-native tags.
         </Callout>
       </Section>
 
@@ -1346,10 +1328,13 @@ export function DocsView() {
             including the final SSE chunk for streamed calls.
           </FeatureItem>
           <FeatureItem title="cached_input_tokens">
-            OpenAI: subset of <code className="font-mono">input_tokens</code>{" "}
-            from <code className="font-mono">prompt_tokens_details.cached_tokens</code>.
-            Anthropic: separate <code className="font-mono">cache_read_input_tokens</code>{" "}
-            count (additive, not a subset).
+            Subset of <code className="font-mono">input_tokens</code> on both
+            providers. OpenAI: from{" "}
+            <code className="font-mono">prompt_tokens_details.cached_tokens</code>.
+            Anthropic: the adapter folds{" "}
+            <code className="font-mono">cache_read_input_tokens</code> into{" "}
+            <code className="font-mono">input_tokens</code> so the same subset
+            contract holds for cost calculation.
           </FeatureItem>
           <FeatureItem title="reasoning_tokens">
             For o-series / GPT-5 reasoning. Already included in{" "}
@@ -1358,11 +1343,15 @@ export function DocsView() {
           </FeatureItem>
           <FeatureItem title="cost_usd">
             Computed from the per-1K rates in the gateway pricing table.
-            NULL for unknown models or failed requests.
+            NULL for unknown models or pure failures with zero tokens; can be
+            set when an errored call already carried billable usage (e.g. a
+            mid-stream disconnect after tokens were counted).
           </FeatureItem>
           <FeatureItem title="latency_ms">
-            Wall-clock time from the proxy receiving the request to the
-            response (or stream) finishing.
+            Upstream time only &mdash; from just before the provider fetch to
+            the response (or stream) finishing.{" "}
+            <code className="font-mono">0</code> on pre-upstream failures
+            (unknown model, missing key).
           </FeatureItem>
           <FeatureItem title="status · error_message">
             <code className="font-mono">ok</code> or{" "}
@@ -1421,9 +1410,17 @@ export function DocsView() {
             look up a specific call.
           </FeatureItem>
           <FeatureItem title="metadata (JSONB)">
-            The validated map from your request body. The primary key for
-            slicing usage by feature, environment, or end user once the
-            analytics view ships.
+            The validated map from your request body. Tag{" "}
+            <code className="font-mono">feature</code>,{" "}
+            <code className="font-mono">env</code>, and{" "}
+            <code className="font-mono">end_user_id</code> to slice usage in the{" "}
+            <Link
+              href="/dashboard"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              dashboard
+            </Link>{" "}
+            analytics views.
           </FeatureItem>
         </ul>
         <Callout tone="info" title="Logging never blocks your call">
@@ -1490,8 +1487,10 @@ export function DocsView() {
           <FeatureItem title="response_body">
             Non-streaming calls store the OpenAI-shaped response JSON. Streaming
             calls store{" "}
-            <code className="font-mono">&#123; stream: true, body: &quot;&lt;raw SSE&gt;&quot; &#125;</code>.
-            Failed calls store{" "}
+            <code className="font-mono">&#123; stream: true, body: &quot;&lt;raw SSE&gt;&quot; &#125;</code>
+            , capped at 2&nbsp;MB with{" "}
+            <code className="font-mono">truncated: true</code> when the stream
+            exceeds the limit. Failed calls store{" "}
             <code className="font-mono">&#123; error: &quot;&lt;message&gt;&quot; &#125;</code>.
           </FeatureItem>
         </ul>
@@ -1564,7 +1563,7 @@ export function DocsView() {
       <Section
         id="tools"
         title="Tool calling"
-        description="Function/tool calling works verbatim — the gateway forwards your tools array and the model's tool_calls response unchanged."
+        description="Function/tool calling on OpenAI routes passes your tools array and the model's tool_calls response through unchanged. On Anthropic routes, tools are translated to the Messages API schema (OpenAI tools[].function → Anthropic input_schema) and tool_calls are translated back."
       >
         <CodeBlock language="typescript" code={TOOLS_TS} />
       </Section>
@@ -1577,8 +1576,10 @@ export function DocsView() {
       >
         <CodeBlock language="typescript" code={JSON_TS} />
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          Plain JSON mode (<code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code>),
-          tool-augmented JSON, and the full structured-outputs schema flow
+          <code className="font-mono">message.parsed</code> is fully typed from
+          your Zod schema. Plain JSON mode (
+          <code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code>
+          ), tool-augmented JSON, and the full structured-outputs schema flow
           all work the same way they do against OpenAI directly.
         </p>
       </Section>
@@ -1648,7 +1649,9 @@ export function DocsView() {
             retries, and forwarded{" "}
             <code className="font-mono">x-request-id</code> /{" "}
             <code className="font-mono">x-ratelimit-*</code> headers &mdash;
-            all work exactly as they do on the chat route.
+            all work as on the chat route. There is{" "}
+            <strong>no provider fallback chain</strong> on this route (single
+            upstream attempt only).
           </FeatureItem>
         </ul>
         <Callout tone="info">
@@ -1674,6 +1677,17 @@ export function DocsView() {
         title="List models"
         description="GET /v1/models lets you call openai.models.list() against the gateway. It forwards your organization's OpenAI key to OpenAI's live model list and returns the response verbatim — a handy way to confirm a stored key still works."
       >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Returns the models your stored OpenAI key can access. A successful
+          call also confirms the key under{" "}
+          <Link
+            href="/dashboard/provider-keys"
+            className="font-medium underline underline-offset-2"
+          >
+            Provider Keys
+          </Link>{" "}
+          is still valid.
+        </p>
         <CodeBlock language="typescript" code={MODELS_TS} />
         <CodeBlock language="python" code={MODELS_PY} />
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1807,6 +1821,14 @@ export function DocsView() {
         title="Errors"
         description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in AI Gate use the shapes below."
       >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Catch <code className="font-mono">OpenAI.APIError</code> the same way
+          you would against OpenAI directly. Upstream provider errors keep their
+          original status and body; gateway-originated errors use{" "}
+          <code className="font-mono">gateway_error</code>,{" "}
+          <code className="font-mono">configuration_error</code>, or{" "}
+          <code className="font-mono">invalid_request_error</code>.
+        </p>
         <CodeBlock language="typescript" code={ERROR_HANDLING_TS} />
         <div className="flex flex-col gap-3">
           <ErrorRow
@@ -1818,8 +1840,8 @@ export function DocsView() {
           <ErrorRow
             status="400"
             type="configuration_error · missing_provider_key"
-            meaning="Your organization hasn't stored an OpenAI key."
-            fix="An admin needs to add one under Provider Keys."
+            meaning="Your organization hasn't stored a key for the provider this call targets (OpenAI or Anthropic)."
+            fix="An admin needs to add the matching provider key under Provider Keys."
           />
           <ErrorRow
             status="400"
