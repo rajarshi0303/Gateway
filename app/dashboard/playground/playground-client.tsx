@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import type { PlaygroundStreamLine } from "@/app/api/playground/chat/route";
+import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, PLAYGROUND_MODELS } from "./models";
 import { PlaygroundCode } from "./playground-code";
 
@@ -64,6 +64,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [fallbackTargets, setFallbackTargets] = useState<FallbackTarget[]>([]);
 
   // ── UI toggles ──────────────────────────────────────────────────────────────
+  const [streamMode, setStreamMode] = useState(true);
   const [showCode, setShowCode] = useState(false);
   const [showReliability, setShowReliability] = useState(false);
 
@@ -133,10 +134,11 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           fallback: fallbackBody,
           retry: retryBody,
           timeout: timeoutBody,
+          stream: streamMode,
         }),
       });
 
-      if (!res.ok || !res.body) {
+      if (!res.ok) {
         const message = await readError(res);
         setMessages(history); // remove empty assistant placeholder
         setError(message);
@@ -144,8 +146,22 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         return;
       }
 
-      // Parse the NDJSON stream. Each newline-terminated line is either a
-      // content delta {"t":"d","c":"..."} or a final usage event {"t":"u","p":X,"c":Y}.
+      // ── Non-streaming: single JSON response ──────────────────────────────
+      if (!streamMode) {
+        const data = (await res.json()) as PlaygroundNonStreamResponse;
+        setMessages([...history, { role: "assistant", content: data.content }]);
+        setUsage(data.usage);
+        return;
+      }
+
+      // ── Streaming: parse NDJSON ───────────────────────────────────────────
+      // Each newline-terminated line is either a content delta {"t":"d","c":"..."}
+      // or a final usage event {"t":"u","p":X,"c":Y}.
+      if (!res.body) {
+        setMessages(history);
+        setError("No response body.");
+        return;
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -188,7 +204,11 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
-        // User clicked Stop — keep whatever streamed so far, just stop.
+        if (!streamMode) {
+          // Non-streaming abort: nothing rendered yet, remove the empty placeholder.
+          setMessages(history);
+        }
+        // Streaming abort: keep whatever streamed so far, just stop.
         return;
       }
       // Remove empty assistant placeholder on hard error.
@@ -318,6 +338,31 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 className="min-h-20"
                 disabled={isStreaming}
               />
+            </div>
+
+            {/* ── Streaming toggle ── */}
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-foreground">
+                Streaming
+              </label>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={streamMode}
+                onClick={() => { if (!isStreaming) setStreamMode((v) => !v); }}
+                disabled={isStreaming}
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:opacity-50",
+                  streamMode ? "bg-foreground" : "bg-muted-foreground/30",
+                )}
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none inline-block size-4 rounded-full bg-background shadow transition-transform",
+                    streamMode ? "translate-x-4" : "translate-x-0",
+                  )}
+                />
+              </button>
             </div>
 
             {/* ── Reliability ── */}

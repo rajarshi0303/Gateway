@@ -32,6 +32,12 @@ type DeltaLine = { t: "d"; c: string };
 type UsageLine = { t: "u"; p: number; c: number };
 export type PlaygroundStreamLine = DeltaLine | UsageLine;
 
+// Non-streaming response shape.
+export type PlaygroundNonStreamResponse = {
+  content: string;
+  usage: { promptTokens: number; completionTokens: number };
+};
+
 export async function POST(req: Request): Promise<Response> {
   // Validate input before doing anything else.
   let body: unknown;
@@ -54,6 +60,7 @@ export async function POST(req: Request): Promise<Response> {
     fallback,
     retry,
     timeout: timeoutCfg,
+    stream: streamMode = true,
   } = parsed.data;
 
   const { getToken } = await auth();
@@ -73,29 +80,60 @@ export async function POST(req: Request): Promise<Response> {
     openaiMessages.push({ role: m.role, content: m.content });
   }
 
+  const sharedParams = {
+    model,
+    messages: openaiMessages,
+    ...(temperature !== undefined && { temperature }),
+    ...(maxTokens !== undefined && { max_tokens: maxTokens }),
+    ...(topP !== undefined && { top_p: topP }),
+    ...(fallback !== undefined && { fallback }),
+    ...(retry !== undefined && { retry }),
+    ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
+  };
+
+  // ── Non-streaming path ───────────────────────────────────────────────────
+  if (!streamMode) {
+    let completion: OpenAI.Chat.Completions.ChatCompletion;
+    try {
+      completion = await client.chat.completions.create(
+        { ...sharedParams, stream: false } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
+      );
+    } catch (err) {
+      if (err instanceof OpenAI.APIError) {
+        return jsonError(err.message, err.status ?? 502);
+      }
+      return jsonError(
+        err instanceof Error ? err.message : "Gateway request failed.",
+        502,
+      );
+    }
+    const content = completion.choices[0]?.message?.content ?? "";
+    const u = completion.usage;
+    const responseBody: PlaygroundNonStreamResponse = {
+      content,
+      usage: {
+        promptTokens: u?.prompt_tokens ?? 0,
+        completionTokens: u?.completion_tokens ?? 0,
+      },
+    };
+    return new Response(JSON.stringify(responseBody), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  // ── Streaming path ───────────────────────────────────────────────────────
   // Open the upstream stream. Errors before the first byte (e.g. missing
   // provider key, unknown model, 4xx/5xx from the gateway) surface here as
   // OpenAI.APIError and are returned as JSON so the client can show them.
   let stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>;
   try {
-    // Gateway-layer controls (fallback/retry/timeout) are not part of the
-    // OpenAI SDK type but are serialized in the JSON body and consumed by the
-    // proxy before it reaches the upstream provider.
-    const createParams = {
-      model,
-      messages: openaiMessages,
-      stream: true,
-      stream_options: { include_usage: true },
-      ...(temperature !== undefined && { temperature }),
-      ...(maxTokens !== undefined && { max_tokens: maxTokens }),
-      ...(topP !== undefined && { top_p: topP }),
-      ...(fallback !== undefined && { fallback }),
-      ...(retry !== undefined && { retry }),
-      ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
-    };
-
     stream = await client.chat.completions.create(
-      createParams as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming,
+      {
+        ...sharedParams,
+        stream: true,
+        stream_options: { include_usage: true },
+      } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming,
     );
   } catch (err) {
     if (err instanceof OpenAI.APIError) {

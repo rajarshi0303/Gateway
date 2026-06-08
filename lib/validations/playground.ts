@@ -43,6 +43,7 @@ export const playgroundChatSchema = z.object({
       perAttemptMs: z.number().int().min(1000).max(600000).optional(),
     })
     .optional(),
+  stream: z.boolean().optional(),
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;
