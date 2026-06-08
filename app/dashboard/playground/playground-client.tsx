@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2, Send, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { DEFAULT_MODEL, PLAYGROUND_MODELS } from "./models";
+
+type Message = { role: "user" | "assistant"; content: string };
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -35,31 +38,53 @@ async function readError(res: Response): Promise<string> {
 }
 
 export function PlaygroundClient() {
+  // ── Settings state ──────────────────────────────────────────────────────────
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [system, setSystem] = useState("");
-  const [prompt, setPrompt] = useState("");
   const [temperature, setTemperature] = useState("");
   const [maxTokens, setMaxTokens] = useState("");
   const [topP, setTopP] = useState("");
-  const [output, setOutput] = useState("");
+
+  // ── Conversation state ──────────────────────────────────────────────────────
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSend() {
-    if (isStreaming || prompt.trim().length === 0) return;
+  const abortRef = useRef<AbortController | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Auto-scroll to bottom whenever the transcript grows.
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  async function handleSend() {
+    const trimmed = input.trim();
+    if (isStreaming || trimmed.length === 0) return;
+
+    const userMsg: Message = { role: "user", content: trimmed };
+    // `history` is what we send to the API — confirmed turns only.
+    const history: Message[] = [...messages, userMsg];
+
+    // Optimistically add the user message and an empty assistant placeholder.
+    setMessages([...history, { role: "assistant", content: "" }]);
+    setInput("");
     setIsStreaming(true);
     setError(null);
-    setOutput("");
+
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const res = await fetch("/api/playground/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           model,
           system: system.trim() || undefined,
-          prompt,
+          messages: history,
           temperature: temperature !== "" ? parseFloat(temperature) : undefined,
           maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
           topP: topP !== "" ? parseFloat(topP) : undefined,
@@ -68,6 +93,7 @@ export function PlaygroundClient() {
 
       if (!res.ok || !res.body) {
         const message = await readError(res);
+        setMessages(history); // remove empty assistant placeholder
         setError(message);
         toast.error(message);
         return;
@@ -78,24 +104,58 @@ export function PlaygroundClient() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        setOutput((prev) => prev + decoder.decode(value, { stream: true }));
+        const delta = decoder.decode(value, { stream: true });
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          if (last?.role === "assistant") {
+            updated[updated.length - 1] = {
+              ...last,
+              content: last.content + delta,
+            };
+          }
+          return updated;
+        });
       }
     } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        // User clicked Stop — keep whatever streamed so far, just stop.
+        return;
+      }
+      // Remove empty assistant placeholder on hard error.
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last?.role === "assistant" && last.content === "") {
+          return prev.slice(0, -1);
+        }
+        return prev;
+      });
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
       setError(message);
       toast.error(message);
     } finally {
       setIsStreaming(false);
+      abortRef.current = null;
     }
   }
 
+  function handleStop() {
+    abortRef.current?.abort();
+  }
+
+  function handleClear() {
+    if (isStreaming) return;
+    setMessages([]);
+    setError(null);
+  }
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* ── Composer ── */}
-      <Card>
+    <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      {/* ── Settings panel ── */}
+      <Card className="h-fit">
         <CardHeader>
-          <CardTitle className="text-base">Request</CardTitle>
+          <CardTitle className="text-base">Settings</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
@@ -183,57 +243,123 @@ export function PlaygroundClient() {
               disabled={isStreaming}
             />
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Message
-            </label>
-            <Textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Ask anything…"
-              className="min-h-32"
-              disabled={isStreaming}
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              onClick={handleSend}
-              disabled={isStreaming || prompt.trim().length === 0}
-            >
-              {isStreaming ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Send className="size-4" />
-              )}
-              {isStreaming ? "Streaming…" : "Send"}
-            </Button>
-          </div>
         </CardContent>
       </Card>
 
-      {/* ── Response ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Response</CardTitle>
+      {/* ── Conversation panel ── */}
+      <Card className="flex min-h-[600px] flex-col">
+        <CardHeader className="flex-none">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base">Conversation</CardTitle>
+            {messages.length > 0 && !isStreaming && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClear}
+                className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Trash2 className="size-3.5" />
+                Clear
+              </Button>
+            )}
+          </div>
         </CardHeader>
-        <CardContent>
-          {error ? (
+        <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
+          {/* ── Transcript ── */}
+          <div className="flex-1 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-4">
+            {messages.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Send a message to start the conversation.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {messages.map((msg, i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      "flex gap-2.5",
+                      msg.role === "user" ? "justify-end" : "justify-start",
+                    )}
+                  >
+                    {msg.role === "assistant" && (
+                      <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                        AI
+                      </div>
+                    )}
+                    <div
+                      className={cn(
+                        "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
+                        msg.role === "user"
+                          ? "bg-brand-subtle text-foreground"
+                          : "border border-border bg-background text-foreground",
+                      )}
+                    >
+                      {msg.content.length > 0 ? (
+                        <pre className="whitespace-pre-wrap wrap-break-word font-sans leading-relaxed">
+                          {msg.content}
+                        </pre>
+                      ) : (
+                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                      )}
+                    </div>
+                    {msg.role === "user" && (
+                      <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                        You
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {/* Anchor for auto-scroll */}
+                <div ref={bottomRef} />
+              </div>
+            )}
+          </div>
+
+          {/* ── Error ── */}
+          {error && (
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
-          ) : output.length > 0 ? (
-            <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap break-words text-sm text-foreground">
-              {output}
-            </pre>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {isStreaming
-                ? "Waiting for the first token…"
-                : "The model's response will appear here."}
-            </p>
           )}
+
+          {/* ── Input area ── */}
+          <div className="flex flex-col gap-2">
+            <Textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  void handleSend();
+                }
+              }}
+              placeholder="Type a message…"
+              className="min-h-20 resize-none"
+              disabled={isStreaming}
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground">
+                ⌘↵ / Ctrl+↵ to send
+              </span>
+              <div className="flex gap-2">
+                {isStreaming ? (
+                  <Button variant="outline" size="sm" onClick={handleStop}>
+                    <Square className="size-3.5" />
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={handleSend}
+                    disabled={input.trim().length === 0}
+                  >
+                    <Send className="size-3.5" />
+                    Send
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

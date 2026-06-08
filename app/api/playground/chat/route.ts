@@ -36,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) {
     return jsonError(parsed.error.issues[0]?.message ?? "Invalid request.", 400);
   }
-  const { model, system, prompt, temperature, maxTokens, topP } = parsed.data;
+  const { model, system, messages, temperature, maxTokens, topP } = parsed.data;
 
   // Authenticate exactly like lib/backend/client.ts: forward the caller's Clerk
   // session token. The gateway's requireGatewayAuth resolves the org from it.
@@ -48,11 +48,16 @@ export async function POST(req: Request): Promise<Response> {
 
   const client = new OpenAI({ apiKey: token, baseURL: gatewayBaseUrl() });
 
-  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [];
+  // Build the full message list: optional system message followed by the
+  // conversation history (all prior turns + the new user message).
+  const openaiMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] =
+    [];
   if (system && system.trim().length > 0) {
-    messages.push({ role: "system", content: system });
+    openaiMessages.push({ role: "system", content: system });
   }
-  messages.push({ role: "user", content: prompt });
+  for (const m of messages) {
+    openaiMessages.push({ role: m.role, content: m.content });
+  }
 
   // Open the upstream stream. Errors before the first byte (e.g. missing
   // provider key, unknown model, 4xx/5xx from the gateway) surface here as
@@ -61,7 +66,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     stream = await client.chat.completions.create({
       model,
-      messages,
+      messages: openaiMessages,
       stream: true,
       ...(temperature !== undefined && { temperature }),
       ...(maxTokens !== undefined && { max_tokens: maxTokens }),
