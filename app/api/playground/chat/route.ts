@@ -36,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) {
     return jsonError(parsed.error.issues[0]?.message ?? "Invalid request.", 400);
   }
-  const { model, system, prompt } = parsed.data;
+  const { model, system, prompt, temperature, maxTokens, topP } = parsed.data;
 
   // Authenticate exactly like lib/backend/client.ts: forward the caller's Clerk
   // session token. The gateway's requireGatewayAuth resolves the org from it.
@@ -63,6 +63,9 @@ export async function POST(req: Request): Promise<Response> {
       model,
       messages,
       stream: true,
+      ...(temperature !== undefined && { temperature }),
+      ...(maxTokens !== undefined && { max_tokens: maxTokens }),
+      ...(topP !== undefined && { top_p: topP }),
     });
   } catch (err) {
     if (err instanceof OpenAI.APIError) {

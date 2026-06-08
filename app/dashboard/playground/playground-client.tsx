@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -37,6 +38,9 @@ export function PlaygroundClient() {
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [system, setSystem] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [temperature, setTemperature] = useState("");
+  const [maxTokens, setMaxTokens] = useState("");
+  const [topP, setTopP] = useState("");
   const [output, setOutput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +60,9 @@ export function PlaygroundClient() {
           model,
           system: system.trim() || undefined,
           prompt,
+          temperature: temperature !== "" ? parseFloat(temperature) : undefined,
+          maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
+          topP: topP !== "" ? parseFloat(topP) : undefined,
         }),
       });
 
@@ -105,6 +112,60 @@ export function PlaygroundClient() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* ── Generation parameters ── */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Temperature
+              </label>
+              <Input
+                type="number"
+                value={temperature}
+                onChange={(e) => setTemperature(e.target.value)}
+                placeholder="1"
+                min={0}
+                max={2}
+                step={0.1}
+                disabled={isStreaming}
+              />
+              <span className="text-[11px] text-muted-foreground">0 – 2</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Max tokens
+              </label>
+              <Input
+                type="number"
+                value={maxTokens}
+                onChange={(e) => setMaxTokens(e.target.value)}
+                placeholder="default"
+                min={1}
+                max={16384}
+                step={1}
+                disabled={isStreaming}
+              />
+              <span className="text-[11px] text-muted-foreground">
+                1 – 16 384
+              </span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-foreground">
+                Top P
+              </label>
+              <Input
+                type="number"
+                value={topP}
+                onChange={(e) => setTopP(e.target.value)}
+                placeholder="1"
+                min={0}
+                max={1}
+                step={0.01}
+                disabled={isStreaming}
+              />
+              <span className="text-[11px] text-muted-foreground">0 – 1</span>
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">
