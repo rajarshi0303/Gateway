@@ -30,8 +30,35 @@ import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Usage = { promptTokens: number; completionTokens: number };
-type ProviderId = "openai" | "anthropic" | "google";
+type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
+
+function modelProvider(modelId: string): "openai" | "anthropic" | "google" | null {
+  for (const g of PLAYGROUND_MODEL_GROUPS) {
+    if (g.models.some((m) => m.id === modelId)) return g.key;
+  }
+  return null;
+}
+
+function buildProviderOptions(
+  model: string,
+  extendedThinking: boolean,
+  thinkingBudget: string,
+  topK: string,
+  serviceTier: string,
+): { anthropic?: Record<string, unknown> } | undefined {
+  if (modelProvider(model) !== "anthropic") return undefined;
+  const opts: Record<string, unknown> = {};
+  if (extendedThinking) {
+    opts.thinking = {
+      type: "enabled",
+      ...(thinkingBudget !== "" && { budget_tokens: parseInt(thinkingBudget, 10) }),
+    };
+  }
+  if (topK !== "") opts.top_k = parseInt(topK, 10);
+  if (serviceTier !== "") opts.service_tier = serviceTier;
+  return Object.keys(opts).length > 0 ? { anthropic: opts } : undefined;
+}
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -65,10 +92,17 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [perAttemptTimeoutSec, setPerAttemptTimeoutSec] = useState("");
   const [fallbackTargets, setFallbackTargets] = useState<FallbackTarget[]>([]);
 
+  // ── Provider-specific options (Anthropic) ──────────────────────────────────
+  const [extendedThinking, setExtendedThinking] = useState(false);
+  const [thinkingBudget, setThinkingBudget] = useState("5000");
+  const [topK, setTopK] = useState("");
+  const [serviceTier, setServiceTier] = useState("");
+
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [streamMode, setStreamMode] = useState(true);
   const [showCode, setShowCode] = useState(false);
   const [showReliability, setShowReliability] = useState(false);
+  const [showProviderOptions, setShowProviderOptions] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -137,6 +171,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           retry: retryBody,
           timeout: timeoutBody,
           stream: streamMode,
+          providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
         }),
       });
 
@@ -258,7 +293,19 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <label className="text-sm font-medium text-foreground">
                 Model
               </label>
-              <Select value={model} onValueChange={setModel}>
+              <Select
+                value={model}
+                onValueChange={(newModel) => {
+                  setModel(newModel);
+                  if (modelProvider(newModel) !== "anthropic") {
+                    setExtendedThinking(false);
+                    setThinkingBudget("5000");
+                    setTopK("");
+                    setServiceTier("");
+                    setShowProviderOptions(false);
+                  }
+                }}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -372,6 +419,129 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               </button>
             </div>
 
+            {/* ── Provider Options (Anthropic only) ── */}
+            {modelProvider(model) === "anthropic" && (
+              <div className="border-t border-border/50 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowProviderOptions((v) => !v)}
+                  className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                >
+                  Provider Options
+                  <ChevronDown
+                    className={cn(
+                      "size-3.5 text-muted-foreground transition-transform duration-200",
+                      showProviderOptions && "rotate-180",
+                    )}
+                  />
+                </button>
+
+                {showProviderOptions && (
+                  <div className="mt-3 flex flex-col gap-3">
+                    {/* Extended Thinking */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-0.5">
+                        <label className="text-xs font-medium text-foreground">
+                          Extended Thinking
+                        </label>
+                        <span className="text-[11px] text-muted-foreground">
+                          Chain-of-thought reasoning
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={extendedThinking}
+                        onClick={() => {
+                          if (!isStreaming) setExtendedThinking((v) => !v);
+                        }}
+                        disabled={isStreaming}
+                        className={cn(
+                          "relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:opacity-50",
+                          extendedThinking
+                            ? "bg-foreground"
+                            : "bg-muted-foreground/30",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "pointer-events-none inline-block size-4 rounded-full bg-background shadow transition-transform",
+                            extendedThinking
+                              ? "translate-x-4"
+                              : "translate-x-0",
+                          )}
+                        />
+                      </button>
+                    </div>
+
+                    {extendedThinking && (
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-foreground">
+                          Thinking budget (tokens)
+                        </label>
+                        <Input
+                          type="number"
+                          value={thinkingBudget}
+                          onChange={(e) => setThinkingBudget(e.target.value)}
+                          placeholder="5000"
+                          min={1024}
+                          max={32000}
+                          step={256}
+                          disabled={isStreaming}
+                        />
+                        <span className="text-[11px] text-muted-foreground">
+                          1 024 – 32 000
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Top K */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Top K
+                      </label>
+                      <Input
+                        type="number"
+                        value={topK}
+                        onChange={(e) => setTopK(e.target.value)}
+                        placeholder="default"
+                        min={1}
+                        max={2048}
+                        step={1}
+                        disabled={isStreaming}
+                      />
+                      <span className="text-[11px] text-muted-foreground">
+                        1 – 2 048
+                      </span>
+                    </div>
+
+                    {/* Service Tier */}
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Service tier
+                      </label>
+                      <Select
+                        value={serviceTier === "" ? "__default__" : serviceTier}
+                        onValueChange={(v) =>
+                          setServiceTier(v === "__default__" ? "" : v)
+                        }
+                        disabled={isStreaming}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__default__">Default</SelectItem>
+                          <SelectItem value="on-demand">On-demand</SelectItem>
+                          <SelectItem value="dedicated">Dedicated</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* ── Reliability ── */}
             <div className="border-t border-border/50 pt-3">
               <button
@@ -481,7 +651,6 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                           <SelectContent>
                             <SelectItem value="openai">OpenAI</SelectItem>
                             <SelectItem value="anthropic">Anthropic</SelectItem>
-                            <SelectItem value="google">Google</SelectItem>
                           </SelectContent>
                         </Select>
                         <Select
@@ -713,6 +882,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           totalTimeoutSec={totalTimeoutSec}
           perAttemptTimeoutSec={perAttemptTimeoutSec}
           fallbackTargets={fallbackTargets}
+          providerOptions={buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier)}
         />
       )}
     </div>

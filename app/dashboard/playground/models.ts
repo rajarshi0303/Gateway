@@ -23,16 +23,6 @@ export const PLAYGROUND_MODEL_GROUPS = [
       { id: "claude-3-5-haiku-20241022", label: "Claude 3.5 Haiku" },
     ],
   },
-  {
-    provider: "Google",
-    key: "google" as const,
-    models: [
-      { id: "gemini-2.5-pro-preview-06-05", label: "Gemini 2.5 Pro" },
-      { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash" },
-      { id: "gemini-1.5-pro", label: "Gemini 1.5 Pro" },
-      { id: "gemini-1.5-flash", label: "Gemini 1.5 Flash" },
-    ],
-  },
 ];
 
 // Flat list — used by the Zod validation schema.
@@ -43,4 +33,4 @@ export const DEFAULT_MODEL = "gpt-4o-mini";
 // Keyed by provider — used by the fallback target selector.
 export const FALLBACK_MODELS = Object.fromEntries(
   PLAYGROUND_MODEL_GROUPS.map((g) => [g.key, g.models]),
-) as Record<"openai" | "anthropic" | "google", { id: string; label: string }[]>;
+) as Record<"openai" | "anthropic", { id: string; label: string }[]>;

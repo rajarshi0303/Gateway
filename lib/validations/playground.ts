@@ -5,7 +5,7 @@ export const chatMessageSchema = z.object({
   content: z.string().min(1).max(32000),
 });
 
-const providerIdSchema = z.enum(["openai", "anthropic", "google"]);
+const providerIdSchema = z.enum(["openai", "anthropic"]);
 
 export const playgroundChatSchema = z.object({
   // Any non-empty model ID is accepted — the gateway validates provider support.
@@ -42,6 +42,22 @@ export const playgroundChatSchema = z.object({
     })
     .optional(),
   stream: z.boolean().optional(),
+  providerOptions: z
+    .object({
+      anthropic: z
+        .object({
+          thinking: z
+            .object({
+              type: z.enum(["enabled", "disabled"]),
+              budget_tokens: z.number().int().min(1024).max(32000).optional(),
+            })
+            .optional(),
+          top_k: z.number().int().min(1).max(2048).optional(),
+          service_tier: z.enum(["on-demand", "dedicated"]).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;

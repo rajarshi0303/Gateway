@@ -13,8 +13,14 @@ import {
 import { cn } from "@/lib/utils";
 
 type Message = { role: string; content: string };
-type ProviderId = "openai" | "anthropic" | "google";
+type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
+
+type AnthropicProviderOptions = {
+  thinking?: { type: "enabled" | "disabled"; budget_tokens?: number };
+  top_k?: number;
+  service_tier?: string;
+};
 
 export type PlaygroundCodeProps = {
   model: string;
@@ -29,6 +35,7 @@ export type PlaygroundCodeProps = {
   totalTimeoutSec: string;
   perAttemptTimeoutSec: string;
   fallbackTargets: FallbackTarget[];
+  providerOptions?: { anthropic?: AnthropicProviderOptions };
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -95,6 +102,28 @@ export function PlaygroundCode(props: PlaygroundCodeProps) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Converts a JS value to a Python literal (handles booleans, nested objects).
+function toPyVal(v: unknown, depth = 0): string {
+  if (v === null || v === undefined) return "None";
+  if (typeof v === "boolean") return v ? "True" : "False";
+  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) {
+    if (v.length === 0) return "[]";
+    const pad = "    ".repeat(depth + 1);
+    const close = "    ".repeat(depth);
+    return `[\n${v.map((item) => `${pad}${toPyVal(item, depth + 1)}`).join(",\n")}\n${close}]`;
+  }
+  if (typeof v === "object") {
+    const entries = Object.entries(v as Record<string, unknown>);
+    if (entries.length === 0) return "{}";
+    const pad = "    ".repeat(depth + 1);
+    const close = "    ".repeat(depth);
+    return `{\n${entries.map(([k, val]) => `${pad}${JSON.stringify(k)}: ${toPyVal(val, depth + 1)}`).join(",\n")}\n${close}}`;
+  }
+  return JSON.stringify(v);
+}
 
 function resolvedMsgs(
   system: string,
@@ -168,6 +197,14 @@ function buildTS(p: PlaygroundCodeProps): string {
     params.push(`  fallback: {`, `    enabled: true,`, `    targets: [`, ...targetLines, `    ],`, `  },`);
   }
 
+  if (p.providerOptions) {
+    const lines = JSON.stringify(p.providerOptions, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  provider_options: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+  }
+
   const callName = p.streamMode ? "stream" : "response";
   const lines = [
     `import OpenAI from "openai";`,
@@ -219,36 +256,33 @@ function buildPython(p: PlaygroundCodeProps): string {
 
   params.push(`    stream=${p.streamMode ? "True" : "False"},`);
 
+  // Collect all gateway/provider extra fields into one extra_body dict.
+  const extraBody: Record<string, unknown> = {};
+
   if (p.retries !== "")
-    params.push(`    extra_body={"retry": {"maxAttempts": ${parseInt(p.retries, 10)}}},`);
+    extraBody.retry = { maxAttempts: parseInt(p.retries, 10) };
 
   const hasTotalMs = p.totalTimeoutSec !== "";
   const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
   if (hasTotalMs || hasPerAttemptMs) {
-    const fields: string[] = [];
-    if (hasTotalMs)
-      fields.push(`        "totalMs": ${Math.round(parseFloat(p.totalTimeoutSec) * 1000)},`);
-    if (hasPerAttemptMs)
-      fields.push(`        "perAttemptMs": ${Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000)},`);
-    // If retries already added extra_body, we can't add a second one — merge them in a comment note.
-    // In practice, emit separate extra_body kwargs and note they should be merged.
-    params.push(`    extra_body={"timeout": {`, ...fields, `    }},`);
+    const t: Record<string, number> = {};
+    if (hasTotalMs) t.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+    if (hasPerAttemptMs) t.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+    extraBody.timeout = t;
   }
 
   const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
   if (validFallbacks.length > 0) {
-    const targetLines = validFallbacks.map(
-      (t) => `            {"provider": "${t.provider}", "model": "${t.model.trim()}"},`,
-    );
-    params.push(
-      `    extra_body={"fallback": {`,
-      `        "enabled": True,`,
-      `        "targets": [`,
-      ...targetLines,
-      `        ],`,
-      `    }},`,
-    );
+    extraBody.fallback = {
+      enabled: true,
+      targets: validFallbacks.map((t) => ({ provider: t.provider, model: t.model.trim() })),
+    };
   }
+
+  if (p.providerOptions) extraBody.provider_options = p.providerOptions;
+
+  if (Object.keys(extraBody).length > 0)
+    params.push(`    extra_body=${toPyVal(extraBody, 1)},`);
 
   const callName = p.streamMode ? "stream" : "response";
   const lines = [
@@ -315,6 +349,8 @@ function buildCurl(p: PlaygroundCodeProps): string {
       targets: validFallbacks.map((t) => ({ provider: t.provider, model: t.model.trim() })),
     };
   }
+
+  if (p.providerOptions) body.provider_options = p.providerOptions;
 
   const json = JSON.stringify(body, null, 2)
     .split("\n")

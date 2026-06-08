@@ -61,6 +61,7 @@ export async function POST(req: Request): Promise<Response> {
     retry,
     timeout: timeoutCfg,
     stream: streamMode = true,
+    providerOptions,
   } = parsed.data;
 
   const { getToken } = await auth();
@@ -89,6 +90,7 @@ export async function POST(req: Request): Promise<Response> {
     ...(fallback !== undefined && { fallback }),
     ...(retry !== undefined && { retry }),
     ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
+    ...(providerOptions !== undefined && { provider_options: providerOptions }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────
