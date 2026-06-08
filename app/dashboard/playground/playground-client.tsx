@@ -16,14 +16,16 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
-import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODELS } from "./models";
+import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./models";
 import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -261,10 +263,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PLAYGROUND_MODELS.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.label}
-                    </SelectItem>
+                  {PLAYGROUND_MODEL_GROUPS.map((group) => (
+                    <SelectGroup key={group.key}>
+                      <SelectLabel>{group.provider}</SelectLabel>
+                      {group.models.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   ))}
                 </SelectContent>
               </Select>

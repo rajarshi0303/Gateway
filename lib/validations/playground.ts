@@ -1,7 +1,4 @@
 import { z } from "zod";
-import { PLAYGROUND_MODELS } from "@/app/dashboard/playground/models";
-
-const modelIds = PLAYGROUND_MODELS.map((m) => m.id) as [string, ...string[]];
 
 export const chatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -11,7 +8,8 @@ export const chatMessageSchema = z.object({
 const providerIdSchema = z.enum(["openai", "anthropic", "google"]);
 
 export const playgroundChatSchema = z.object({
-  model: z.enum(modelIds),
+  // Any non-empty model ID is accepted — the gateway validates provider support.
+  model: z.string().min(1).max(200),
   system: z.string().max(8000).optional(),
   messages: z.array(chatMessageSchema).min(1).max(50),
   temperature: z.number().min(0).max(2).optional(),
