@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Code2, Loader2, Plus, Send, Square, Trash2, X } from "lucide-react";
+import { ChevronDown, Code2, Eye, Loader2, Plus, Send, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -72,6 +72,7 @@ async function readError(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+
 export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   // ── Settings state ──────────────────────────────────────────────────────────
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
@@ -103,6 +104,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [showCode, setShowCode] = useState(false);
   const [showReliability, setShowReliability] = useState(false);
   const [showProviderOptions, setShowProviderOptions] = useState(false);
+  const [showInspector, setShowInspector] = useState(false);
+  const [inspectorTab, setInspectorTab] = useState<"request" | "response">("request");
+  const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
+  const [lastResponseData, setLastResponseData] = useState<{ content: string; usage: Usage } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -156,23 +161,27 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             }
           : undefined;
 
+      const requestPayload: Record<string, unknown> = {
+        model,
+        system: system.trim() || undefined,
+        messages: history,
+        temperature: temperature !== "" ? parseFloat(temperature) : undefined,
+        maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
+        topP: topP !== "" ? parseFloat(topP) : undefined,
+        fallback: fallbackBody,
+        retry: retryBody,
+        timeout: timeoutBody,
+        stream: streamMode,
+        providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
+      };
+      setLastRequestBody(requestPayload);
+      setLastResponseData(null);
+
       const res = await fetch("/api/playground/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({
-          model,
-          system: system.trim() || undefined,
-          messages: history,
-          temperature: temperature !== "" ? parseFloat(temperature) : undefined,
-          maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
-          topP: topP !== "" ? parseFloat(topP) : undefined,
-          fallback: fallbackBody,
-          retry: retryBody,
-          timeout: timeoutBody,
-          stream: streamMode,
-          providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
-        }),
+        body: JSON.stringify(requestPayload),
       });
 
       if (!res.ok) {
@@ -188,6 +197,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         const data = (await res.json()) as PlaygroundNonStreamResponse;
         setMessages([...history, { role: "assistant", content: data.content }]);
         setUsage(data.usage);
+        setLastResponseData({ content: data.content, usage: data.usage });
         return;
       }
 
@@ -202,6 +212,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let streamedContent = "";
 
       while (true) {
         const { done, value } = await reader.read();
@@ -223,6 +234,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
           if (event.t === "d") {
             const delta = event.c;
+            streamedContent += delta;
             setMessages((prev) => {
               const updated = [...prev];
               const last = updated[updated.length - 1];
@@ -235,7 +247,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               return updated;
             });
           } else if (event.t === "u") {
-            setUsage({ promptTokens: event.p, completionTokens: event.c });
+            const newUsage = { promptTokens: event.p, completionTokens: event.c };
+            setUsage(newUsage);
+            setLastResponseData({ content: streamedContent, usage: newUsage });
           }
         }
       }
@@ -275,6 +289,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     setMessages([]);
     setUsage(null);
     setError(null);
+    setLastRequestBody(null);
+    setLastResponseData(null);
   }
 
   // Messages passed to the code panel — filter out the empty streaming placeholder.
@@ -722,6 +738,20 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 <Button
                   variant="ghost"
                   size="sm"
+                  onClick={() => setShowInspector((v) => !v)}
+                  className={cn(
+                    "h-7 gap-1.5 text-xs",
+                    showInspector
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Eye className="size-3.5" />
+                  {showInspector ? "Hide inspect" : "Inspect"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowCode((v) => !v)}
                   className={cn(
                     "h-7 gap-1.5 text-xs",
@@ -804,10 +834,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 <span>
                   {usage.promptTokens.toLocaleString()} prompt ·{" "}
                   {usage.completionTokens.toLocaleString()} completion ·{" "}
-                  {(
-                    usage.promptTokens + usage.completionTokens
-                  ).toLocaleString()}{" "}
-                  total tokens
+                  {(usage.promptTokens + usage.completionTokens).toLocaleString()} total tokens
                 </span>
                 <Link
                   href="/dashboard/request-logs"
@@ -866,6 +893,77 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           </CardContent>
         </Card>
       </div>
+
+      {/* ── Inspector panel (collapsible) ── */}
+      {showInspector && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base">Inspector</CardTitle>
+              <div className="flex overflow-hidden rounded-md border border-border text-xs">
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab("request")}
+                  className={cn(
+                    "px-3 py-1",
+                    inspectorTab === "request"
+                      ? "bg-muted font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Request
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab("response")}
+                  className={cn(
+                    "border-l border-border px-3 py-1",
+                    inspectorTab === "response"
+                      ? "bg-muted font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Response
+                </button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {inspectorTab === "request" ? (
+              lastRequestBody !== null ? (
+                <pre className="max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-xs leading-relaxed">
+                  {JSON.stringify(lastRequestBody, null, 2)}
+                </pre>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Send a message to see the request payload.
+                </p>
+              )
+            ) : lastResponseData !== null ? (
+              <pre className="max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-xs leading-relaxed">
+                {JSON.stringify(
+                  {
+                    content: lastResponseData.content,
+                    usage: {
+                      promptTokens: lastResponseData.usage.promptTokens,
+                      completionTokens: lastResponseData.usage.completionTokens,
+                      totalTokens:
+                        lastResponseData.usage.promptTokens +
+                        lastResponseData.usage.completionTokens,
+                    },
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Send a message to see the response data.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Code panel (collapsible) ── */}
       {showCode && (
