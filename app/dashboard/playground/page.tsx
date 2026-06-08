@@ -1,0 +1,35 @@
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+import { Sparkles } from "lucide-react";
+import { PlaygroundClient } from "./playground-client";
+
+export default async function PlaygroundPage() {
+  const { userId, orgId } = await auth();
+  if (!userId || !orgId) redirect("/dashboard");
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      {/* ── Page header ── */}
+      <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/5 blur-3xl dark:bg-fuchsia-400/8" />
+        <div className="relative flex items-start gap-4">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
+            <Sparkles className="size-5" />
+          </div>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              AI Playground
+            </h1>
+            <p className="max-w-2xl text-sm text-muted-foreground">
+              Send a prompt through the gateway and watch the response stream in.
+              Every call runs the same routing, logging, and cost tracking your
+              own apps use &mdash; check Request Logs to see it.
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <PlaygroundClient />
+    </main>
+  );
+}

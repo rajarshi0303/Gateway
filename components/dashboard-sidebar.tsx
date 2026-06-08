@@ -12,6 +12,7 @@ import {
   LogOut,
   ScrollText,
   Settings,
+  Sparkles,
   UserCog,
   Users,
 } from "lucide-react";
@@ -62,6 +63,11 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "Resources",
     items: [
+      {
+        label: "Playground",
+        href: "/dashboard/playground",
+        icon: Sparkles,
+      },
       {
         label: "Provider Keys",
         href: "/dashboard/provider-keys",
