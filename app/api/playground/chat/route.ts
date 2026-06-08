@@ -44,8 +44,17 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) {
     return jsonError(parsed.error.issues[0]?.message ?? "Invalid request.", 400);
   }
-  const { model, system, messages, temperature, maxTokens, topP } =
-    parsed.data;
+  const {
+    model,
+    system,
+    messages,
+    temperature,
+    maxTokens,
+    topP,
+    fallback,
+    retry,
+    timeout: timeoutCfg,
+  } = parsed.data;
 
   const { getToken } = await auth();
   const bearerToken = await getToken();
@@ -69,16 +78,25 @@ export async function POST(req: Request): Promise<Response> {
   // OpenAI.APIError and are returned as JSON so the client can show them.
   let stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>;
   try {
-    stream = await client.chat.completions.create({
+    // Gateway-layer controls (fallback/retry/timeout) are not part of the
+    // OpenAI SDK type but are serialized in the JSON body and consumed by the
+    // proxy before it reaches the upstream provider.
+    const createParams = {
       model,
       messages: openaiMessages,
       stream: true,
-      // Request a final usage chunk so we can surface token counts to the UI.
       stream_options: { include_usage: true },
       ...(temperature !== undefined && { temperature }),
       ...(maxTokens !== undefined && { max_tokens: maxTokens }),
       ...(topP !== undefined && { top_p: topP }),
-    });
+      ...(fallback !== undefined && { fallback }),
+      ...(retry !== undefined && { retry }),
+      ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
+    };
+
+    stream = await client.chat.completions.create(
+      createParams as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming,
+    );
   } catch (err) {
     if (err instanceof OpenAI.APIError) {
       return jsonError(err.message, err.status ?? 502);

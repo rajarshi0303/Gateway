@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Code2, Loader2, Send, Square, Trash2 } from "lucide-react";
+import { ChevronDown, Code2, Loader2, Plus, Send, Square, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,8 @@ import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Usage = { promptTokens: number; completionTokens: number };
+type ProviderId = "openai" | "anthropic" | "google";
+type FallbackTarget = { provider: ProviderId; model: string };
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -55,8 +57,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
 
+  // ── Reliability state ───────────────────────────────────────────────────────
+  const [retries, setRetries] = useState("");
+  const [totalTimeoutSec, setTotalTimeoutSec] = useState("");
+  const [perAttemptTimeoutSec, setPerAttemptTimeoutSec] = useState("");
+  const [fallbackTargets, setFallbackTargets] = useState<FallbackTarget[]>([]);
+
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [showCode, setShowCode] = useState(false);
+  const [showReliability, setShowReliability] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -85,6 +94,31 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     abortRef.current = controller;
 
     try {
+      // Build reliability controls — only include fields the user has set.
+      const validTargets = fallbackTargets.filter((t) => t.model.trim().length > 0);
+      const fallbackBody =
+        validTargets.length > 0
+          ? {
+              enabled: true,
+              targets: validTargets.map((t) => ({
+                provider: t.provider,
+                model: t.model.trim(),
+              })),
+            }
+          : undefined;
+      const retryBody = retries !== "" ? { maxAttempts: parseInt(retries, 10) } : undefined;
+      const timeoutBody =
+        totalTimeoutSec !== "" || perAttemptTimeoutSec !== ""
+          ? {
+              ...(totalTimeoutSec !== "" && {
+                totalMs: Math.round(parseFloat(totalTimeoutSec) * 1000),
+              }),
+              ...(perAttemptTimeoutSec !== "" && {
+                perAttemptMs: Math.round(parseFloat(perAttemptTimeoutSec) * 1000),
+              }),
+            }
+          : undefined;
+
       const res = await fetch("/api/playground/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -96,6 +130,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           temperature: temperature !== "" ? parseFloat(temperature) : undefined,
           maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
           topP: topP !== "" ? parseFloat(topP) : undefined,
+          fallback: fallbackBody,
+          retry: retryBody,
+          timeout: timeoutBody,
         }),
       });
 
@@ -281,6 +318,166 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 className="min-h-20"
                 disabled={isStreaming}
               />
+            </div>
+
+            {/* ── Reliability ── */}
+            <div className="border-t border-border/50 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowReliability((v) => !v)}
+                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+              >
+                Reliability
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-muted-foreground transition-transform duration-200",
+                    showReliability && "rotate-180",
+                  )}
+                />
+              </button>
+
+              {showReliability && (
+                <div className="mt-3 flex flex-col gap-3">
+                  {/* Retries */}
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium text-foreground">
+                      Max retries
+                    </label>
+                    <Input
+                      type="number"
+                      value={retries}
+                      onChange={(e) => setRetries(e.target.value)}
+                      placeholder="1"
+                      min={1}
+                      max={5}
+                      step={1}
+                      disabled={isStreaming}
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      1 – 5 retries per attempt
+                    </span>
+                  </div>
+
+                  {/* Timeouts */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Total timeout (s)
+                      </label>
+                      <Input
+                        type="number"
+                        value={totalTimeoutSec}
+                        onChange={(e) => setTotalTimeoutSec(e.target.value)}
+                        placeholder="300"
+                        min={1}
+                        max={600}
+                        step={1}
+                        disabled={isStreaming}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium text-foreground">
+                        Per-attempt (s)
+                      </label>
+                      <Input
+                        type="number"
+                        value={perAttemptTimeoutSec}
+                        onChange={(e) =>
+                          setPerAttemptTimeoutSec(e.target.value)
+                        }
+                        placeholder="150"
+                        min={1}
+                        max={600}
+                        step={1}
+                        disabled={isStreaming}
+                      />
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground">
+                    Defaults: 300 s total · 150 s per-attempt (if fallback
+                    active)
+                  </span>
+
+                  {/* Fallback targets */}
+                  <div className="flex flex-col gap-2">
+                    <label className="text-xs font-medium text-foreground">
+                      Fallback targets
+                    </label>
+                    {fallbackTargets.length === 0 && (
+                      <p className="text-[11px] text-muted-foreground">
+                        No fallbacks — requests fail immediately on error.
+                      </p>
+                    )}
+                    {fallbackTargets.map((target, i) => (
+                      <div key={i} className="flex items-center gap-1.5">
+                        <Select
+                          value={target.provider}
+                          onValueChange={(v) =>
+                            setFallbackTargets((prev) =>
+                              prev.map((t, j) =>
+                                j === i
+                                  ? { ...t, provider: v as ProviderId }
+                                  : t,
+                              ),
+                            )
+                          }
+                          disabled={isStreaming}
+                        >
+                          <SelectTrigger className="w-[108px] shrink-0 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="openai">OpenAI</SelectItem>
+                            <SelectItem value="anthropic">Anthropic</SelectItem>
+                            <SelectItem value="google">Google</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Input
+                          value={target.model}
+                          onChange={(e) =>
+                            setFallbackTargets((prev) =>
+                              prev.map((t, j) =>
+                                j === i ? { ...t, model: e.target.value } : t,
+                              ),
+                            )
+                          }
+                          placeholder="model id"
+                          className="text-xs"
+                          disabled={isStreaming}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFallbackTargets((prev) =>
+                              prev.filter((_, j) => j !== i),
+                            )
+                          }
+                          disabled={isStreaming}
+                          className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                    {fallbackTargets.length < 5 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFallbackTargets((prev) => [
+                            ...prev,
+                            { provider: "openai", model: "" },
+                          ])
+                        }
+                        disabled={isStreaming}
+                        className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                      >
+                        <Plus className="size-3" />
+                        Add fallback target
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
           </CardContent>
