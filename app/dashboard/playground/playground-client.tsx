@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Loader2, Send, Square, Trash2 } from "lucide-react";
+import { Code2, Loader2, Send, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, PLAYGROUND_MODELS } from "./models";
+import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
 type Usage = { promptTokens: number; completionTokens: number };
@@ -40,20 +41,22 @@ async function readError(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
-export function PlaygroundClient() {
+export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   // ── Settings state ──────────────────────────────────────────────────────────
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [system, setSystem] = useState("");
   const [temperature, setTemperature] = useState("");
   const [maxTokens, setMaxTokens] = useState("");
   const [topP, setTopP] = useState("");
-
   // ── Conversation state ──────────────────────────────────────────────────────
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
+
+  // ── UI toggles ──────────────────────────────────────────────────────────────
+  const [showCode, setShowCode] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -180,236 +183,275 @@ export function PlaygroundClient() {
     setError(null);
   }
 
+  // Messages passed to the code panel — filter out the empty streaming placeholder.
+  const codeMessages = messages.filter((m) => m.content.trim().length > 0);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      {/* ── Settings panel ── */}
-      <Card className="h-fit">
-        <CardHeader>
-          <CardTitle className="text-base">Settings</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">Model</label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PLAYGROUND_MODELS.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* ── Generation parameters ── */}
-          <div className="grid grid-cols-3 gap-3">
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+        {/* ── Settings panel ── */}
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle className="text-base">Settings</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-foreground">
-                Temperature
+                Model
               </label>
-              <Input
-                type="number"
-                value={temperature}
-                onChange={(e) => setTemperature(e.target.value)}
-                placeholder="1"
-                min={0}
-                max={2}
-                step={0.1}
-                disabled={isStreaming}
-              />
-              <span className="text-[11px] text-muted-foreground">0 – 2</span>
+              <Select value={model} onValueChange={setModel}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PLAYGROUND_MODELS.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Max tokens
-              </label>
-              <Input
-                type="number"
-                value={maxTokens}
-                onChange={(e) => setMaxTokens(e.target.value)}
-                placeholder="default"
-                min={1}
-                max={16384}
-                step={1}
-                disabled={isStreaming}
-              />
-              <span className="text-[11px] text-muted-foreground">
-                1 – 16 384
-              </span>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Top P
-              </label>
-              <Input
-                type="number"
-                value={topP}
-                onChange={(e) => setTopP(e.target.value)}
-                placeholder="1"
-                min={0}
-                max={1}
-                step={0.01}
-                disabled={isStreaming}
-              />
-              <span className="text-[11px] text-muted-foreground">0 – 1</span>
-            </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              System prompt{" "}
-              <span className="font-normal text-muted-foreground">
-                (optional)
-              </span>
-            </label>
-            <Textarea
-              value={system}
-              onChange={(e) => setSystem(e.target.value)}
-              placeholder="You are a helpful assistant."
-              className="min-h-20"
-              disabled={isStreaming}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ── Conversation panel ── */}
-      <Card className="flex min-h-[600px] flex-col">
-        <CardHeader className="flex-none">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base">Conversation</CardTitle>
-            {messages.length > 0 && !isStreaming && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleClear}
-                className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-              >
-                <Trash2 className="size-3.5" />
-                Clear
-              </Button>
-            )}
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
-          {/* ── Transcript ── */}
-          <div className="flex-1 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-4">
-            {messages.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Send a message to start the conversation.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {messages.map((msg, i) => (
-                  <div
-                    key={i}
-                    className={cn(
-                      "flex gap-2.5",
-                      msg.role === "user" ? "justify-end" : "justify-start",
-                    )}
-                  >
-                    {msg.role === "assistant" && (
-                      <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
-                        AI
-                      </div>
-                    )}
-                    <div
-                      className={cn(
-                        "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
-                        msg.role === "user"
-                          ? "bg-brand-subtle text-foreground"
-                          : "border border-border bg-background text-foreground",
-                      )}
-                    >
-                      {msg.content.length > 0 ? (
-                        <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
-                          {msg.content}
-                        </pre>
-                      ) : (
-                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                      )}
-                    </div>
-                    {msg.role === "user" && (
-                      <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
-                        You
-                      </div>
-                    )}
-                  </div>
-                ))}
-                {/* Anchor for auto-scroll */}
-                <div ref={bottomRef} />
+            {/* ── Generation parameters ── */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Temperature
+                </label>
+                <Input
+                  type="number"
+                  value={temperature}
+                  onChange={(e) => setTemperature(e.target.value)}
+                  placeholder="1"
+                  min={0}
+                  max={2}
+                  step={0.1}
+                  disabled={isStreaming}
+                />
+                <span className="text-[11px] text-muted-foreground">0 – 2</span>
               </div>
-            )}
-          </div>
-
-          {/* ── Usage stats + logs link ── */}
-          {usage && !isStreaming && (
-            <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
-              <span>
-                {usage.promptTokens.toLocaleString()} prompt ·{" "}
-                {usage.completionTokens.toLocaleString()} completion ·{" "}
-                {(usage.promptTokens + usage.completionTokens).toLocaleString()}{" "}
-                total tokens
-              </span>
-              <Link
-                href="/dashboard/request-logs"
-                className="font-medium text-brand-strong hover:underline"
-              >
-                View in Request Logs →
-              </Link>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Max tokens
+                </label>
+                <Input
+                  type="number"
+                  value={maxTokens}
+                  onChange={(e) => setMaxTokens(e.target.value)}
+                  placeholder="default"
+                  min={1}
+                  max={16384}
+                  step={1}
+                  disabled={isStreaming}
+                />
+                <span className="text-[11px] text-muted-foreground">
+                  1 – 16 384
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-foreground">
+                  Top P
+                </label>
+                <Input
+                  type="number"
+                  value={topP}
+                  onChange={(e) => setTopP(e.target.value)}
+                  placeholder="1"
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  disabled={isStreaming}
+                />
+                <span className="text-[11px] text-muted-foreground">0 – 1</span>
+              </div>
             </div>
-          )}
 
-          {/* ── Error ── */}
-          {error && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {error}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-foreground">
+                System prompt{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </label>
+              <Textarea
+                value={system}
+                onChange={(e) => setSystem(e.target.value)}
+                placeholder="You are a helpful assistant."
+                className="min-h-20"
+                disabled={isStreaming}
+              />
             </div>
-          )}
 
-          {/* ── Input area ── */}
-          <div className="flex flex-col gap-2">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  void handleSend();
-                }
-              }}
-              placeholder="Type a message…"
-              className="min-h-20 resize-none"
-              disabled={isStreaming}
-            />
+          </CardContent>
+        </Card>
+
+        {/* ── Conversation panel ── */}
+        <Card className="flex min-h-[600px] flex-col">
+          <CardHeader className="flex-none">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">
-                ⌘↵ / Ctrl+↵ to send
-              </span>
-              <div className="flex gap-2">
-                {isStreaming ? (
-                  <Button variant="outline" size="sm" onClick={handleStop}>
-                    <Square className="size-3.5" />
-                    Stop
-                  </Button>
-                ) : (
+              <CardTitle className="text-base">Conversation</CardTitle>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowCode((v) => !v)}
+                  className={cn(
+                    "h-7 gap-1.5 text-xs",
+                    showCode
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Code2 className="size-3.5" />
+                  {showCode ? "Hide code" : "View code"}
+                </Button>
+                {messages.length > 0 && !isStreaming && (
                   <Button
+                    variant="ghost"
                     size="sm"
-                    onClick={handleSend}
-                    disabled={input.trim().length === 0}
+                    onClick={handleClear}
+                    className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                   >
-                    <Send className="size-3.5" />
-                    Send
+                    <Trash2 className="size-3.5" />
+                    Clear
                   </Button>
                 )}
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
+            {/* ── Transcript ── */}
+            <div className="flex-1 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-4">
+              {messages.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Send a message to start the conversation.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {messages.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        "flex gap-2.5",
+                        msg.role === "user" ? "justify-end" : "justify-start",
+                      )}
+                    >
+                      {msg.role === "assistant" && (
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                          AI
+                        </div>
+                      )}
+                      <div
+                        className={cn(
+                          "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
+                          msg.role === "user"
+                            ? "bg-brand-subtle text-foreground"
+                            : "border border-border bg-background text-foreground",
+                        )}
+                      >
+                        {msg.content.length > 0 ? (
+                          <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
+                            {msg.content}
+                          </pre>
+                        ) : (
+                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                        )}
+                      </div>
+                      {msg.role === "user" && (
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                          You
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {/* Anchor for auto-scroll */}
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+
+            {/* ── Usage stats + logs link ── */}
+            {usage && !isStreaming && (
+              <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+                <span>
+                  {usage.promptTokens.toLocaleString()} prompt ·{" "}
+                  {usage.completionTokens.toLocaleString()} completion ·{" "}
+                  {(
+                    usage.promptTokens + usage.completionTokens
+                  ).toLocaleString()}{" "}
+                  total tokens
+                </span>
+                <Link
+                  href="/dashboard/request-logs"
+                  className="font-medium text-brand-strong hover:underline"
+                >
+                  View in Request Logs →
+                </Link>
+              </div>
+            )}
+
+            {/* ── Error ── */}
+            {error && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            {/* ── Input area ── */}
+            <div className="flex flex-col gap-2">
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
+                placeholder="Type a message…"
+                className="min-h-20 resize-none"
+                disabled={isStreaming}
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground">
+                  ⌘↵ / Ctrl+↵ to send
+                </span>
+                <div className="flex gap-2">
+                  {isStreaming ? (
+                    <Button variant="outline" size="sm" onClick={handleStop}>
+                      <Square className="size-3.5" />
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      onClick={handleSend}
+                      disabled={input.trim().length === 0}
+                    >
+                      <Send className="size-3.5" />
+                      Send
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ── Code panel (collapsible) ── */}
+      {showCode && (
+        <PlaygroundCode
+          model={model}
+          system={system}
+          messages={codeMessages}
+          temperature={temperature}
+          maxTokens={maxTokens}
+          topP={topP}
+          gatewayUrl={gatewayUrl}
+        />
+      )}
     </div>
   );
 }

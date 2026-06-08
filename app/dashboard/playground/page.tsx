@@ -29,7 +29,9 @@ export default async function PlaygroundPage() {
         </div>
       </header>
 
-      <PlaygroundClient />
+      <PlaygroundClient
+        gatewayUrl={(process.env.BACKEND_URL ?? "").replace(/\/$/, "")}
+      />
     </main>
   );
 }

@@ -44,17 +44,14 @@ export async function POST(req: Request): Promise<Response> {
   if (!parsed.success) {
     return jsonError(parsed.error.issues[0]?.message ?? "Invalid request.", 400);
   }
-  const { model, system, messages, temperature, maxTokens, topP } = parsed.data;
+  const { model, system, messages, temperature, maxTokens, topP } =
+    parsed.data;
 
-  // Authenticate exactly like lib/backend/client.ts: forward the caller's Clerk
-  // session token. The gateway's requireGatewayAuth resolves the org from it.
   const { getToken } = await auth();
-  const token = await getToken();
-  if (!token) {
-    return jsonError("No active session.", 401);
-  }
+  const bearerToken = await getToken();
+  if (!bearerToken) return jsonError("No active session.", 401);
 
-  const client = new OpenAI({ apiKey: token, baseURL: gatewayBaseUrl() });
+  const client = new OpenAI({ apiKey: bearerToken, baseURL: gatewayBaseUrl() });
 
   // Build the full message list: optional system message followed by the
   // conversation history (all prior turns + the new user message).
