@@ -24,6 +24,14 @@ function jsonError(message: string, status: number): Response {
   });
 }
 
+// Stream format: newline-delimited JSON (NDJSON).
+// Each line is one of:
+//   {"t":"d","c":"<content delta>"}   — text delta
+//   {"t":"u","p":<prompt>,"c":<completion>} — final usage (prompt/completion tokens)
+type DeltaLine = { t: "d"; c: string };
+type UsageLine = { t: "u"; p: number; c: number };
+export type PlaygroundStreamLine = DeltaLine | UsageLine;
+
 export async function POST(req: Request): Promise<Response> {
   // Validate input before doing anything else.
   let body: unknown;
@@ -68,6 +76,8 @@ export async function POST(req: Request): Promise<Response> {
       model,
       messages: openaiMessages,
       stream: true,
+      // Request a final usage chunk so we can surface token counts to the UI.
+      stream_options: { include_usage: true },
       ...(temperature !== undefined && { temperature }),
       ...(maxTokens !== undefined && { max_tokens: maxTokens }),
       ...(topP !== undefined && { top_p: topP }),
@@ -82,15 +92,28 @@ export async function POST(req: Request): Promise<Response> {
     );
   }
 
-  // Re-stream the content deltas to the browser as plain text. A mid-stream
-  // failure aborts the response stream with an error — never swallowed.
+  // Re-stream to the browser as NDJSON. Content deltas arrive as {"t":"d","c":"..."}
+  // lines; after all content a final {"t":"u","p":<prompt>,"c":<completion>} line
+  // carries the token counts. A mid-stream failure aborts with an error.
   const encoder = new TextEncoder();
+
+  function ndjson(line: PlaygroundStreamLine): Uint8Array {
+    return encoder.encode(JSON.stringify(line) + "\n");
+  }
+
   const readable = new ReadableStream<Uint8Array>({
     async start(controller) {
       try {
+        let usage: OpenAI.Chat.Completions.ChatCompletionChunk["usage"] = null;
         for await (const chunk of stream) {
           const delta = chunk.choices[0]?.delta?.content;
-          if (delta) controller.enqueue(encoder.encode(delta));
+          if (delta) controller.enqueue(ndjson({ t: "d", c: delta }));
+          if (chunk.usage) usage = chunk.usage;
+        }
+        if (usage) {
+          controller.enqueue(
+            ndjson({ t: "u", p: usage.prompt_tokens, c: usage.completion_tokens }),
+          );
         }
         controller.close();
       } catch (err) {
@@ -103,7 +126,7 @@ export async function POST(req: Request): Promise<Response> {
   return new Response(readable, {
     status: 200,
     headers: {
-      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Type": "application/x-ndjson",
       "Cache-Control": "no-cache, no-transform",
     },
   });

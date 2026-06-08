@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Loader2, Send, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,9 +22,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import type { PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, PLAYGROUND_MODELS } from "./models";
 
 type Message = { role: "user" | "assistant"; content: string };
+type Usage = { promptTokens: number; completionTokens: number };
 
 async function readError(res: Response): Promise<string> {
   try {
@@ -50,6 +53,7 @@ export function PlaygroundClient() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -72,6 +76,7 @@ export function PlaygroundClient() {
     setInput("");
     setIsStreaming(true);
     setError(null);
+    setUsage(null);
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -99,23 +104,47 @@ export function PlaygroundClient() {
         return;
       }
 
+      // Parse the NDJSON stream. Each newline-terminated line is either a
+      // content delta {"t":"d","c":"..."} or a final usage event {"t":"u","p":X,"c":Y}.
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
+      let buffer = "";
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const delta = decoder.decode(value, { stream: true });
-        setMessages((prev) => {
-          const updated = [...prev];
-          const last = updated[updated.length - 1];
-          if (last?.role === "assistant") {
-            updated[updated.length - 1] = {
-              ...last,
-              content: last.content + delta,
-            };
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, newlineIndex).trim();
+          buffer = buffer.slice(newlineIndex + 1);
+          if (!line) continue;
+
+          let event: PlaygroundStreamLine;
+          try {
+            event = JSON.parse(line) as PlaygroundStreamLine;
+          } catch {
+            continue; // malformed line — skip
           }
-          return updated;
-        });
+
+          if (event.t === "d") {
+            const delta = event.c;
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last?.role === "assistant") {
+                updated[updated.length - 1] = {
+                  ...last,
+                  content: last.content + delta,
+                };
+              }
+              return updated;
+            });
+          } else if (event.t === "u") {
+            setUsage({ promptTokens: event.p, completionTokens: event.c });
+          }
+        }
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
@@ -147,6 +176,7 @@ export function PlaygroundClient() {
   function handleClear() {
     if (isStreaming) return;
     setMessages([]);
+    setUsage(null);
     setError(null);
   }
 
@@ -295,7 +325,7 @@ export function PlaygroundClient() {
                       )}
                     >
                       {msg.content.length > 0 ? (
-                        <pre className="whitespace-pre-wrap wrap-break-word font-sans leading-relaxed">
+                        <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
                           {msg.content}
                         </pre>
                       ) : (
@@ -314,6 +344,24 @@ export function PlaygroundClient() {
               </div>
             )}
           </div>
+
+          {/* ── Usage stats + logs link ── */}
+          {usage && !isStreaming && (
+            <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
+              <span>
+                {usage.promptTokens.toLocaleString()} prompt ·{" "}
+                {usage.completionTokens.toLocaleString()} completion ·{" "}
+                {(usage.promptTokens + usage.completionTokens).toLocaleString()}{" "}
+                total tokens
+              </span>
+              <Link
+                href="/dashboard/request-logs"
+                className="font-medium text-brand-strong hover:underline"
+              >
+                View in Request Logs →
+              </Link>
+            </div>
+          )}
 
           {/* ── Error ── */}
           {error && (
