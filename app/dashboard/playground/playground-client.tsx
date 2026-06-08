@@ -23,7 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
-import { DEFAULT_MODEL, PLAYGROUND_MODELS } from "./models";
+import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODELS } from "./models";
 import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
@@ -457,15 +457,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                       <div key={i} className="flex items-center gap-1.5">
                         <Select
                           value={target.provider}
-                          onValueChange={(v) =>
+                          onValueChange={(v) => {
+                            const provider = v as ProviderId;
+                            const firstModel = FALLBACK_MODELS[provider][0]?.id ?? "";
                             setFallbackTargets((prev) =>
                               prev.map((t, j) =>
-                                j === i
-                                  ? { ...t, provider: v as ProviderId }
-                                  : t,
+                                j === i ? { provider, model: firstModel } : t,
                               ),
-                            )
-                          }
+                            );
+                          }}
                           disabled={isStreaming}
                         >
                           <SelectTrigger className="w-[108px] shrink-0 text-xs">
@@ -477,19 +477,28 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             <SelectItem value="google">Google</SelectItem>
                           </SelectContent>
                         </Select>
-                        <Input
+                        <Select
                           value={target.model}
-                          onChange={(e) =>
+                          onValueChange={(v) =>
                             setFallbackTargets((prev) =>
                               prev.map((t, j) =>
-                                j === i ? { ...t, model: e.target.value } : t,
+                                j === i ? { ...t, model: v } : t,
                               ),
                             )
                           }
-                          placeholder="model id"
-                          className="text-xs"
                           disabled={isStreaming}
-                        />
+                        >
+                          <SelectTrigger className="min-w-0 flex-1 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FALLBACK_MODELS[target.provider].map((m) => (
+                              <SelectItem key={m.id} value={m.id} className="text-xs">
+                                {m.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         <button
                           type="button"
                           onClick={() =>
@@ -510,7 +519,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                         onClick={() =>
                           setFallbackTargets((prev) => [
                             ...prev,
-                            { provider: "openai", model: "" },
+                            { provider: "openai", model: FALLBACK_MODELS.openai[0]?.id ?? "" },
                           ])
                         }
                         disabled={isStreaming}
@@ -692,6 +701,11 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           maxTokens={maxTokens}
           topP={topP}
           gatewayUrl={gatewayUrl}
+          streamMode={streamMode}
+          retries={retries}
+          totalTimeoutSec={totalTimeoutSec}
+          perAttemptTimeoutSec={perAttemptTimeoutSec}
+          fallbackTargets={fallbackTargets}
         />
       )}
     </div>

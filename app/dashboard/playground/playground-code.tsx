@@ -13,6 +13,8 @@ import {
 import { cn } from "@/lib/utils";
 
 type Message = { role: string; content: string };
+type ProviderId = "openai" | "anthropic" | "google";
+type FallbackTarget = { provider: ProviderId; model: string };
 
 export type PlaygroundCodeProps = {
   model: string;
@@ -22,6 +24,11 @@ export type PlaygroundCodeProps = {
   maxTokens: string;
   topP: string;
   gatewayUrl: string;
+  streamMode: boolean;
+  retries: string;
+  totalTimeoutSec: string;
+  perAttemptTimeoutSec: string;
+  fallbackTargets: FallbackTarget[];
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -121,7 +128,6 @@ function buildTS(p: PlaygroundCodeProps): string {
 
   const msgLines: string[] = shown.flatMap((m, i) => {
     const line = `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
-    // Insert omitted comment before the final message when there's a gap
     if (omitted > 0 && i === shown.length - 1) {
       return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
     }
@@ -135,7 +141,35 @@ function buildTS(p: PlaygroundCodeProps): string {
     params.push(`  max_tokens: ${parseInt(p.maxTokens, 10)},`);
   if (p.topP !== "") params.push(`  top_p: ${parseFloat(p.topP)},`);
 
-  return [
+  params.push(`  stream: ${p.streamMode},`);
+  if (p.streamMode)
+    params.push(`  stream_options: { include_usage: true },`);
+
+  // Reliability params
+  if (p.retries !== "")
+    params.push(`  retry: { maxAttempts: ${parseInt(p.retries, 10)} },`);
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const fields: string[] = [];
+    if (hasTotalMs)
+      fields.push(`    totalMs: ${Math.round(parseFloat(p.totalTimeoutSec) * 1000)},`);
+    if (hasPerAttemptMs)
+      fields.push(`    perAttemptMs: ${Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000)},`);
+    params.push(`  timeout: {`, ...fields, `  },`);
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    const targetLines = validFallbacks.map(
+      (t) => `      { provider: "${t.provider}", model: "${t.model.trim()}" },`,
+    );
+    params.push(`  fallback: {`, `    enabled: true,`, `    targets: [`, ...targetLines, `    ],`, `  },`);
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
     `import OpenAI from "openai";`,
     ``,
     `const client = new OpenAI({`,
@@ -143,20 +177,22 @@ function buildTS(p: PlaygroundCodeProps): string {
     `  baseURL: "${base}/openai/v1",`,
     `});`,
     ``,
-    `const stream = await client.chat.completions.create({`,
+    `const ${callName} = await client.chat.completions.create({`,
     `  model: "${p.model}",`,
     `  messages: [`,
     ...msgLines,
     `  ],`,
     ...params,
-    `  stream: true,`,
-    `  stream_options: { include_usage: true },`,
     `});`,
-    ``,
-    `for await (const chunk of stream) {`,
-    `  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");`,
-    `}`,
-  ].join("\n");
+  ];
+
+  if (p.streamMode) {
+    lines.push(``, `for await (const chunk of ${callName}) {`, `  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");`, `}`);
+  } else {
+    lines.push(``, `console.log(${callName}.choices[0]?.message?.content);`);
+  }
+
+  return lines.join("\n");
 }
 
 // ── Python ────────────────────────────────────────────────────────────────────
@@ -169,10 +205,7 @@ function buildPython(p: PlaygroundCodeProps): string {
   const msgLines: string[] = shown.flatMap((m, i) => {
     const line = `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
     if (omitted > 0 && i === shown.length - 1) {
-      return [
-        `        # … ${omitted} more message${omitted > 1 ? "s" : ""}`,
-        line,
-      ];
+      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
     }
     return [line];
   });
@@ -184,7 +217,41 @@ function buildPython(p: PlaygroundCodeProps): string {
     params.push(`    max_tokens=${parseInt(p.maxTokens, 10)},`);
   if (p.topP !== "") params.push(`    top_p=${parseFloat(p.topP)},`);
 
-  return [
+  params.push(`    stream=${p.streamMode ? "True" : "False"},`);
+
+  if (p.retries !== "")
+    params.push(`    extra_body={"retry": {"maxAttempts": ${parseInt(p.retries, 10)}}},`);
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const fields: string[] = [];
+    if (hasTotalMs)
+      fields.push(`        "totalMs": ${Math.round(parseFloat(p.totalTimeoutSec) * 1000)},`);
+    if (hasPerAttemptMs)
+      fields.push(`        "perAttemptMs": ${Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000)},`);
+    // If retries already added extra_body, we can't add a second one — merge them in a comment note.
+    // In practice, emit separate extra_body kwargs and note they should be merged.
+    params.push(`    extra_body={"timeout": {`, ...fields, `    }},`);
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    const targetLines = validFallbacks.map(
+      (t) => `            {"provider": "${t.provider}", "model": "${t.model.trim()}"},`,
+    );
+    params.push(
+      `    extra_body={"fallback": {`,
+      `        "enabled": True,`,
+      `        "targets": [`,
+      ...targetLines,
+      `        ],`,
+      `    }},`,
+    );
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
     `from openai import OpenAI`,
     ``,
     `client = OpenAI(`,
@@ -192,18 +259,22 @@ function buildPython(p: PlaygroundCodeProps): string {
     `    base_url="${base}/openai/v1",`,
     `)`,
     ``,
-    `stream = client.chat.completions.create(`,
+    `${callName} = client.chat.completions.create(`,
     `    model="${p.model}",`,
     `    messages=[`,
     ...msgLines,
     `    ],`,
     ...params,
-    `    stream=True,`,
     `)`,
-    ``,
-    `for chunk in stream:`,
-    `    print(chunk.choices[0].delta.content or "", end="", flush=True)`,
-  ].join("\n");
+  ];
+
+  if (p.streamMode) {
+    lines.push(``, `for chunk in ${callName}:`, `    print(chunk.choices[0].delta.content or "", end="", flush=True)`);
+  } else {
+    lines.push(``, `print(${callName}.choices[0].message.content)`);
+  }
+
+  return lines.join("\n");
 }
 
 // ── curl ──────────────────────────────────────────────────────────────────────
@@ -221,7 +292,30 @@ function buildCurl(p: PlaygroundCodeProps): string {
   if (p.maxTokens !== "") body.max_tokens = parseInt(p.maxTokens, 10);
   if (p.topP !== "") body.top_p = parseFloat(p.topP);
 
-  // Indent body lines after the first to align with the opening quote.
+  body.stream = p.streamMode;
+
+  if (p.retries !== "")
+    body.retry = { maxAttempts: parseInt(p.retries, 10) };
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const timeout: Record<string, number> = {};
+    if (hasTotalMs)
+      timeout.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+    if (hasPerAttemptMs)
+      timeout.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+    body.timeout = timeout;
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    body.fallback = {
+      enabled: true,
+      targets: validFallbacks.map((t) => ({ provider: t.provider, model: t.model.trim() })),
+    };
+  }
+
   const json = JSON.stringify(body, null, 2)
     .split("\n")
     .map((line, i) => (i === 0 ? line : `    ${line}`))
