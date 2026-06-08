@@ -42,6 +42,8 @@ export const playgroundChatSchema = z.object({
     })
     .optional(),
   stream: z.boolean().optional(),
+  // Arbitrary string tags forwarded to the gateway and stored on the request log.
+  metadata: z.record(z.string(), z.string()).optional(),
   providerOptions: z
     .object({
       anthropic: z

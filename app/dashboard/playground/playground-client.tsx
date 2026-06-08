@@ -99,11 +99,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [topK, setTopK] = useState("");
   const [serviceTier, setServiceTier] = useState("");
 
+  // ── Metadata tags ───────────────────────────────────────────────────────────
+  const [metadataTags, setMetadataTags] = useState<{ key: string; value: string }[]>([]);
+
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [streamMode, setStreamMode] = useState(true);
   const [showCode, setShowCode] = useState(false);
   const [showReliability, setShowReliability] = useState(false);
   const [showProviderOptions, setShowProviderOptions] = useState(false);
+  const [showMetadata, setShowMetadata] = useState(false);
   const [showInspector, setShowInspector] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<"request" | "response">("request");
   const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
@@ -161,6 +165,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             }
           : undefined;
 
+      const validTags = metadataTags.filter((t) => t.key.trim().length > 0);
+      const metadataBody =
+        validTags.length > 0
+          ? Object.fromEntries(validTags.map((t) => [t.key.trim(), t.value]))
+          : undefined;
+
       const requestPayload: Record<string, unknown> = {
         model,
         system: system.trim() || undefined,
@@ -173,6 +183,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         timeout: timeoutBody,
         stream: streamMode,
         providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
+        metadata: metadataBody,
       };
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
@@ -726,6 +737,80 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               )}
             </div>
 
+            {/* ── Metadata ── */}
+            <div className="border-t border-border/50 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowMetadata((v) => !v)}
+                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+              >
+                Metadata
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-muted-foreground transition-transform duration-200",
+                    showMetadata && "rotate-180",
+                  )}
+                />
+              </button>
+
+              {showMetadata && (
+                <div className="mt-3 flex flex-col gap-2">
+                  <p className="text-[11px] text-muted-foreground">
+                    String tags stored on the request log. Up to 16 key/value pairs.
+                  </p>
+                  {metadataTags.map((tag, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <Input
+                        value={tag.key}
+                        onChange={(e) =>
+                          setMetadataTags((prev) =>
+                            prev.map((t, j) => j === i ? { ...t, key: e.target.value } : t),
+                          )
+                        }
+                        placeholder="key"
+                        className="h-7 min-w-0 flex-1 text-xs"
+                        disabled={isStreaming}
+                      />
+                      <Input
+                        value={tag.value}
+                        onChange={(e) =>
+                          setMetadataTags((prev) =>
+                            prev.map((t, j) => j === i ? { ...t, value: e.target.value } : t),
+                          )
+                        }
+                        placeholder="value"
+                        className="h-7 min-w-0 flex-1 text-xs"
+                        disabled={isStreaming}
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMetadataTags((prev) => prev.filter((_, j) => j !== i))
+                        }
+                        disabled={isStreaming}
+                        className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {metadataTags.length < 16 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMetadataTags((prev) => [...prev, { key: "", value: "" }])
+                      }
+                      disabled={isStreaming}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    >
+                      <Plus className="size-3" />
+                      Add tag
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
           </CardContent>
         </Card>
 
@@ -981,6 +1066,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           perAttemptTimeoutSec={perAttemptTimeoutSec}
           fallbackTargets={fallbackTargets}
           providerOptions={buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier)}
+          metadata={
+            metadataTags.filter((t) => t.key.trim().length > 0).length > 0
+              ? Object.fromEntries(
+                  metadataTags
+                    .filter((t) => t.key.trim().length > 0)
+                    .map((t) => [t.key.trim(), t.value]),
+                )
+              : undefined
+          }
         />
       )}
     </div>

@@ -36,6 +36,7 @@ export type PlaygroundCodeProps = {
   perAttemptTimeoutSec: string;
   fallbackTargets: FallbackTarget[];
   providerOptions?: { anthropic?: AnthropicProviderOptions };
+  metadata?: Record<string, string>;
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -205,6 +206,14 @@ function buildTS(p: PlaygroundCodeProps): string {
     params.push(`${rendered},`);
   }
 
+  if (p.metadata && Object.keys(p.metadata).length > 0) {
+    const lines = JSON.stringify(p.metadata, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  metadata: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+  }
+
   const callName = p.streamMode ? "stream" : "response";
   const lines = [
     `import OpenAI from "openai";`,
@@ -280,6 +289,7 @@ function buildPython(p: PlaygroundCodeProps): string {
   }
 
   if (p.providerOptions) extraBody.provider_options = p.providerOptions;
+  if (p.metadata && Object.keys(p.metadata).length > 0) extraBody.metadata = p.metadata;
 
   if (Object.keys(extraBody).length > 0)
     params.push(`    extra_body=${toPyVal(extraBody, 1)},`);
@@ -351,6 +361,7 @@ function buildCurl(p: PlaygroundCodeProps): string {
   }
 
   if (p.providerOptions) body.provider_options = p.providerOptions;
+  if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
 
   const json = JSON.stringify(body, null, 2)
     .split("\n")

@@ -62,6 +62,7 @@ export async function POST(req: Request): Promise<Response> {
     timeout: timeoutCfg,
     stream: streamMode = true,
     providerOptions,
+    metadata,
   } = parsed.data;
 
   const { getToken } = await auth();
@@ -91,6 +92,7 @@ export async function POST(req: Request): Promise<Response> {
     ...(retry !== undefined && { retry }),
     ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
     ...(providerOptions !== undefined && { provider_options: providerOptions }),
+    ...(metadata !== undefined && { metadata }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────
