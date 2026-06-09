@@ -1,0 +1,520 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+import { CodeBlock } from "@/components/code-block";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+
+type ToolCallItem = { id: string; name: string; arguments: string };
+type Message =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+// Internal type for messages ready to be rendered in snippets.
+type SnippetMsg =
+  | { role: "system" | "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+type ProviderId = "openai" | "anthropic";
+type FallbackTarget = { provider: ProviderId; model: string };
+
+type AnthropicProviderOptions = {
+  thinking?: { type: "enabled" | "disabled"; budget_tokens?: number };
+  top_k?: number;
+  service_tier?: string;
+};
+
+type ResponseFormat =
+  | { type: "json_object" }
+  | { type: "json_schema"; json_schema: { name: string; schema: unknown; strict?: boolean } };
+
+type ToolDef = {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+};
+
+export type PlaygroundCodeProps = {
+  model: string;
+  system: string;
+  messages: Message[];
+  temperature: string;
+  maxTokens: string;
+  topP: string;
+  gatewayUrl: string;
+  streamMode: boolean;
+  retries: string;
+  totalTimeoutSec: string;
+  perAttemptTimeoutSec: string;
+  fallbackTargets: FallbackTarget[];
+  providerOptions?: { anthropic?: AnthropicProviderOptions };
+  metadata?: Record<string, string>;
+  responseFormat?: ResponseFormat;
+  tools?: ToolDef[];
+  toolChoice?: "auto" | "required" | "none";
+};
+
+type Lang = "typescript" | "python" | "curl";
+
+const TABS: { key: Lang; label: string }[] = [
+  { key: "typescript", label: "TypeScript" },
+  { key: "python", label: "Python" },
+  { key: "curl", label: "curl" },
+];
+
+export function PlaygroundCode(props: PlaygroundCodeProps) {
+  const [lang, setLang] = useState<Lang>("typescript");
+
+  const snippet =
+    lang === "typescript"
+      ? buildTS(props)
+      : lang === "python"
+        ? buildPython(props)
+        : buildCurl(props);
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-col gap-0.5">
+            <CardTitle className="text-base">Code</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Equivalent request using the OpenAI SDK. Replace{" "}
+              <code className="font-mono">YOUR_API_KEY</code> with a key from{" "}
+              <Link
+                href="/dashboard/api-keys"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                API Keys
+              </Link>
+              .
+            </p>
+          </div>
+          {/* Language tabs */}
+          <div className="flex items-center gap-1 rounded-lg border border-border p-1">
+            {TABS.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setLang(key)}
+                className={cn(
+                  "rounded-md px-3 py-1 text-xs font-medium transition-colors",
+                  lang === key
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <CodeBlock language={lang} code={snippet} />
+      </CardContent>
+    </Card>
+  );
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Converts a JS value to a Python literal (handles booleans, nested objects).
+function toPyVal(v: unknown, depth = 0): string {
+  if (v === null || v === undefined) return "None";
+  if (typeof v === "boolean") return v ? "True" : "False";
+  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") return String(v);
+  if (Array.isArray(v)) {
+    if (v.length === 0) return "[]";
+    const pad = "    ".repeat(depth + 1);
+    const close = "    ".repeat(depth);
+    return `[\n${v.map((item) => `${pad}${toPyVal(item, depth + 1)}`).join(",\n")}\n${close}]`;
+  }
+  if (typeof v === "object") {
+    const entries = Object.entries(v as Record<string, unknown>);
+    if (entries.length === 0) return "{}";
+    const pad = "    ".repeat(depth + 1);
+    const close = "    ".repeat(depth);
+    return `{\n${entries.map(([k, val]) => `${pad}${JSON.stringify(k)}: ${toPyVal(val, depth + 1)}`).join(",\n")}\n${close}}`;
+  }
+  return JSON.stringify(v);
+}
+
+function resolvedMsgs(system: string, messages: Message[]): SnippetMsg[] {
+  const out: SnippetMsg[] = [];
+  if (system.trim()) out.push({ role: "system", content: system.trim() });
+  const meaningful = messages.filter((m) => {
+    if (m.role === "tool") return true;
+    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
+    return m.content.trim().length > 0;
+  });
+  if (meaningful.length === 0) {
+    out.push({ role: "user", content: "Your message here" });
+    return out;
+  }
+  for (const m of meaningful) {
+    if (m.role === "tool") {
+      out.push({ role: "tool", tool_call_id: m.tool_call_id, content: m.content });
+    } else if (m.role === "assistant") {
+      out.push({ role: "assistant", content: m.content, ...(m.toolCalls && { toolCalls: m.toolCalls }) });
+    } else {
+      out.push({ role: "user", content: m.content });
+    }
+  }
+  return out;
+}
+
+function truncated(msgs: SnippetMsg[], limit: number) {
+  if (msgs.length <= limit) return { shown: msgs, omitted: 0 };
+  return {
+    shown: [...msgs.slice(0, Math.floor(limit / 2)), ...msgs.slice(-1)],
+    omitted: msgs.length - Math.floor(limit / 2) - 1,
+  };
+}
+
+// Convert a SnippetMsg to a plain API message object (used in curl/JSON body).
+function toApiObj(m: SnippetMsg): Record<string, unknown> {
+  if (m.role === "tool") return { role: "tool", tool_call_id: m.tool_call_id, content: m.content };
+  if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) {
+    return {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+  }
+  return { role: m.role, content: (m as { content: string }).content };
+}
+
+// Render a single message as TypeScript source lines (may be multi-line).
+function renderMsgTS(m: SnippetMsg): string {
+  if (m.role === "user" || m.role === "system") {
+    return `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
+  }
+  if (m.role === "tool") {
+    return `    { role: "tool", tool_call_id: ${JSON.stringify(m.tool_call_id)}, content: ${JSON.stringify(m.content)} },`;
+  }
+  // assistant with tool_calls — render as indented JSON object
+  if (m.toolCalls && m.toolCalls.length > 0) {
+    const obj = {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+    return JSON.stringify(obj, null, 2).split("\n").map((l) => `    ${l}`).join("\n") + ",";
+  }
+  return `    { role: "assistant", content: ${JSON.stringify(m.content)} },`;
+}
+
+// Render a single message as Python source lines (may be multi-line).
+function renderMsgPy(m: SnippetMsg): string {
+  if (m.role === "user" || m.role === "system") {
+    return `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
+  }
+  if (m.role === "tool") {
+    return `        ${toPyVal({ role: "tool", tool_call_id: m.tool_call_id, content: m.content }, 2)},`;
+  }
+  if (m.toolCalls && m.toolCalls.length > 0) {
+    const obj = {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+    return `        ${toPyVal(obj, 2)},`;
+  }
+  return `        {"role": "assistant", "content": ${JSON.stringify(m.content)}},`;
+}
+
+// ── TypeScript ────────────────────────────────────────────────────────────────
+
+function buildTS(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+  const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
+
+  const msgLines: string[] = shown.flatMap((m, i) => {
+    const lines = renderMsgTS(m).split("\n");
+    if (omitted > 0 && i === shown.length - 1) {
+      return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, ...lines];
+    }
+    return lines;
+  });
+
+  const params: string[] = [];
+  if (p.temperature !== "")
+    params.push(`  temperature: ${parseFloat(p.temperature)},`);
+  if (p.maxTokens !== "")
+    params.push(`  max_tokens: ${parseInt(p.maxTokens, 10)},`);
+  if (p.topP !== "") params.push(`  top_p: ${parseFloat(p.topP)},`);
+
+  params.push(`  stream: ${p.streamMode},`);
+  if (p.streamMode)
+    params.push(`  stream_options: { include_usage: true },`);
+
+  // Reliability params
+  if (p.retries !== "")
+    params.push(`  retry: { maxAttempts: ${parseInt(p.retries, 10)} },`);
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const fields: string[] = [];
+    if (hasTotalMs)
+      fields.push(`    totalMs: ${Math.round(parseFloat(p.totalTimeoutSec) * 1000)},`);
+    if (hasPerAttemptMs)
+      fields.push(`    perAttemptMs: ${Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000)},`);
+    params.push(`  timeout: {`, ...fields, `  },`);
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    const targetLines = validFallbacks.map(
+      (t) => `      { provider: "${t.provider}", model: "${t.model.trim()}" },`,
+    );
+    params.push(`  fallback: {`, `    enabled: true,`, `    targets: [`, ...targetLines, `    ],`, `  },`);
+  }
+
+  if (p.providerOptions) {
+    const lines = JSON.stringify(p.providerOptions, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  provider_options: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+  }
+
+  if (p.metadata && Object.keys(p.metadata).length > 0) {
+    const lines = JSON.stringify(p.metadata, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  metadata: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+  }
+
+  if (p.responseFormat) {
+    const lines = JSON.stringify(p.responseFormat, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  response_format: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+  }
+
+  if (p.tools && p.tools.length > 0) {
+    const toolsVal = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    const lines = JSON.stringify(toolsVal, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  tools: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+    if (p.toolChoice && p.toolChoice !== "auto") {
+      params.push(`  tool_choice: "${p.toolChoice}",`);
+    }
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
+    `import OpenAI from "openai";`,
+    ``,
+    `const client = new OpenAI({`,
+    `  apiKey: "${key}",`,
+    `  baseURL: "${base}/openai/v1",`,
+    `});`,
+    ``,
+    `const ${callName} = await client.chat.completions.create({`,
+    `  model: "${p.model}",`,
+    `  messages: [`,
+    ...msgLines,
+    `  ],`,
+    ...params,
+    `});`,
+  ];
+
+  if (p.streamMode) {
+    lines.push(``, `for await (const chunk of ${callName}) {`, `  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");`, `}`);
+  } else {
+    lines.push(``, `console.log(${callName}.choices[0]?.message?.content);`);
+  }
+
+  return lines.join("\n");
+}
+
+// ── Python ────────────────────────────────────────────────────────────────────
+
+function buildPython(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+  const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
+
+  const msgLines: string[] = shown.flatMap((m, i) => {
+    const lines = renderMsgPy(m).split("\n");
+    if (omitted > 0 && i === shown.length - 1) {
+      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, ...lines];
+    }
+    return lines;
+  });
+
+  const params: string[] = [];
+  if (p.temperature !== "")
+    params.push(`    temperature=${parseFloat(p.temperature)},`);
+  if (p.maxTokens !== "")
+    params.push(`    max_tokens=${parseInt(p.maxTokens, 10)},`);
+  if (p.topP !== "") params.push(`    top_p=${parseFloat(p.topP)},`);
+
+  params.push(`    stream=${p.streamMode ? "True" : "False"},`);
+
+  // Collect all gateway/provider extra fields into one extra_body dict.
+  const extraBody: Record<string, unknown> = {};
+
+  if (p.retries !== "")
+    extraBody.retry = { maxAttempts: parseInt(p.retries, 10) };
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const t: Record<string, number> = {};
+    if (hasTotalMs) t.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+    if (hasPerAttemptMs) t.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+    extraBody.timeout = t;
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    extraBody.fallback = {
+      enabled: true,
+      targets: validFallbacks.map((t) => ({ provider: t.provider, model: t.model.trim() })),
+    };
+  }
+
+  if (p.providerOptions) extraBody.provider_options = p.providerOptions;
+  if (p.metadata && Object.keys(p.metadata).length > 0) extraBody.metadata = p.metadata;
+
+  if (Object.keys(extraBody).length > 0)
+    params.push(`    extra_body=${toPyVal(extraBody, 1)},`);
+
+  if (p.responseFormat)
+    params.push(`    response_format=${toPyVal(p.responseFormat, 1)},`);
+
+  if (p.tools && p.tools.length > 0) {
+    const toolsVal = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    params.push(`    tools=${toPyVal(toolsVal, 1)},`);
+    if (p.toolChoice && p.toolChoice !== "auto") {
+      params.push(`    tool_choice="${p.toolChoice}",`);
+    }
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
+    `from openai import OpenAI`,
+    ``,
+    `client = OpenAI(`,
+    `    api_key="${key}",`,
+    `    base_url="${base}/openai/v1",`,
+    `)`,
+    ``,
+    `${callName} = client.chat.completions.create(`,
+    `    model="${p.model}",`,
+    `    messages=[`,
+    ...msgLines,
+    `    ],`,
+    ...params,
+    `)`,
+  ];
+
+  if (p.streamMode) {
+    lines.push(``, `for chunk in ${callName}:`, `    print(chunk.choices[0].delta.content or "", end="", flush=True)`);
+  } else {
+    lines.push(``, `print(${callName}.choices[0].message.content)`);
+  }
+
+  return lines.join("\n");
+}
+
+// ── curl ──────────────────────────────────────────────────────────────────────
+
+function buildCurl(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+
+  // curl is for quick testing — cap at last 6 messages to keep it readable.
+  const allMsgs = resolvedMsgs(p.system, p.messages);
+  const msgs = allMsgs.length > 6 ? allMsgs.slice(-6) : allMsgs;
+
+  const body: Record<string, unknown> = { model: p.model, messages: msgs.map(toApiObj) };
+  if (p.temperature !== "") body.temperature = parseFloat(p.temperature);
+  if (p.maxTokens !== "") body.max_tokens = parseInt(p.maxTokens, 10);
+  if (p.topP !== "") body.top_p = parseFloat(p.topP);
+
+  body.stream = p.streamMode;
+
+  if (p.retries !== "")
+    body.retry = { maxAttempts: parseInt(p.retries, 10) };
+
+  const hasTotalMs = p.totalTimeoutSec !== "";
+  const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+  if (hasTotalMs || hasPerAttemptMs) {
+    const timeout: Record<string, number> = {};
+    if (hasTotalMs)
+      timeout.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+    if (hasPerAttemptMs)
+      timeout.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+    body.timeout = timeout;
+  }
+
+  const validFallbacks = p.fallbackTargets.filter((t) => t.model.trim().length > 0);
+  if (validFallbacks.length > 0) {
+    body.fallback = {
+      enabled: true,
+      targets: validFallbacks.map((t) => ({ provider: t.provider, model: t.model.trim() })),
+    };
+  }
+
+  if (p.providerOptions) body.provider_options = p.providerOptions;
+  if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
+  if (p.responseFormat) body.response_format = p.responseFormat;
+
+  if (p.tools && p.tools.length > 0) {
+    body.tools = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    if (p.toolChoice && p.toolChoice !== "auto") body.tool_choice = p.toolChoice;
+  }
+
+  const json = JSON.stringify(body, null, 2)
+    .split("\n")
+    .map((line, i) => (i === 0 ? line : `    ${line}`))
+    .join("\n");
+
+  return [
+    `curl ${base}/openai/v1/chat/completions \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Authorization: Bearer ${key}" \\`,
+    `  -d '${json}'`,
+  ].join("\n");
+}
