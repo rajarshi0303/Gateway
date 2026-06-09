@@ -1,9 +1,32 @@
 import { z } from "zod";
 
-export const chatMessageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(32000),
-});
+export const chatMessageSchema = z.discriminatedUnion("role", [
+  z.object({
+    role: z.literal("user"),
+    content: z.string().min(1).max(32000),
+  }),
+  z.object({
+    role: z.literal("assistant"),
+    content: z.string().max(32000).nullable(),
+    tool_calls: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(128),
+          type: z.literal("function"),
+          function: z.object({
+            name: z.string().min(1).max(64),
+            arguments: z.string().max(65536),
+          }),
+        }),
+      )
+      .optional(),
+  }),
+  z.object({
+    role: z.literal("tool"),
+    tool_call_id: z.string().min(1).max(128),
+    content: z.string().max(32000),
+  }),
+]);
 
 const providerIdSchema = z.enum(["openai", "anthropic"]);
 
@@ -59,6 +82,28 @@ export const playgroundChatSchema = z.object({
         })
         .optional(),
     })
+    .optional(),
+  tools: z
+    .array(
+      z.object({
+        type: z.literal("function"),
+        function: z.object({
+          name: z.string().min(1).max(64),
+          description: z.string().max(512).optional(),
+          parameters: z.record(z.string(), z.unknown()).optional(),
+        }),
+      }),
+    )
+    .max(16)
+    .optional(),
+  tool_choice: z
+    .union([
+      z.enum(["auto", "required", "none"]),
+      z.object({
+        type: z.literal("function"),
+        function: z.object({ name: z.string() }),
+      }),
+    ])
     .optional(),
   responseFormat: z
     .discriminatedUnion("type", [

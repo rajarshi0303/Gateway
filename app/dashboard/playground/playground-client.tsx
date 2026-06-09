@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Code2, Eye, Loader2, Plus, Send, Square, Trash2, X } from "lucide-react";
+import { ChevronDown, Code2, Eye, Loader2, Plus, Send, Square, Trash2, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -28,15 +28,54 @@ import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/ap
 import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./models";
 import { PlaygroundCode } from "./playground-code";
 
-type Message = { role: "user" | "assistant"; content: string };
+// ── Message types ─────────────────────────────────────────────────────────────
+
+type ToolCallItem = { id: string; name: string; arguments: string };
+
+type Message =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
+  | { role: "tool"; tool_call_id: string; content: string; toolName?: string };
+
 type Usage = {
   promptTokens: number;
   completionTokens: number;
   cachedTokens?: number;
   reasoningTokens?: number;
 };
+
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
+type ToolDef = { name: string; description: string; parametersText: string };
+
+// ── API message conversion ────────────────────────────────────────────────────
+
+type ApiMessage =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string | null; tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+function toApiMessages(msgs: Message[]): ApiMessage[] {
+  return msgs.map((m): ApiMessage => {
+    if (m.role === "user") return { role: "user", content: m.content };
+    if (m.role === "tool") return { role: "tool", tool_call_id: m.tool_call_id, content: m.content };
+    // assistant
+    if (m.toolCalls && m.toolCalls.length > 0) {
+      return {
+        role: "assistant",
+        content: m.content || null,
+        tool_calls: m.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: "function" as const,
+          function: { name: tc.name, arguments: tc.arguments },
+        })),
+      };
+    }
+    return { role: "assistant", content: m.content };
+  });
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
 
 const GATEWAY_HEADERS = [
   "x-request-id",
@@ -66,6 +105,8 @@ const GATEWAY_HEADERS = [
   "anthropic-ratelimit-output-tokens-reset",
   "retry-after",
 ] as const;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function modelProvider(modelId: string): "openai" | "anthropic" | "google" | null {
   for (const g of PLAYGROUND_MODEL_GROUPS) {
@@ -106,6 +147,194 @@ async function readError(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+function formatArguments(args: string): string {
+  try {
+    return JSON.stringify(JSON.parse(args), null, 2);
+  } catch {
+    return args;
+  }
+}
+
+// ── Tool presets ──────────────────────────────────────────────────────────────
+
+const TOOL_PRESETS: { label: string; tool: ToolDef }[] = [
+  {
+    label: "get_weather",
+    tool: {
+      name: "get_weather",
+      description: "Get the current weather for a location",
+      parametersText: JSON.stringify(
+        {
+          type: "object",
+          properties: {
+            location: { type: "string", description: "City name, e.g. London" },
+            unit: { type: "string", enum: ["celsius", "fahrenheit"], description: "Temperature unit" },
+          },
+          required: ["location"],
+        },
+        null,
+        2,
+      ),
+    },
+  },
+  {
+    label: "search_products",
+    tool: {
+      name: "search_products",
+      description: "Search for products in the catalogue",
+      parametersText: JSON.stringify(
+        {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "Search query" },
+            limit: { type: "number", description: "Max number of results to return" },
+          },
+          required: ["query"],
+        },
+        null,
+        2,
+      ),
+    },
+  },
+  {
+    label: "get_user",
+    tool: {
+      name: "get_user",
+      description: "Retrieve a user record by ID",
+      parametersText: JSON.stringify(
+        {
+          type: "object",
+          properties: {
+            user_id: { type: "string", description: "The user's unique identifier" },
+          },
+          required: ["user_id"],
+        },
+        null,
+        2,
+      ),
+    },
+  },
+  {
+    label: "create_task",
+    tool: {
+      name: "create_task",
+      description: "Create a new task in the project management system",
+      parametersText: JSON.stringify(
+        {
+          type: "object",
+          properties: {
+            title: { type: "string", description: "Task title" },
+            assignee: { type: "string", description: "Username to assign the task to" },
+            priority: { type: "string", enum: ["low", "medium", "high"] },
+          },
+          required: ["title"],
+        },
+        null,
+        2,
+      ),
+    },
+  },
+];
+
+// ── JSON validation helper ────────────────────────────────────────────────────
+
+function validateJsonField(value: string): "valid" | "invalid" | "plain" {
+  if (!value.trim()) return "plain";
+  const firstChar = value.trim()[0];
+  if (firstChar !== "{" && firstChar !== "[") return "plain"; // plain text, not trying to be JSON
+  try {
+    JSON.parse(value);
+    return "valid";
+  } catch {
+    return "invalid";
+  }
+}
+
+// ── Sub-component: tool result inputs ────────────────────────────────────────
+
+function ToolResultInputs({
+  toolCalls,
+  onSubmit,
+  disabled,
+}: {
+  toolCalls: ToolCallItem[];
+  onSubmit: (results: { id: string; name: string; content: string }[]) => void;
+  disabled: boolean;
+}) {
+  const [results, setResults] = useState<Record<string, string>>(
+    () => Object.fromEntries(toolCalls.map((tc) => [tc.id, ""])),
+  );
+
+  const validations = Object.fromEntries(
+    toolCalls.map((tc) => [tc.id, validateJsonField(results[tc.id] ?? "")]),
+  );
+  const hasInvalidJson = Object.values(validations).some((v) => v === "invalid");
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border bg-muted/20 p-3">
+      <p className="text-xs font-medium text-muted-foreground">
+        Provide tool results to continue the conversation:
+      </p>
+      {toolCalls.map((tc) => {
+        const validation = validations[tc.id];
+        return (
+          <div key={tc.id} className="flex flex-col gap-1">
+            <div className="flex items-center justify-between">
+              <label className="font-mono text-xs font-semibold text-foreground">
+                {tc.name}()
+                <span className="ml-1 font-normal text-muted-foreground">
+                  — {tc.id.length > 12 ? `${tc.id.slice(0, 12)}…` : tc.id}
+                </span>
+              </label>
+              {validation === "valid" && (
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400">✓ Valid JSON</span>
+              )}
+              {validation === "invalid" && (
+                <span className="text-[10px] text-destructive">✗ Invalid JSON</span>
+              )}
+            </div>
+            <Textarea
+              value={results[tc.id] ?? ""}
+              onChange={(e) => setResults((prev) => ({ ...prev, [tc.id]: e.target.value }))}
+              placeholder='{"result": "value"}'
+              className={cn(
+                "min-h-16 font-mono text-xs transition-colors",
+                validation === "invalid" && "border-destructive focus-visible:ring-destructive/30",
+                validation === "valid" && "border-emerald-500/50",
+              )}
+              disabled={disabled}
+            />
+            {validation === "invalid" && (
+              <p className="text-[10px] text-destructive">
+                Fix the JSON syntax or use plain text (e.g. a status string).
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <Button
+        size="sm"
+        className="self-end"
+        disabled={disabled || hasInvalidJson}
+        title={hasInvalidJson ? "Fix invalid JSON before submitting" : undefined}
+        onClick={() =>
+          onSubmit(
+            toolCalls.map((tc) => ({
+              id: tc.id,
+              name: tc.name,
+              content: results[tc.id] ?? "",
+            })),
+          )
+        }
+      >
+        <Send className="size-3.5" />
+        Submit results
+      </Button>
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
 
 export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   // ── Settings state ──────────────────────────────────────────────────────────
@@ -133,6 +362,11 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [jsonSchemaText, setJsonSchemaText] = useState("");
   const [showResponseFormat, setShowResponseFormat] = useState(false);
 
+  // ── Tool calling ─────────────────────────────────────────────────────────────
+  const [tools, setTools] = useState<ToolDef[]>([]);
+  const [toolChoice, setToolChoice] = useState<"auto" | "required" | "none">("auto");
+  const [showTools, setShowTools] = useState(false);
+
   // ── Provider-specific options (Anthropic) ──────────────────────────────────
   const [extendedThinking, setExtendedThinking] = useState(false);
   const [thinkingBudget, setThinkingBudget] = useState("5000");
@@ -151,7 +385,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [showInspector, setShowInspector] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<"request" | "response">("request");
   const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
-  const [lastResponseData, setLastResponseData] = useState<{ content: string; usage: Usage; headers: Record<string, string> } | null>(null);
+  const [lastResponseData, setLastResponseData] = useState<{
+    content: string;
+    toolCalls?: ToolCallItem[];
+    usage: Usage;
+    headers: Record<string, string>;
+  } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -161,17 +400,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function handleSend() {
-    const trimmed = input.trim();
-    if (isStreaming || trimmed.length === 0) return;
-
-    const userMsg: Message = { role: "user", content: trimmed };
-    // `history` is what we send to the API — confirmed turns only.
-    const history: Message[] = [...messages, userMsg];
-
-    // Optimistically add the user message and an empty assistant placeholder.
-    setMessages([...history, { role: "assistant", content: "" }]);
-    setInput("");
+  // ── Core send function ────────────────────────────────────────────────────
+  // Takes fully-prepared history (the empty assistant placeholder is added by callers).
+  async function doSend(history: Message[]) {
     setIsStreaming(true);
     setError(null);
     setUsage(null);
@@ -180,7 +411,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     abortRef.current = controller;
 
     try {
-      // Build reliability controls — only include fields the user has set.
+      // Build reliability controls.
       const validTargets = fallbackTargets.filter((t) => t.model.trim().length > 0);
       const fallbackBody =
         validTargets.length > 0
@@ -233,10 +464,32 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         };
       }
 
+      // Build tool definitions.
+      const validTools = tools.filter((t) => t.name.trim().length > 0);
+      const toolsBody =
+        validTools.length > 0
+          ? validTools.map((t) => {
+              let parameters: Record<string, unknown> = { type: "object", properties: {} };
+              try {
+                parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
+              } catch {
+                /* use default */
+              }
+              return {
+                type: "function" as const,
+                function: {
+                  name: t.name.trim(),
+                  ...(t.description.trim() && { description: t.description.trim() }),
+                  parameters,
+                },
+              };
+            })
+          : undefined;
+
       const requestPayload: Record<string, unknown> = {
         model,
         system: system.trim() || undefined,
-        messages: history,
+        messages: toApiMessages(history),
         temperature: temperature !== "" ? parseFloat(temperature) : undefined,
         maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
         topP: topP !== "" ? parseFloat(topP) : undefined,
@@ -247,6 +500,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
         metadata: metadataBody,
         responseFormat: responseFormatBody,
+        ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
       };
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
@@ -266,25 +520,32 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         return;
       }
 
-      // Capture gateway observability headers from the successful response.
+      // Capture gateway observability headers.
       const capturedHeaders: Record<string, string> = {};
       for (const name of GATEWAY_HEADERS) {
         const val = res.headers.get(name);
         if (val !== null) capturedHeaders[name] = val;
       }
 
-      // ── Non-streaming: single JSON response ──────────────────────────────
+      // ── Non-streaming path ─────────────────────────────────────────────────
       if (!streamMode) {
         const data = (await res.json()) as PlaygroundNonStreamResponse;
-        setMessages([...history, { role: "assistant", content: data.content }]);
+        const assistantMsg: Message =
+          data.toolCalls && data.toolCalls.length > 0
+            ? { role: "assistant", content: data.content, toolCalls: data.toolCalls }
+            : { role: "assistant", content: data.content };
+        setMessages([...history, assistantMsg]);
         setUsage(data.usage);
-        setLastResponseData({ content: data.content, usage: data.usage, headers: capturedHeaders });
+        setLastResponseData({
+          content: data.content,
+          ...(data.toolCalls && data.toolCalls.length > 0 && { toolCalls: data.toolCalls }),
+          usage: data.usage,
+          headers: capturedHeaders,
+        });
         return;
       }
 
-      // ── Streaming: parse NDJSON ───────────────────────────────────────────
-      // Each newline-terminated line is either a content delta {"t":"d","c":"..."}
-      // or a final usage event {"t":"u","p":X,"c":Y}.
+      // ── Streaming path ─────────────────────────────────────────────────────
       if (!res.body) {
         setMessages(history);
         setError("No response body.");
@@ -294,6 +555,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       const decoder = new TextDecoder();
       let buffer = "";
       let streamedContent = "";
+      let streamedToolCalls: ToolCallItem[] | undefined;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -310,7 +572,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           try {
             event = JSON.parse(line) as PlaygroundStreamLine;
           } catch {
-            continue; // malformed line — skip
+            continue;
           }
 
           if (event.t === "d") {
@@ -320,9 +582,20 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               const updated = [...prev];
               const last = updated[updated.length - 1];
               if (last?.role === "assistant") {
+                updated[updated.length - 1] = { ...last, content: last.content + delta };
+              }
+              return updated;
+            });
+          } else if (event.t === "tc") {
+            streamedToolCalls = event.calls as ToolCallItem[];
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last?.role === "assistant") {
                 updated[updated.length - 1] = {
-                  ...last,
-                  content: last.content + delta,
+                  role: "assistant",
+                  content: last.content,
+                  toolCalls: streamedToolCalls,
                 };
               }
               return updated;
@@ -335,35 +608,62 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
             };
             setUsage(newUsage);
-            setLastResponseData({ content: streamedContent, usage: newUsage, headers: capturedHeaders });
+            setLastResponseData({
+              content: streamedContent,
+              ...(streamedToolCalls && { toolCalls: streamedToolCalls }),
+              usage: newUsage,
+              headers: capturedHeaders,
+            });
           }
         }
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         if (!streamMode) {
-          // Non-streaming abort: nothing rendered yet, remove the empty placeholder.
           setMessages(history);
         }
-        // Streaming abort: keep whatever streamed so far, just stop.
         return;
       }
-      // Remove empty assistant placeholder on hard error.
       setMessages((prev) => {
         const last = prev[prev.length - 1];
-        if (last?.role === "assistant" && last.content === "") {
+        if (last?.role === "assistant" && last.content === "" && !last.toolCalls) {
           return prev.slice(0, -1);
         }
         return prev;
       });
-      const message =
-        err instanceof Error ? err.message : "Something went wrong.";
+      const message = err instanceof Error ? err.message : "Something went wrong.";
       setError(message);
       toast.error(message);
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
     }
+  }
+
+  async function handleSend() {
+    const trimmed = input.trim();
+    if (isStreaming || trimmed.length === 0) return;
+
+    const userMsg: Message = { role: "user", content: trimmed };
+    const history: Message[] = [...messages, userMsg];
+
+    setMessages([...history, { role: "assistant", content: "" }]);
+    setInput("");
+
+    await doSend(history);
+  }
+
+  function submitToolResults(results: { id: string; name: string; content: string }[]) {
+    if (isStreaming) return;
+    const toolMessages: Message[] = results.map((r) => ({
+      role: "tool" as const,
+      tool_call_id: r.id,
+      content: r.content,
+      toolName: r.name,
+    }));
+    const newHistory = [...messages, ...toolMessages];
+    setMessages([...newHistory, { role: "assistant", content: "" }]);
+    void doSend(newHistory);
   }
 
   function handleStop() {
@@ -379,8 +679,16 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     setLastResponseData(null);
   }
 
-  // Messages passed to the code panel — filter out the empty streaming placeholder.
-  const codeMessages = messages.filter((m) => m.content.trim().length > 0);
+  // Messages passed to the code panel — user/assistant with text only.
+  const codeMessages = messages
+    .filter((m): m is { role: "user" | "assistant"; content: string } =>
+      (m.role === "user" || m.role === "assistant") && m.content.trim().length > 0,
+    );
+
+  // Last assistant message with tool calls (for showing result inputs).
+  const lastMsg = messages[messages.length - 1];
+  const pendingToolCalls =
+    lastMsg?.role === "assistant" && lastMsg.toolCalls?.length ? lastMsg.toolCalls : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -592,6 +900,152 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                         ? "Strictly enforced on OpenAI gpt-4o / o-series. Anthropic receives a best-effort system prompt instruction."
                         : "Enforced on OpenAI models. Anthropic receives a best-effort system prompt instruction."}
                     </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* ── Tools ── */}
+            <div className="border-t border-border/50 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowTools((v) => !v)}
+                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+              >
+                <span className="flex items-center gap-1.5">
+                  Tools
+                  {tools.filter((t) => t.name.trim()).length > 0 && (
+                    <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">
+                      {tools.filter((t) => t.name.trim()).length}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-muted-foreground transition-transform duration-200",
+                    showTools && "rotate-180",
+                  )}
+                />
+              </button>
+
+              {showTools && (
+                <div className="mt-3 flex flex-col gap-3">
+                  <p className="text-[11px] text-muted-foreground">
+                    Define functions the model can call. Supported natively on OpenAI and Anthropic via gateway translation.
+                  </p>
+
+                  {/* Example presets — shown when no tools are defined yet */}
+                  {tools.length === 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-[10px] font-medium text-muted-foreground">Start with an example:</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {TOOL_PRESETS.map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => setTools([{ ...preset.tool }])}
+                            disabled={isStreaming}
+                            className="rounded border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {tools.map((tool, i) => (
+                    <div key={i} className="flex flex-col gap-2 rounded-md border border-border p-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <Wrench className="size-3 shrink-0 text-muted-foreground" />
+                        <Input
+                          value={tool.name}
+                          onChange={(e) =>
+                            setTools((prev) =>
+                              prev.map((t, j) => j === i ? { ...t, name: e.target.value } : t),
+                            )
+                          }
+                          placeholder="function_name"
+                          className="h-7 flex-1 font-mono text-xs"
+                          disabled={isStreaming}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setTools((prev) => prev.filter((_, j) => j !== i))}
+                          disabled={isStreaming}
+                          className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                      <Input
+                        value={tool.description}
+                        onChange={(e) =>
+                          setTools((prev) =>
+                            prev.map((t, j) => j === i ? { ...t, description: e.target.value } : t),
+                          )
+                        }
+                        placeholder="Description (optional)"
+                        className="h-7 text-xs"
+                        disabled={isStreaming}
+                      />
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] font-medium text-muted-foreground">
+                          Parameters (JSON Schema)
+                        </label>
+                        <Textarea
+                          value={tool.parametersText}
+                          onChange={(e) =>
+                            setTools((prev) =>
+                              prev.map((t, j) => j === i ? { ...t, parametersText: e.target.value } : t),
+                            )
+                          }
+                          placeholder={'{\n  "type": "object",\n  "properties": {\n    "location": { "type": "string" }\n  },\n  "required": ["location"]\n}'}
+                          className="min-h-24 font-mono text-xs"
+                          disabled={isStreaming}
+                        />
+                      </div>
+                    </div>
+                  ))}
+
+                  {tools.length < 16 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTools((prev) => [...prev, { name: "", description: "", parametersText: "" }])
+                      }
+                      disabled={isStreaming}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    >
+                      <Plus className="size-3" />
+                      Add tool
+                    </button>
+                  )}
+
+                  {/* Tool choice — only shown when tools are defined */}
+                  {tools.some((t) => t.name.trim()) && (
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs font-medium text-foreground">Tool choice</label>
+                      <div className="flex rounded-md border border-border text-xs overflow-hidden">
+                        {(["auto", "required", "none"] as const).map((choice) => (
+                          <button
+                            key={choice}
+                            type="button"
+                            onClick={() => { if (!isStreaming) setToolChoice(choice); }}
+                            disabled={isStreaming}
+                            className={cn(
+                              "flex-1 px-2 py-1.5 text-center capitalize transition-colors disabled:opacity-50",
+                              choice !== "auto" && "border-l border-border",
+                              toolChoice === choice
+                                ? "bg-foreground font-medium text-background"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {choice}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -1022,42 +1476,102 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 </p>
               ) : (
                 <div className="flex flex-col gap-4">
-                  {messages.map((msg, i) => (
-                    <div
-                      key={i}
-                      className={cn(
-                        "flex gap-2.5",
-                        msg.role === "user" ? "justify-end" : "justify-start",
-                      )}
-                    >
-                      {msg.role === "assistant" && (
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
-                          AI
+                  {messages.map((msg, i) => {
+                    const isLast = i === messages.length - 1;
+
+                    // Tool result message
+                    if (msg.role === "tool") {
+                      return (
+                        <div key={i} className="flex gap-2.5 justify-start">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px]">
+                            <Wrench className="size-3 text-muted-foreground" />
+                          </div>
+                          <div className="max-w-[80%] rounded-xl border border-border/50 bg-muted/30 px-3.5 py-2.5 text-xs">
+                            <p className="mb-1 font-mono font-semibold text-foreground">
+                              {msg.toolName ?? msg.tool_call_id} result
+                            </p>
+                            <pre className="wrap-break-word whitespace-pre-wrap font-sans text-muted-foreground">
+                              {msg.content || "(empty)"}
+                            </pre>
+                          </div>
                         </div>
-                      )}
-                      <div
-                        className={cn(
-                          "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
-                          msg.role === "user"
-                            ? "bg-brand-subtle text-foreground"
-                            : "border border-border bg-background text-foreground",
-                        )}
-                      >
-                        {msg.content.length > 0 ? (
-                          <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
-                            {msg.content}
-                          </pre>
-                        ) : (
-                          <Loader2 className="size-4 animate-spin text-muted-foreground" />
-                        )}
-                      </div>
-                      {msg.role === "user" && (
-                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
-                          You
+                      );
+                    }
+
+                    return (
+                      <Fragment key={i}>
+                        <div
+                          className={cn(
+                            "flex gap-2.5",
+                            msg.role === "user" ? "justify-end" : "justify-start",
+                          )}
+                        >
+                          {msg.role === "assistant" && (
+                            <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                              AI
+                            </div>
+                          )}
+                          <div
+                            className={cn(
+                              "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
+                              msg.role === "user"
+                                ? "bg-brand-subtle text-foreground"
+                                : "border border-border bg-background text-foreground",
+                            )}
+                          >
+                            {/* Text content */}
+                            {msg.content.length > 0 && (
+                              <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
+                                {msg.content}
+                              </pre>
+                            )}
+                            {/* Tool calls */}
+                            {msg.role === "assistant" && msg.toolCalls && msg.toolCalls.length > 0 && (
+                              <div className={cn("flex flex-col gap-2", msg.content.length > 0 && "mt-2")}>
+                                {msg.toolCalls.map((tc, tci) => (
+                                  <div
+                                    key={tci}
+                                    className="rounded border border-border/70 bg-muted/40 p-2.5 font-mono text-xs"
+                                  >
+                                    <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-foreground">
+                                      <Wrench className="size-3 text-muted-foreground" />
+                                      {tc.name}()
+                                    </div>
+                                    <pre className="wrap-break-word whitespace-pre-wrap text-muted-foreground">
+                                      {formatArguments(tc.arguments)}
+                                    </pre>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {/* Streaming spinner when content and tool calls are both empty */}
+                            {msg.role === "assistant" &&
+                              msg.content.length === 0 &&
+                              (!msg.toolCalls || msg.toolCalls.length === 0) && (
+                                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                              )}
+                          </div>
+                          {msg.role === "user" && (
+                            <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                              You
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
+
+                        {/* Tool result inputs — shown below the last assistant message with tool calls */}
+                        {isLast &&
+                          msg.role === "assistant" &&
+                          pendingToolCalls &&
+                          !isStreaming && (
+                            <ToolResultInputs
+                              toolCalls={pendingToolCalls}
+                              onSubmit={submitToolResults}
+                              disabled={isStreaming}
+                            />
+                          )}
+                      </Fragment>
+                    );
+                  })}
                   {/* Anchor for auto-scroll */}
                   <div ref={bottomRef} />
                 </div>
@@ -1181,6 +1695,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <pre className="max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-xs leading-relaxed">
                 {JSON.stringify(
                   {
+                    ...(lastResponseData.toolCalls?.length && {
+                      toolCalls: lastResponseData.toolCalls,
+                    }),
                     content: lastResponseData.content,
                     usage: {
                       promptTokens: lastResponseData.usage.promptTokens,
@@ -1257,6 +1774,26 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 })()
               : undefined
           }
+          tools={
+            tools.filter((t) => t.name.trim()).length > 0
+              ? tools
+                  .filter((t) => t.name.trim())
+                  .map((t) => {
+                    let parameters: Record<string, unknown> = { type: "object", properties: {} };
+                    try {
+                      parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
+                    } catch {
+                      /* use default */
+                    }
+                    return {
+                      name: t.name.trim(),
+                      description: t.description.trim(),
+                      parameters,
+                    };
+                  })
+              : undefined
+          }
+          toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? toolChoice : undefined}
         />
       )}
     </div>

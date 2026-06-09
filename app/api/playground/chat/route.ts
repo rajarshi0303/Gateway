@@ -66,16 +66,19 @@ function pickGatewayHeaders(src: Headers): Record<string, string> {
 // Stream format: newline-delimited JSON (NDJSON).
 // Each line is one of:
 //   {"t":"d","c":"<content delta>"}                          — text delta
+//   {"t":"tc","calls":[{id,name,arguments}]}                 — tool calls (omitted when none)
 //   {"t":"u","p":<prompt>,"c":<completion>,"ca"?,"r"?}      — final usage
 //     ca = cached prompt tokens (omitted when 0)
 //     r  = reasoning/thinking tokens (omitted when 0)
 type DeltaLine = { t: "d"; c: string };
+type ToolCallLine = { t: "tc"; calls: { id: string; name: string; arguments: string }[] };
 type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number };
-export type PlaygroundStreamLine = DeltaLine | UsageLine;
+export type PlaygroundStreamLine = DeltaLine | ToolCallLine | UsageLine;
 
 // Non-streaming response shape.
 export type PlaygroundNonStreamResponse = {
   content: string;
+  toolCalls?: { id: string; name: string; arguments: string }[];
   usage: {
     promptTokens: number;
     completionTokens: number;
@@ -110,6 +113,8 @@ export async function POST(req: Request): Promise<Response> {
     providerOptions,
     metadata,
     responseFormat,
+    tools,
+    tool_choice,
   } = parsed.data;
 
   const { getToken } = await auth();
@@ -126,7 +131,22 @@ export async function POST(req: Request): Promise<Response> {
     openaiMessages.push({ role: "system", content: system });
   }
   for (const m of messages) {
-    openaiMessages.push({ role: m.role, content: m.content });
+    if (m.role === "user") {
+      openaiMessages.push({ role: "user", content: m.content });
+    } else if (m.role === "tool") {
+      openaiMessages.push({
+        role: "tool",
+        tool_call_id: m.tool_call_id,
+        content: m.content,
+      } as OpenAI.Chat.Completions.ChatCompletionToolMessageParam);
+    } else {
+      // assistant — may include tool_calls
+      openaiMessages.push({
+        role: "assistant",
+        content: m.content ?? null,
+        ...(m.tool_calls && m.tool_calls.length > 0 && { tool_calls: m.tool_calls }),
+      } as OpenAI.Chat.Completions.ChatCompletionAssistantMessageParam);
+    }
   }
 
   const sharedParams = {
@@ -141,6 +161,8 @@ export async function POST(req: Request): Promise<Response> {
     ...(providerOptions !== undefined && { provider_options: providerOptions }),
     ...(metadata !== undefined && { metadata }),
     ...(responseFormat !== undefined && { response_format: responseFormat }),
+    ...(tools !== undefined && tools.length > 0 && { tools }),
+    ...(tool_choice !== undefined && { tool_choice }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────
@@ -162,12 +184,20 @@ export async function POST(req: Request): Promise<Response> {
         502,
       );
     }
-    const content = completion.choices[0]?.message?.content ?? "";
+    const msg = completion.choices[0]?.message;
+    const content = msg?.content ?? "";
+    const rawToolCalls = msg?.tool_calls as
+      | { id: string; type: string; function: { name: string; arguments: string } }[]
+      | undefined;
+    const toolCalls = rawToolCalls
+      ?.filter((tc) => tc.type === "function")
+      .map((tc) => ({ id: tc.id, name: tc.function.name, arguments: tc.function.arguments }));
     const u = completion.usage;
     const cachedTokens = u?.prompt_tokens_details?.cached_tokens ?? 0;
     const reasoningTokens = u?.completion_tokens_details?.reasoning_tokens ?? 0;
     const responseBody: PlaygroundNonStreamResponse = {
       content,
+      ...(toolCalls && toolCalls.length > 0 && { toolCalls }),
       usage: {
         promptTokens: u?.prompt_tokens ?? 0,
         completionTokens: u?.completion_tokens ?? 0,
@@ -220,10 +250,28 @@ export async function POST(req: Request): Promise<Response> {
     async start(controller) {
       try {
         let usage: OpenAI.Chat.Completions.ChatCompletionChunk["usage"] = null;
+        // Accumulate streaming tool call argument fragments keyed by index.
+        const tcAcc = new Map<number, { id: string; name: string; arguments: string }>();
         for await (const chunk of stream) {
-          const delta = chunk.choices[0]?.delta?.content;
-          if (delta) controller.enqueue(ndjson({ t: "d", c: delta }));
+          const delta = chunk.choices[0]?.delta;
+          if (delta?.content) controller.enqueue(ndjson({ t: "d", c: delta.content }));
+          if (delta?.tool_calls) {
+            for (const tc of delta.tool_calls) {
+              const existing = tcAcc.get(tc.index) ?? { id: "", name: "", arguments: "" };
+              tcAcc.set(tc.index, {
+                id: tc.id ?? existing.id,
+                name: tc.function?.name ?? existing.name,
+                arguments: existing.arguments + (tc.function?.arguments ?? ""),
+              });
+            }
+          }
           if (chunk.usage) usage = chunk.usage;
+        }
+        if (tcAcc.size > 0) {
+          const calls = [...tcAcc.entries()]
+            .sort(([a], [b]) => a - b)
+            .map(([, v]) => v);
+          controller.enqueue(ndjson({ t: "tc", calls }));
         }
         if (usage) {
           const ca = usage.prompt_tokens_details?.cached_tokens ?? 0;

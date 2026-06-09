@@ -26,6 +26,12 @@ type ResponseFormat =
   | { type: "json_object" }
   | { type: "json_schema"; json_schema: { name: string; schema: unknown; strict?: boolean } };
 
+type ToolDef = {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+};
+
 export type PlaygroundCodeProps = {
   model: string;
   system: string;
@@ -42,6 +48,8 @@ export type PlaygroundCodeProps = {
   providerOptions?: { anthropic?: AnthropicProviderOptions };
   metadata?: Record<string, string>;
   responseFormat?: ResponseFormat;
+  tools?: ToolDef[];
+  toolChoice?: "auto" | "required" | "none";
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -227,6 +235,21 @@ function buildTS(p: PlaygroundCodeProps): string {
     params.push(`${rendered},`);
   }
 
+  if (p.tools && p.tools.length > 0) {
+    const toolsVal = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    const lines = JSON.stringify(toolsVal, null, 2).split("\n");
+    const rendered = lines
+      .map((line, i) => (i === 0 ? `  tools: ${line}` : `  ${line}`))
+      .join("\n");
+    params.push(`${rendered},`);
+    if (p.toolChoice && p.toolChoice !== "auto") {
+      params.push(`  tool_choice: "${p.toolChoice}",`);
+    }
+  }
+
   const callName = p.streamMode ? "stream" : "response";
   const lines = [
     `import OpenAI from "openai";`,
@@ -310,6 +333,17 @@ function buildPython(p: PlaygroundCodeProps): string {
   if (p.responseFormat)
     params.push(`    response_format=${toPyVal(p.responseFormat, 1)},`);
 
+  if (p.tools && p.tools.length > 0) {
+    const toolsVal = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    params.push(`    tools=${toPyVal(toolsVal, 1)},`);
+    if (p.toolChoice && p.toolChoice !== "auto") {
+      params.push(`    tool_choice="${p.toolChoice}",`);
+    }
+  }
+
   const callName = p.streamMode ? "stream" : "response";
   const lines = [
     `from openai import OpenAI`,
@@ -379,6 +413,14 @@ function buildCurl(p: PlaygroundCodeProps): string {
   if (p.providerOptions) body.provider_options = p.providerOptions;
   if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
   if (p.responseFormat) body.response_format = p.responseFormat;
+
+  if (p.tools && p.tools.length > 0) {
+    body.tools = p.tools.map((t) => ({
+      type: "function",
+      function: { name: t.name, ...(t.description && { description: t.description }), parameters: t.parameters },
+    }));
+    if (p.toolChoice && p.toolChoice !== "auto") body.tool_choice = p.toolChoice;
+  }
 
   const json = JSON.stringify(body, null, 2)
     .split("\n")
