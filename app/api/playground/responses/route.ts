@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { playgroundResponsesSchema } from "@/lib/validations/playground";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
+import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 
 // Clerk server auth + streaming need the Node.js runtime (not Edge).
 export const runtime = "nodejs";
@@ -22,37 +23,7 @@ function jsonError(message: string, status: number): Response {
   });
 }
 
-// Gateway observability headers forwarded verbatim to the browser.
-// Duplicated from chat/route.ts — this codebase does not share this list
-// via a utility module (playground-client.tsx also has its own copy).
-const GATEWAY_HEADERS = [
-  "x-request-id",
-  "x-ratelimit-limit-requests",
-  "x-ratelimit-remaining-requests",
-  "x-ratelimit-reset-requests",
-  "x-ratelimit-limit-tokens",
-  "x-ratelimit-remaining-tokens",
-  "x-ratelimit-reset-tokens",
-  "x-ratelimit-limit-input-tokens",
-  "x-ratelimit-remaining-input-tokens",
-  "x-ratelimit-reset-input-tokens",
-  "x-ratelimit-limit-output-tokens",
-  "x-ratelimit-remaining-output-tokens",
-  "x-ratelimit-reset-output-tokens",
-  "anthropic-ratelimit-requests-limit",
-  "anthropic-ratelimit-requests-remaining",
-  "anthropic-ratelimit-requests-reset",
-  "anthropic-ratelimit-tokens-limit",
-  "anthropic-ratelimit-tokens-remaining",
-  "anthropic-ratelimit-tokens-reset",
-  "anthropic-ratelimit-input-tokens-limit",
-  "anthropic-ratelimit-input-tokens-remaining",
-  "anthropic-ratelimit-input-tokens-reset",
-  "anthropic-ratelimit-output-tokens-limit",
-  "anthropic-ratelimit-output-tokens-remaining",
-  "anthropic-ratelimit-output-tokens-reset",
-  "retry-after",
-] as const;
+// GATEWAY_HEADERS imported from @/lib/playground-gateway
 
 function pickGatewayHeaders(src: Headers): Record<string, string> {
   const out: Record<string, string> = {};
@@ -231,7 +202,8 @@ export async function POST(req: Request): Promise<Response> {
         );
       }
 
-      function processEvent(rawEvent: string) {
+      // Returns true when the stream should be torn down (error event received).
+      function processEvent(rawEvent: string): boolean {
         // Collect data: lines per SSE spec (multiple data: lines join with \n).
         const dataLines: string[] = [];
         for (const line of rawEvent.split("\n")) {
@@ -240,9 +212,9 @@ export async function POST(req: Request): Promise<Response> {
             dataLines.push(trimmed.slice(5).replace(/^ /, ""));
           }
         }
-        if (dataLines.length === 0) return;
+        if (dataLines.length === 0) return false;
         const data = dataLines.join("\n");
-        if (data === "[DONE]") return;
+        if (data === "[DONE]") return false;
 
         let ev: {
           type?: string;
@@ -253,12 +225,12 @@ export async function POST(req: Request): Promise<Response> {
         try {
           ev = JSON.parse(data);
         } catch {
-          return;
+          return false;
         }
 
         if (ev.type === "response.output_text.delta" && typeof ev.delta === "string") {
           controller.enqueue(ndjson({ t: "d", c: ev.delta }));
-          return;
+          return false;
         }
 
         // Both response.completed and response.incomplete carry usage.
@@ -267,20 +239,25 @@ export async function POST(req: Request): Promise<Response> {
           ev.response?.usage
         ) {
           emitUsage(ev.response.usage);
-          return;
+          return false;
         }
 
         if (ev.type === "response.failed" || ev.type === "error") {
           const msg =
             ev.response?.error?.message ?? ev.error?.message ?? "Responses API stream error";
           controller.error(new Error(msg));
+          return true;
         }
         // All other event types (response.created, response.output_item.added, etc.) are skipped.
+        return false;
       }
 
       try {
         while (true) {
-          if (req.signal.aborted) break;
+          if (req.signal.aborted) {
+            await reader.cancel();
+            break;
+          }
           const { done, value } = await reader.read();
           if (done) {
             // Flush any partial event remaining in the buffer.
@@ -294,7 +271,10 @@ export async function POST(req: Request): Promise<Response> {
           while ((sep = buffer.indexOf("\n\n")) !== -1) {
             const event = buffer.slice(0, sep);
             buffer = buffer.slice(sep + 2);
-            if (event.trim()) processEvent(event);
+            if (event.trim() && processEvent(event)) {
+              await reader.cancel();
+              return;
+            }
           }
         }
         controller.close();

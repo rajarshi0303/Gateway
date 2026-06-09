@@ -389,11 +389,14 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   const base = p.gatewayUrl || "https://your-gateway.com";
 
   const allMsgs = resolvedResponsesMsgs(p.messages);
-  const msgs = allMsgs.length > 6 ? allMsgs.slice(-6) : allMsgs;
+  const omitted = allMsgs.length > 6 ? allMsgs.length - 6 : 0;
+  const msgs = omitted > 0 ? allMsgs.slice(-6) : allMsgs;
 
+  const inputItems = msgs.map((m) => ({ role: m.role, content: m.content }));
   const body: Record<string, unknown> = {
     model: p.model,
-    input: msgs.map((m) => ({ role: m.role, content: m.content })),
+    // omitted > 0 note is injected as a comment in the serialised JSON below
+    input: inputItems,
   };
   if (p.system.trim()) body.instructions = p.system.trim();
   if (p.temperature !== "") body.temperature = parseFloat(p.temperature);
@@ -402,10 +405,19 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   body.stream = p.streamMode;
   if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
 
-  const json = JSON.stringify(body, null, 2)
+  let json = JSON.stringify(body, null, 2)
     .split("\n")
     .map((line, i) => (i === 0 ? line : `    ${line}`))
     .join("\n");
+
+  // Inject a truncation note directly after the opening bracket of "input"
+  // so readers know earlier messages were omitted (curl can't hold comments).
+  if (omitted > 0) {
+    json = json.replace(
+      `"input": [`,
+      `"input": [  /* … ${omitted} earlier message${omitted > 1 ? "s" : ""} omitted */`,
+    );
+  }
 
   return [
     `curl ${base}/openai/v1/responses \\`,

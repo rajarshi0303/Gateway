@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./models";
 import { PlaygroundCode } from "./playground-code";
@@ -76,35 +77,7 @@ function toApiMessages(msgs: Message[]): ApiMessage[] {
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-
-const GATEWAY_HEADERS = [
-  "x-request-id",
-  "x-ratelimit-limit-requests",
-  "x-ratelimit-remaining-requests",
-  "x-ratelimit-reset-requests",
-  "x-ratelimit-limit-tokens",
-  "x-ratelimit-remaining-tokens",
-  "x-ratelimit-reset-tokens",
-  "x-ratelimit-limit-input-tokens",
-  "x-ratelimit-remaining-input-tokens",
-  "x-ratelimit-reset-input-tokens",
-  "x-ratelimit-limit-output-tokens",
-  "x-ratelimit-remaining-output-tokens",
-  "x-ratelimit-reset-output-tokens",
-  "anthropic-ratelimit-requests-limit",
-  "anthropic-ratelimit-requests-remaining",
-  "anthropic-ratelimit-requests-reset",
-  "anthropic-ratelimit-tokens-limit",
-  "anthropic-ratelimit-tokens-remaining",
-  "anthropic-ratelimit-tokens-reset",
-  "anthropic-ratelimit-input-tokens-limit",
-  "anthropic-ratelimit-input-tokens-remaining",
-  "anthropic-ratelimit-input-tokens-reset",
-  "anthropic-ratelimit-output-tokens-limit",
-  "anthropic-ratelimit-output-tokens-remaining",
-  "anthropic-ratelimit-output-tokens-reset",
-  "retry-after",
-] as const;
+// GATEWAY_HEADERS imported from @/lib/playground-gateway
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -380,14 +353,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [apiMode, setApiMode] = useState<"chat" | "responses">("chat");
   const isResponsesMode = apiMode === "responses";
 
-  // Snap to the first OpenAI model when switching into Responses mode if an
-  // Anthropic model is currently selected (Responses API is OpenAI-only).
-  useEffect(() => {
-    if (isResponsesMode && modelProvider(model) !== "openai") {
+  // Snap to the first OpenAI model when entering Responses mode from a non-OpenAI
+  // model. Handled in the click handler (not an effect) to avoid cascading renders.
+  function handleApiModeChange(newMode: "chat" | "responses") {
+    if (newMode === "responses" && modelProvider(model) !== "openai") {
       const firstOpenAI = PLAYGROUND_MODEL_GROUPS.find((g) => g.key === "openai")?.models[0];
       if (firstOpenAI) setModel(firstOpenAI.id);
     }
-  }, [isResponsesMode]);
+    setApiMode(newMode);
+  }
 
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [streamMode, setStreamMode] = useState(true);
@@ -510,22 +484,36 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             })
           : undefined;
 
-      const requestPayload: Record<string, unknown> = {
-        model,
-        system: system.trim() || undefined,
-        messages: toApiMessages(history),
-        temperature: temperature !== "" ? parseFloat(temperature) : undefined,
-        maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
-        topP: topP !== "" ? parseFloat(topP) : undefined,
-        fallback: fallbackBody,
-        retry: retryBody,
-        timeout: timeoutBody,
-        stream: streamMode,
-        providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
-        metadata: metadataBody,
-        responseFormat: responseFormatBody,
-        ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
-      };
+      const allMessages = toApiMessages(history);
+      // Responses API only accepts user/assistant turns — strip tool messages
+      // before sending AND before logging to the inspector.
+      const requestPayload: Record<string, unknown> = isResponsesMode
+        ? {
+            model,
+            system: system.trim() || undefined,
+            messages: allMessages.filter((m) => m.role === "user" || m.role === "assistant"),
+            temperature: temperature !== "" ? parseFloat(temperature) : undefined,
+            maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
+            topP: topP !== "" ? parseFloat(topP) : undefined,
+            stream: streamMode,
+            metadata: metadataBody,
+          }
+        : {
+            model,
+            system: system.trim() || undefined,
+            messages: allMessages,
+            temperature: temperature !== "" ? parseFloat(temperature) : undefined,
+            maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
+            topP: topP !== "" ? parseFloat(topP) : undefined,
+            fallback: fallbackBody,
+            retry: retryBody,
+            timeout: timeoutBody,
+            stream: streamMode,
+            providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
+            metadata: metadataBody,
+            responseFormat: responseFormatBody,
+            ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
+          };
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
 
@@ -746,7 +734,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   <button
                     key={mode}
                     type="button"
-                    onClick={() => { if (!isStreaming) setApiMode(mode); }}
+                    onClick={() => { if (!isStreaming) handleApiModeChange(mode); }}
                     disabled={isStreaming}
                     className={cn(
                       "flex-1 px-2 py-1.5 text-center transition-colors disabled:opacity-50",
