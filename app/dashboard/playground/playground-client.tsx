@@ -29,7 +29,12 @@ import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./model
 import { PlaygroundCode } from "./playground-code";
 
 type Message = { role: "user" | "assistant"; content: string };
-type Usage = { promptTokens: number; completionTokens: number };
+type Usage = {
+  promptTokens: number;
+  completionTokens: number;
+  cachedTokens?: number;
+  reasoningTokens?: number;
+};
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
 
@@ -323,7 +328,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               return updated;
             });
           } else if (event.t === "u") {
-            const newUsage = { promptTokens: event.p, completionTokens: event.c };
+            const newUsage: Usage = {
+              promptTokens: event.p,
+              completionTokens: event.c,
+              ...(event.ca !== undefined && event.ca > 0 ? { cachedTokens: event.ca } : {}),
+              ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
+            };
             setUsage(newUsage);
             setLastResponseData({ content: streamedContent, usage: newUsage, headers: capturedHeaders });
           }
@@ -1058,8 +1068,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             {usage && !isStreaming && (
               <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
                 <span>
-                  {usage.promptTokens.toLocaleString()} prompt ·{" "}
-                  {usage.completionTokens.toLocaleString()} completion ·{" "}
+                  {usage.promptTokens.toLocaleString()} prompt
+                  {usage.cachedTokens ? ` (${usage.cachedTokens.toLocaleString()} cached)` : ""} ·{" "}
+                  {usage.completionTokens.toLocaleString()} completion
+                  {usage.reasoningTokens ? ` (${usage.reasoningTokens.toLocaleString()} reasoning)` : ""} ·{" "}
                   {(usage.promptTokens + usage.completionTokens).toLocaleString()} total tokens
                 </span>
                 <Link
@@ -1172,7 +1184,13 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                     content: lastResponseData.content,
                     usage: {
                       promptTokens: lastResponseData.usage.promptTokens,
+                      ...(lastResponseData.usage.cachedTokens
+                        ? { cachedTokens: lastResponseData.usage.cachedTokens }
+                        : {}),
                       completionTokens: lastResponseData.usage.completionTokens,
+                      ...(lastResponseData.usage.reasoningTokens
+                        ? { reasoningTokens: lastResponseData.usage.reasoningTokens }
+                        : {}),
                       totalTokens:
                         lastResponseData.usage.promptTokens +
                         lastResponseData.usage.completionTokens,

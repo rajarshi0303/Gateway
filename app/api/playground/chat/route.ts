@@ -65,16 +65,23 @@ function pickGatewayHeaders(src: Headers): Record<string, string> {
 
 // Stream format: newline-delimited JSON (NDJSON).
 // Each line is one of:
-//   {"t":"d","c":"<content delta>"}   — text delta
-//   {"t":"u","p":<prompt>,"c":<completion>} — final usage (prompt/completion tokens)
+//   {"t":"d","c":"<content delta>"}                          — text delta
+//   {"t":"u","p":<prompt>,"c":<completion>,"ca"?,"r"?}      — final usage
+//     ca = cached prompt tokens (omitted when 0)
+//     r  = reasoning/thinking tokens (omitted when 0)
 type DeltaLine = { t: "d"; c: string };
-type UsageLine = { t: "u"; p: number; c: number };
+type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number };
 export type PlaygroundStreamLine = DeltaLine | UsageLine;
 
 // Non-streaming response shape.
 export type PlaygroundNonStreamResponse = {
   content: string;
-  usage: { promptTokens: number; completionTokens: number };
+  usage: {
+    promptTokens: number;
+    completionTokens: number;
+    cachedTokens?: number;
+    reasoningTokens?: number;
+  };
 };
 
 export async function POST(req: Request): Promise<Response> {
@@ -157,11 +164,15 @@ export async function POST(req: Request): Promise<Response> {
     }
     const content = completion.choices[0]?.message?.content ?? "";
     const u = completion.usage;
+    const cachedTokens = u?.prompt_tokens_details?.cached_tokens ?? 0;
+    const reasoningTokens = u?.completion_tokens_details?.reasoning_tokens ?? 0;
     const responseBody: PlaygroundNonStreamResponse = {
       content,
       usage: {
         promptTokens: u?.prompt_tokens ?? 0,
         completionTokens: u?.completion_tokens ?? 0,
+        ...(cachedTokens > 0 && { cachedTokens }),
+        ...(reasoningTokens > 0 && { reasoningTokens }),
       },
     };
     return new Response(JSON.stringify(responseBody), {
@@ -215,8 +226,16 @@ export async function POST(req: Request): Promise<Response> {
           if (chunk.usage) usage = chunk.usage;
         }
         if (usage) {
+          const ca = usage.prompt_tokens_details?.cached_tokens ?? 0;
+          const r = usage.completion_tokens_details?.reasoning_tokens ?? 0;
           controller.enqueue(
-            ndjson({ t: "u", p: usage.prompt_tokens, c: usage.completion_tokens }),
+            ndjson({
+              t: "u",
+              p: usage.prompt_tokens,
+              c: usage.completion_tokens,
+              ...(ca > 0 ? { ca } : {}),
+              ...(r > 0 ? { r } : {}),
+            }),
           );
         }
         controller.close();
