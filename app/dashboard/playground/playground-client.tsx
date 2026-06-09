@@ -33,6 +33,35 @@ type Usage = { promptTokens: number; completionTokens: number };
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
 
+const GATEWAY_HEADERS = [
+  "x-request-id",
+  "x-ratelimit-limit-requests",
+  "x-ratelimit-remaining-requests",
+  "x-ratelimit-reset-requests",
+  "x-ratelimit-limit-tokens",
+  "x-ratelimit-remaining-tokens",
+  "x-ratelimit-reset-tokens",
+  "x-ratelimit-limit-input-tokens",
+  "x-ratelimit-remaining-input-tokens",
+  "x-ratelimit-reset-input-tokens",
+  "x-ratelimit-limit-output-tokens",
+  "x-ratelimit-remaining-output-tokens",
+  "x-ratelimit-reset-output-tokens",
+  "anthropic-ratelimit-requests-limit",
+  "anthropic-ratelimit-requests-remaining",
+  "anthropic-ratelimit-requests-reset",
+  "anthropic-ratelimit-tokens-limit",
+  "anthropic-ratelimit-tokens-remaining",
+  "anthropic-ratelimit-tokens-reset",
+  "anthropic-ratelimit-input-tokens-limit",
+  "anthropic-ratelimit-input-tokens-remaining",
+  "anthropic-ratelimit-input-tokens-reset",
+  "anthropic-ratelimit-output-tokens-limit",
+  "anthropic-ratelimit-output-tokens-remaining",
+  "anthropic-ratelimit-output-tokens-reset",
+  "retry-after",
+] as const;
+
 function modelProvider(modelId: string): "openai" | "anthropic" | "google" | null {
   for (const g of PLAYGROUND_MODEL_GROUPS) {
     if (g.models.some((m) => m.id === modelId)) return g.key;
@@ -117,7 +146,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [showInspector, setShowInspector] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<"request" | "response">("request");
   const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
-  const [lastResponseData, setLastResponseData] = useState<{ content: string; usage: Usage } | null>(null);
+  const [lastResponseData, setLastResponseData] = useState<{ content: string; usage: Usage; headers: Record<string, string> } | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -232,12 +261,19 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         return;
       }
 
+      // Capture gateway observability headers from the successful response.
+      const capturedHeaders: Record<string, string> = {};
+      for (const name of GATEWAY_HEADERS) {
+        const val = res.headers.get(name);
+        if (val !== null) capturedHeaders[name] = val;
+      }
+
       // ── Non-streaming: single JSON response ──────────────────────────────
       if (!streamMode) {
         const data = (await res.json()) as PlaygroundNonStreamResponse;
         setMessages([...history, { role: "assistant", content: data.content }]);
         setUsage(data.usage);
-        setLastResponseData({ content: data.content, usage: data.usage });
+        setLastResponseData({ content: data.content, usage: data.usage, headers: capturedHeaders });
         return;
       }
 
@@ -289,7 +325,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           } else if (event.t === "u") {
             const newUsage = { promptTokens: event.p, completionTokens: event.c };
             setUsage(newUsage);
-            setLastResponseData({ content: streamedContent, usage: newUsage });
+            setLastResponseData({ content: streamedContent, usage: newUsage, headers: capturedHeaders });
           }
         }
       }
@@ -1141,6 +1177,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                         lastResponseData.usage.promptTokens +
                         lastResponseData.usage.completionTokens,
                     },
+                    ...(Object.keys(lastResponseData.headers).length > 0 && {
+                      headers: lastResponseData.headers,
+                    }),
                   },
                   null,
                   2,

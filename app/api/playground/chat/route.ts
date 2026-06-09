@@ -24,6 +24,45 @@ function jsonError(message: string, status: number): Response {
   });
 }
 
+// Gateway observability headers forwarded verbatim to the browser.
+const GATEWAY_HEADERS = [
+  "x-request-id",
+  "x-ratelimit-limit-requests",
+  "x-ratelimit-remaining-requests",
+  "x-ratelimit-reset-requests",
+  "x-ratelimit-limit-tokens",
+  "x-ratelimit-remaining-tokens",
+  "x-ratelimit-reset-tokens",
+  "x-ratelimit-limit-input-tokens",
+  "x-ratelimit-remaining-input-tokens",
+  "x-ratelimit-reset-input-tokens",
+  "x-ratelimit-limit-output-tokens",
+  "x-ratelimit-remaining-output-tokens",
+  "x-ratelimit-reset-output-tokens",
+  "anthropic-ratelimit-requests-limit",
+  "anthropic-ratelimit-requests-remaining",
+  "anthropic-ratelimit-requests-reset",
+  "anthropic-ratelimit-tokens-limit",
+  "anthropic-ratelimit-tokens-remaining",
+  "anthropic-ratelimit-tokens-reset",
+  "anthropic-ratelimit-input-tokens-limit",
+  "anthropic-ratelimit-input-tokens-remaining",
+  "anthropic-ratelimit-input-tokens-reset",
+  "anthropic-ratelimit-output-tokens-limit",
+  "anthropic-ratelimit-output-tokens-remaining",
+  "anthropic-ratelimit-output-tokens-reset",
+  "retry-after",
+] as const;
+
+function pickGatewayHeaders(src: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of GATEWAY_HEADERS) {
+    const val = src.get(name);
+    if (val !== null) out[name] = val;
+  }
+  return out;
+}
+
 // Stream format: newline-delimited JSON (NDJSON).
 // Each line is one of:
 //   {"t":"d","c":"<content delta>"}   — text delta
@@ -100,10 +139,13 @@ export async function POST(req: Request): Promise<Response> {
   // ── Non-streaming path ───────────────────────────────────────────────────
   if (!streamMode) {
     let completion: OpenAI.Chat.Completions.ChatCompletion;
+    let gwHeaders: Record<string, string> = {};
     try {
-      completion = await client.chat.completions.create(
+      const { data, response: rawRes } = await client.chat.completions.create(
         { ...sharedParams, stream: false } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
-      );
+      ).withResponse();
+      completion = data;
+      gwHeaders = pickGatewayHeaders(rawRes.headers);
     } catch (err) {
       if (err instanceof OpenAI.APIError) {
         return jsonError(err.message, err.status ?? 502);
@@ -124,7 +166,7 @@ export async function POST(req: Request): Promise<Response> {
     };
     return new Response(JSON.stringify(responseBody), {
       status: 200,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...gwHeaders },
     });
   }
 
@@ -133,14 +175,17 @@ export async function POST(req: Request): Promise<Response> {
   // provider key, unknown model, 4xx/5xx from the gateway) surface here as
   // OpenAI.APIError and are returned as JSON so the client can show them.
   let stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>;
+  let gwHeaders: Record<string, string> = {};
   try {
-    stream = await client.chat.completions.create(
+    const { data, response: rawRes } = await client.chat.completions.create(
       {
         ...sharedParams,
         stream: true,
         stream_options: { include_usage: true },
       } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming,
-    );
+    ).withResponse();
+    stream = data;
+    gwHeaders = pickGatewayHeaders(rawRes.headers);
   } catch (err) {
     if (err instanceof OpenAI.APIError) {
       return jsonError(err.message, err.status ?? 502);
@@ -187,6 +232,7 @@ export async function POST(req: Request): Promise<Response> {
     headers: {
       "Content-Type": "application/x-ndjson",
       "Cache-Control": "no-cache, no-transform",
+      ...gwHeaders,
     },
   });
 }
