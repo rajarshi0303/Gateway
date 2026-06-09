@@ -21,6 +21,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   { id: "models", label: "List models", group: "Capabilities" },
   { id: "metadata", label: "Tagging requests", group: "Logging & metadata" },
   { id: "log-fields", label: "Request log fields", group: "Logging & metadata" },
+  { id: "cost-calculation", label: "Cost calculation", group: "Logging & metadata" },
   { id: "payload-logging", label: "Payload logging", group: "Logging & metadata" },
   { id: "request-id", label: "Request id & rate limits", group: "Logging & metadata" },
   { id: "endpoints", label: "Endpoints", group: "Reference" },

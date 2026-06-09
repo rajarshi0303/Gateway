@@ -818,66 +818,16 @@ export function DocsView() {
               </Callout>
             </div>
 
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Supported models &amp; pricing
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Any chat model OpenAI accepts is proxied. The models below have
-                authoritative price entries used to compute{" "}
-                <code className="font-mono">cost_usd</code> on every log row;
-                others are accepted but logged with NULL cost until pricing is
-                added.
-              </p>
-              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                <table className="w-full text-left">
-                  <thead className="bg-zinc-50 dark:bg-zinc-950">
-                    <tr>
-                      <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Model
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Input / 1K
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Output / 1K
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Cached / 1K
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="pl-4">
-                    <PriceRow model="gpt-5.5" input="$0.005" output="$0.030" cached="$0.0005" />
-                    <PriceRow model="gpt-5.5-pro" input="$0.030" output="$0.180" />
-                    <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
-                    <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
-                    <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
-                    <PriceRow model="gpt-5.4-pro" input="$0.030" output="$0.180" />
-                    <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
-                    <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
-                    <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
-                    <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
-                    <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
-                    <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
-                    <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" />
-                    <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
-                    <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
-                    <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
-                    <PriceRow model="o3-pro" input="$0.020" output="$0.080" />
-                    <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
-                  </tbody>
-                </table>
-              </div>
-              <Callout tone="info">
-                Legacy <code className="font-mono">gpt-4</code>,{" "}
-                <code className="font-mono">gpt-4-turbo</code>, and{" "}
-                <code className="font-mono">gpt-3.5-turbo</code> are also priced
-                (no prompt-cache discount). Costs are rounded to six decimals;
-                unknown models are accepted but log a warning and store{" "}
-                <code className="font-mono">cost_usd = NULL</code>.
-              </Callout>
-            </div>
+            <Callout tone="info" title="Supported models &amp; pricing">
+              Per-model rates, the cost formula, and worked examples live in one
+              place:{" "}
+              <a href="#cost-calculation" className="font-medium underline underline-offset-2">
+                Cost calculation
+              </a>
+              . Any chat model OpenAI accepts is proxied; models not in the
+              pricing table are accepted but log{" "}
+              <code className="font-mono">cost_usd = NULL</code>.
+            </Callout>
           </TabsContent>
 
           {/* ---- Anthropic ---------------------------------------------- */}
@@ -1006,60 +956,16 @@ export function DocsView() {
               </ul>
             </div>
 
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Supported models &amp; pricing
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                The Claude models below have authoritative price entries used to
-                compute <code className="font-mono">cost_usd</code> on every log
-                row; others are accepted but logged with NULL cost until pricing
-                is added.
-              </p>
-              <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                <table className="w-full text-left">
-                  <thead className="bg-zinc-50 dark:bg-zinc-950">
-                    <tr>
-                      <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Model
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Input / 1K
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Output / 1K
-                      </th>
-                      <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                        Cache read / 1K
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="pl-4">
-                    <PriceRow model="claude-opus-4-7" input="$0.015" output="$0.075" cached="$0.0015" />
-                    <PriceRow model="claude-opus-4-6" input="$0.015" output="$0.075" cached="$0.0015" />
-                    <PriceRow model="claude-opus-4-5" input="$0.015" output="$0.075" cached="$0.0015" />
-                    <PriceRow model="claude-sonnet-4-6" input="$0.003" output="$0.015" cached="$0.0003" />
-                    <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
-                    <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
-                    <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-                    <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-                    <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
-                    <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
-                    <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
-                  </tbody>
-                </table>
-              </div>
-              <Callout tone="info">
-                The gateway normalizes Anthropic usage to the same shape as
-                OpenAI: <code className="font-mono">cached_input_tokens</code>{" "}
-                is a subset of <code className="font-mono">input_tokens</code>,
-                and cost is{" "}
-                <code className="font-mono">uncached &times; input rate + cached &times; cache-read rate + output &times; output rate</code>.
-                Anthropic cache <em>creation</em> tokens carry a premium that
-                isn&apos;t tracked yet &mdash; cache-warm requests undercount by
-                the write premium.
-              </Callout>
-            </div>
+            <Callout tone="info" title="Supported models &amp; pricing">
+              Per-model rates, the cost formula, and worked examples live in one
+              place:{" "}
+              <a href="#cost-calculation" className="font-medium underline underline-offset-2">
+                Cost calculation
+              </a>
+              . Any Claude model is accepted; models not in the pricing table
+              are accepted but log{" "}
+              <code className="font-mono">cost_usd = NULL</code>.
+            </Callout>
           </TabsContent>
         </Tabs>
       </Section>
@@ -1342,10 +1248,14 @@ export function DocsView() {
             separately so you can audit hidden &ldquo;thinking&rdquo; spend.
           </FeatureItem>
           <FeatureItem title="cost_usd">
-            Computed from the per-1K rates in the gateway pricing table.
-            NULL for unknown models or pure failures with zero tokens; can be
-            set when an errored call already carried billable usage (e.g. a
-            mid-stream disconnect after tokens were counted).
+            Computed from the per-1K rates in the gateway pricing table. NULL
+            for unknown models or pure failures with zero tokens; can be set
+            when an errored call already carried billable usage (e.g. a
+            mid-stream disconnect after tokens were counted). See{" "}
+            <a href="#cost-calculation" className="font-medium underline underline-offset-2">
+              Cost calculation
+            </a>{" "}
+            for the formula and worked examples.
           </FeatureItem>
           <FeatureItem title="latency_ms">
             Upstream time only &mdash; from just before the provider fetch to
@@ -1442,6 +1352,306 @@ export function DocsView() {
           </a>{" "}
           engages, each per-attempt row is scheduled the same way.
         </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="cost-calculation"
+        title="Cost calculation"
+        description="The gateway computes cost_usd on every log row from per-1K-token rates and the token counts returned by each provider. This is the single source of truth for all pricing and cost logic."
+      >
+        <div className="flex flex-col gap-8">
+
+          {/* Pricing tables */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+              Pricing tables
+            </h3>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Rates mirror <code className="font-mono">Backend/src/lib/pricing.ts</code> — the
+              authoritative source used to compute <code className="font-mono">cost_usd</code>{" "}
+              on every request log row. Models not listed are accepted and proxied normally but
+              log <code className="font-mono">cost_usd = NULL</code> until their rates are added.
+            </p>
+            <Tabs defaultValue="openai">
+              <TabsList>
+                <TabsTrigger value="openai">OpenAI</TabsTrigger>
+                <TabsTrigger value="anthropic">Anthropic</TabsTrigger>
+              </TabsList>
+
+              {/* ---- OpenAI -------------------------------------------- */}
+              <TabsContent value="openai" className="pt-3">
+                <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                  <table className="w-full text-left">
+                    <thead className="bg-zinc-50 dark:bg-zinc-950">
+                      <tr>
+                        <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Model</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Input / 1K</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Output / 1K</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Cached / 1K</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <PriceRow model="gpt-5.5" input="$0.005" output="$0.030" cached="$0.0005" />
+                      <PriceRow model="gpt-5.5-pro" input="$0.030" output="$0.180" />
+                      <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
+                      <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
+                      <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
+                      <PriceRow model="gpt-5.4-pro" input="$0.030" output="$0.180" />
+                      <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
+                      <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
+                      <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
+                      <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
+                      <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
+                      <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
+                      <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" />
+                      <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
+                      <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
+                      <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
+                      <PriceRow model="o3-pro" input="$0.020" output="$0.080" />
+                      <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  Legacy <code className="font-mono">gpt-4</code>,{" "}
+                  <code className="font-mono">gpt-4-turbo</code>, and{" "}
+                  <code className="font-mono">gpt-3.5-turbo</code> are also priced (no
+                  prompt-cache discount). &ldquo;Cached / 1K&rdquo; is blank for models that
+                  predate prompt caching — the default 50% fallback applies if hits are
+                  ever reported.
+                </p>
+              </TabsContent>
+
+              {/* ---- Anthropic ------------------------------------------ */}
+              <TabsContent value="anthropic" className="pt-3">
+                <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+                  <table className="w-full text-left">
+                    <thead className="bg-zinc-50 dark:bg-zinc-950">
+                      <tr>
+                        <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Model</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Input / 1K</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Output / 1K</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Cache read / 1K</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <PriceRow model="claude-opus-4-7" input="$0.015" output="$0.075" cached="$0.0015" />
+                      <PriceRow model="claude-opus-4-6" input="$0.015" output="$0.075" cached="$0.0015" />
+                      <PriceRow model="claude-opus-4-5" input="$0.015" output="$0.075" cached="$0.0015" />
+                      <PriceRow model="claude-sonnet-4-6" input="$0.003" output="$0.015" cached="$0.0003" />
+                      <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
+                      <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
+                      <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
+                      <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
+                      <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
+                      <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
+                      <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                  &ldquo;Cache read / 1K&rdquo; is Anthropic&apos;s{" "}
+                  <code className="font-mono">cache_read_input_tokens</code> rate — about
+                  10% of the standard input rate. Cache <em>write</em> tokens carry a
+                  1.25×–2× premium that the gateway does not yet track (see Known
+                  limitations below).
+                </p>
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          {/* Token categories */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+              Token categories
+            </h3>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FeatureItem title="input_tokens">
+                All prompt tokens sent to the model, including any that were
+                served from the provider&apos;s prompt cache.
+              </FeatureItem>
+              <FeatureItem title="output_tokens">
+                Completion tokens returned by the model. For o-series and GPT-5
+                reasoning models, hidden &ldquo;thinking&rdquo; tokens are
+                already included here and billed at the standard output rate.
+              </FeatureItem>
+              <FeatureItem title="cached_input_tokens">
+                Subset of <code className="font-mono">input_tokens</code> that
+                were served from the provider cache. Billed at a discounted
+                rate &mdash; about 50% of the input rate for OpenAI, 10% for
+                Anthropic. Zero when no cache hit occurred.
+              </FeatureItem>
+              <FeatureItem title="reasoning_tokens">
+                Subset of <code className="font-mono">output_tokens</code> for
+                o-series / GPT-5 extended thinking. Surfaced separately so you
+                can audit hidden &ldquo;thinking&rdquo; spend. Billed at the
+                standard output rate — there is no separate reasoning premium.
+              </FeatureItem>
+              <FeatureItem title="cache_creation (Anthropic only)">
+                Anthropic&apos;s{" "}
+                <code className="font-mono">cache_creation_input_tokens</code>{" "}
+                are billed by Anthropic at a 1.25×–2× write premium. The
+                gateway does not yet capture these tokens &mdash; see Known
+                limitations below.
+              </FeatureItem>
+            </ul>
+          </div>
+
+          {/* Formulas */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+              Cost formulas
+            </h3>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Both providers use the same algebraic shape. The only difference
+              is the cache discount rate: OpenAI&apos;s cached rate is ~50% of
+              the input rate; Anthropic&apos;s cache-read rate is ~10%.
+            </p>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  OpenAI
+                </p>
+                <CodeBlock language="text" code={`cost = ((input_tokens - cached_input_tokens) / 1000) × input_rate
+     + (cached_input_tokens / 1000) × cached_rate
+     + (output_tokens / 1000) × output_rate
+
+cached_rate = table value  OR  input_rate × 0.50 (default)`} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  Anthropic
+                </p>
+                <CodeBlock language="text" code={`cost = ((input_tokens - cached_input_tokens) / 1000) × input_rate
+     + (cached_input_tokens / 1000) × cache_read_rate
+     + (output_tokens / 1000) × output_rate
+
+cache_read_rate = table value  OR  input_rate × 0.10 (default)
+
+Note: Anthropic reports cache_read_input_tokens separately; the
+adapter folds it into input_tokens so both providers share the
+same formula and NormalizedUsage shape.`} />
+              </div>
+            </div>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              The result is rounded to 6 decimal places before being stored in
+              the <code className="font-mono">cost_usd</code> column (type{" "}
+              <code className="font-mono">numeric(12,&nbsp;6)</code>).
+            </p>
+          </div>
+
+          {/* Worked examples */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+              Worked examples
+            </h3>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  OpenAI gpt-4o with 50% cache hit
+                </p>
+                <CodeBlock language="text" code={`Model:  gpt-4o
+Rates:  input = $0.0025/1K   output = $0.010/1K   cached = $0.00125/1K
+
+input_tokens         = 2,000
+cached_input_tokens  = 1,000   (50% served from cache)
+output_tokens        =   200
+
+fresh input  = 2,000 − 1,000 = 1,000 tokens
+
+cost = (1,000 / 1,000) × $0.002500
+     + (1,000 / 1,000) × $0.001250
+     + (  200 / 1,000) × $0.010000
+     = $0.002500 + $0.001250 + $0.002000
+     = $0.005750`} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  Anthropic claude-3-5-sonnet with cache read
+                </p>
+                <CodeBlock language="text" code={`Model:  claude-3-5-sonnet-latest
+Rates:  input = $0.003/1K   output = $0.015/1K   cache_read = $0.0003/1K
+
+input_tokens         = 3,000   (includes 500 cache-read tokens folded in)
+cached_input_tokens  =   500
+output_tokens        =   150
+
+fresh input  = 3,000 − 500 = 2,500 tokens
+
+cost = (2,500 / 1,000) × $0.003000
+     + (  500 / 1,000) × $0.000300
+     + (  150 / 1,000) × $0.015000
+     = $0.007500 + $0.000150 + $0.002250
+     = $0.009900`} />
+              </div>
+            </div>
+          </div>
+
+          {/* NULL cost */}
+          <Callout tone="info" title="When cost_usd is NULL">
+            <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
+              <li>
+                <strong>Unknown model</strong> &mdash; the model is not in the
+                gateway pricing table. The server logs a one-time warning per
+                model. Add the model to{" "}
+                <code className="font-mono">src/lib/pricing.ts</code> to enable
+                cost tracking.
+              </li>
+              <li>
+                <strong>Pure failure with zero tokens</strong> &mdash; auth
+                errors, validation failures, and network errors that complete
+                before any tokens are billed produce NULL cost. If a partial
+                response was streamed and tokens were already counted before the
+                error, <code className="font-mono">cost_usd</code> is set.
+              </li>
+            </ul>
+            <p className="mt-2 text-sm">
+              NULL coalesces to{" "}
+              <code className="font-mono">$0</code> in analytics aggregates.
+              The raw column is NULL so you can filter for &ldquo;requests with
+              no trackable cost&rdquo; using{" "}
+              <code className="font-mono">cost_usd IS NULL</code>.
+            </p>
+          </Callout>
+
+          {/* Known limitations */}
+          <Callout tone="warning" title="Anthropic cache-creation not tracked">
+            Anthropic bills{" "}
+            <code className="font-mono">cache_creation_input_tokens</code> at a
+            1.25× premium (5-minute TTL) or 2× premium (1-hour TTL) above the
+            standard input rate. The gateway does not yet capture these tokens,
+            so the <em>first</em> request that warms a cache will show a
+            slightly lower <code className="font-mono">cost_usd</code> than
+            Anthropic&apos;s invoice. All subsequent requests that{" "}
+            <em>read</em> from the cache are tracked correctly via{" "}
+            <code className="font-mono">cached_input_tokens</code> and billed
+            at the 10% cache-read rate.
+          </Callout>
+
+          {/* Pricing sources */}
+          <Callout tone="info" title="Pricing sources">
+            <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
+              <li>
+                OpenAI rates:{" "}
+                <code className="font-mono">openai.com/api/pricing</code>
+              </li>
+              <li>
+                Anthropic rates:{" "}
+                <code className="font-mono">anthropic.com/pricing</code>
+              </li>
+            </ul>
+            <p className="mt-2 text-sm">
+              The gateway&apos;s pricing table (
+              <code className="font-mono">src/lib/pricing.ts</code>) is updated
+              periodically. Always cross-check against the live provider page
+              for billing-critical accuracy; unknown models log a server warning
+              and store <code className="font-mono">cost_usd = NULL</code> until
+              their rates are added.
+            </p>
+          </Callout>
+
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}

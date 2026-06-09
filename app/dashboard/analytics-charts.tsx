@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { formatCostUsd } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -144,12 +145,6 @@ function formatBucket(iso: string, bucket: Bucket): string {
 
 function hasActivity(data: AnalyticsResponse["timeseries"]): boolean {
   return data.some((d) => d.requests > 0);
-}
-
-function formatCost(value: number): string {
-  if (value === 0) return "$0";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  return `$${value.toFixed(4)}`;
 }
 
 function humanize(value: string): string {
@@ -281,14 +276,14 @@ export function CostOverTimeChart({
           {...axisProps}
         />
         <YAxis
-          tickFormatter={(v) => formatCost(Number(v))}
+          tickFormatter={(v) => formatCostUsd(Number(v))}
           width={72}
           {...axisProps}
         />
         <Tooltip
           contentStyle={tooltipStyle}
           labelFormatter={(v) => formatBucket(String(v), bucket)}
-          formatter={(value) => [formatCost(Number(value)), "Cost"]}
+          formatter={(value) => [formatCostUsd(Number(value)), "Cost"]}
           cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
         />
         <Area
@@ -724,7 +719,7 @@ export function DimensionBreakdownChart({
                 allowDecimals={isCost}
                 tickFormatter={(v) =>
                   isCost
-                    ? formatCost(Number(v))
+                    ? formatCostUsd(Number(v))
                     : numberFormatter.format(Number(v))
                 }
                 {...axisProps}
@@ -742,7 +737,7 @@ export function DimensionBreakdownChart({
                 cursor={{ fill: "var(--muted)", opacity: 0.5 }}
                 formatter={(value) => [
                   isCost
-                    ? formatCost(Number(value))
+                    ? formatCostUsd(Number(value))
                     : numberFormatter.format(Number(value)),
                   MEASURE_LABELS[measure],
                 ]}

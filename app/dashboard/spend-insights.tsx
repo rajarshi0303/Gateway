@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { cn, formatCostUsd } from "@/lib/utils";
 import type { AnalyticsResponse } from "./analytics-charts";
 
 const numberFormatter = new Intl.NumberFormat();
@@ -25,13 +25,6 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
   minute: "2-digit",
 });
-
-function formatCost(value: number | null): string {
-  if (value == null) return "—";
-  if (value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  return `$${value.toFixed(4)}`;
-}
 
 const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
@@ -123,7 +116,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
                       {numberFormatter.format(row.latency_ms)} ms
                     </TableCell>
                     <TableCell className="pr-6 text-right font-mono text-xs font-medium tabular-nums">
-                      {formatCost(row.cost_usd)}
+                      {formatCostUsd(row.cost_usd)}
                     </TableCell>
                   </TableRow>
                 ))}
