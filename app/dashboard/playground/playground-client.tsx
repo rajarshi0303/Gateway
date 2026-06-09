@@ -93,6 +93,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [perAttemptTimeoutSec, setPerAttemptTimeoutSec] = useState("");
   const [fallbackTargets, setFallbackTargets] = useState<FallbackTarget[]>([]);
 
+  // ── Response format / structured outputs ────────────────────────────────────
+  const [responseFormatMode, setResponseFormatMode] = useState<"off" | "json_object" | "json_schema">("off");
+  const [jsonSchemaName, setJsonSchemaName] = useState("response");
+  const [jsonSchemaText, setJsonSchemaText] = useState("");
+  const [showResponseFormat, setShowResponseFormat] = useState(false);
+
   // ── Provider-specific options (Anthropic) ──────────────────────────────────
   const [extendedThinking, setExtendedThinking] = useState(false);
   const [thinkingBudget, setThinkingBudget] = useState("5000");
@@ -171,6 +177,28 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           ? Object.fromEntries(validTags.map((t) => [t.key.trim(), t.value]))
           : undefined;
 
+      let responseFormatBody: Record<string, unknown> | undefined;
+      if (responseFormatMode === "json_object") {
+        responseFormatBody = { type: "json_object" };
+      } else if (responseFormatMode === "json_schema") {
+        let schema: unknown;
+        try {
+          schema = JSON.parse(jsonSchemaText || "{}");
+        } catch {
+          setIsStreaming(false);
+          toast.error("JSON Schema is not valid JSON. Fix it before sending.");
+          return;
+        }
+        responseFormatBody = {
+          type: "json_schema",
+          json_schema: {
+            name: jsonSchemaName.trim() || "response",
+            schema,
+            strict: true,
+          },
+        };
+      }
+
       const requestPayload: Record<string, unknown> = {
         model,
         system: system.trim() || undefined,
@@ -184,6 +212,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         stream: streamMode,
         providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
         metadata: metadataBody,
+        responseFormat: responseFormatBody,
       };
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
@@ -444,6 +473,82 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
                 />
               </button>
+            </div>
+
+            {/* ── Response Format ── */}
+            <div className="border-t border-border/50 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowResponseFormat((v) => !v)}
+                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+              >
+                Response Format
+                <ChevronDown
+                  className={cn(
+                    "size-3.5 text-muted-foreground transition-transform duration-200",
+                    showResponseFormat && "rotate-180",
+                  )}
+                />
+              </button>
+
+              {showResponseFormat && (
+                <div className="mt-3 flex flex-col gap-3">
+                  {/* Mode selector */}
+                  <div className="flex rounded-md border border-border text-xs overflow-hidden">
+                    {(["off", "json_object", "json_schema"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => { if (!isStreaming) setResponseFormatMode(mode); }}
+                        disabled={isStreaming}
+                        className={cn(
+                          "flex-1 px-2 py-1.5 text-center transition-colors disabled:opacity-50",
+                          mode !== "off" && "border-l border-border",
+                          responseFormatMode === mode
+                            ? "bg-foreground font-medium text-background"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {mode === "off" ? "None" : mode === "json_object" ? "JSON Object" : "JSON Schema"}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* JSON Schema sub-controls */}
+                  {responseFormatMode === "json_schema" && (
+                    <>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-foreground">Schema name</label>
+                        <Input
+                          value={jsonSchemaName}
+                          onChange={(e) => setJsonSchemaName(e.target.value)}
+                          placeholder="response"
+                          disabled={isStreaming}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs font-medium text-foreground">JSON Schema</label>
+                        <Textarea
+                          value={jsonSchemaText}
+                          onChange={(e) => setJsonSchemaText(e.target.value)}
+                          placeholder={'{\n  "type": "object",\n  "properties": {\n    "answer": { "type": "string" }\n  },\n  "required": ["answer"]\n}'}
+                          className="min-h-32 font-mono text-xs"
+                          disabled={isStreaming}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {/* Provider compatibility note */}
+                  {responseFormatMode !== "off" && (
+                    <p className="text-[11px] text-muted-foreground">
+                      {responseFormatMode === "json_schema"
+                        ? "Strictly enforced on OpenAI gpt-4o / o-series. Anthropic receives a best-effort system prompt instruction."
+                        : "Enforced on OpenAI models. Anthropic receives a best-effort system prompt instruction."}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* ── Provider Options (Anthropic only) ── */}
@@ -1073,6 +1178,26 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                     .filter((t) => t.key.trim().length > 0)
                     .map((t) => [t.key.trim(), t.value]),
                 )
+              : undefined
+          }
+          responseFormat={
+            responseFormatMode === "json_object"
+              ? { type: "json_object" }
+              : responseFormatMode === "json_schema"
+              ? (() => {
+                  try {
+                    return {
+                      type: "json_schema" as const,
+                      json_schema: {
+                        name: jsonSchemaName.trim() || "response",
+                        schema: JSON.parse(jsonSchemaText || "{}"),
+                        strict: true,
+                      },
+                    };
+                  } catch {
+                    return undefined;
+                  }
+                })()
               : undefined
           }
         />

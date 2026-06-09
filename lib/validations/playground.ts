@@ -60,6 +60,19 @@ export const playgroundChatSchema = z.object({
         .optional(),
     })
     .optional(),
+  responseFormat: z
+    .discriminatedUnion("type", [
+      z.object({ type: z.literal("json_object") }),
+      z.object({
+        type: z.literal("json_schema"),
+        json_schema: z.object({
+          name: z.string().min(1).max(64),
+          schema: z.record(z.string(), z.unknown()),
+          strict: z.boolean().optional(),
+        }),
+      }),
+    ])
+    .optional(),
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;

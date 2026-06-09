@@ -63,6 +63,7 @@ export async function POST(req: Request): Promise<Response> {
     stream: streamMode = true,
     providerOptions,
     metadata,
+    responseFormat,
   } = parsed.data;
 
   const { getToken } = await auth();
@@ -93,6 +94,7 @@ export async function POST(req: Request): Promise<Response> {
     ...(timeoutCfg !== undefined && { timeout: timeoutCfg }),
     ...(providerOptions !== undefined && { provider_options: providerOptions }),
     ...(metadata !== undefined && { metadata }),
+    ...(responseFormat !== undefined && { response_format: responseFormat }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────
