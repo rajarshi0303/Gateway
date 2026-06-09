@@ -376,6 +376,19 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   // ── Metadata tags ───────────────────────────────────────────────────────────
   const [metadataTags, setMetadataTags] = useState<{ key: string; value: string }[]>([]);
 
+  // ── API mode ────────────────────────────────────────────────────────────────
+  const [apiMode, setApiMode] = useState<"chat" | "responses">("chat");
+  const isResponsesMode = apiMode === "responses";
+
+  // Snap to the first OpenAI model when switching into Responses mode if an
+  // Anthropic model is currently selected (Responses API is OpenAI-only).
+  useEffect(() => {
+    if (isResponsesMode && modelProvider(model) !== "openai") {
+      const firstOpenAI = PLAYGROUND_MODEL_GROUPS.find((g) => g.key === "openai")?.models[0];
+      if (firstOpenAI) setModel(firstOpenAI.id);
+    }
+  }, [isResponsesMode]);
+
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [streamMode, setStreamMode] = useState(true);
   const [showCode, setShowCode] = useState(false);
@@ -516,7 +529,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
 
-      const res = await fetch("/api/playground/chat", {
+      const endpoint = isResponsesMode ? "/api/playground/responses" : "/api/playground/chat";
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
@@ -724,6 +738,35 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             <CardTitle className="text-base">Settings</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            {/* ── API Mode ── */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-foreground">API Mode</label>
+              <div className="flex rounded-md border border-border text-xs overflow-hidden">
+                {(["chat", "responses"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => { if (!isStreaming) setApiMode(mode); }}
+                    disabled={isStreaming}
+                    className={cn(
+                      "flex-1 px-2 py-1.5 text-center transition-colors disabled:opacity-50",
+                      mode === "responses" && "border-l border-border",
+                      apiMode === mode
+                        ? "bg-foreground font-medium text-background"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {mode === "chat" ? "Chat Completions" : "Responses API"}
+                  </button>
+                ))}
+              </div>
+              {isResponsesMode && (
+                <p className="text-[11px] text-muted-foreground">
+                  OpenAI models only · No fallback or retry
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-foreground">
                 Model
@@ -745,16 +788,18 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {PLAYGROUND_MODEL_GROUPS.map((group) => (
-                    <SelectGroup key={group.key}>
-                      <SelectLabel>{group.provider}</SelectLabel>
-                      {group.models.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  ))}
+                  {PLAYGROUND_MODEL_GROUPS
+                    .filter((group) => !isResponsesMode || group.key === "openai")
+                    .map((group) => (
+                      <SelectGroup key={group.key}>
+                        <SelectLabel>{group.provider}</SelectLabel>
+                        {group.models.map((m) => (
+                          <SelectItem key={m.id} value={m.id}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
@@ -857,7 +902,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             </div>
 
             {/* ── Response Format ── */}
-            <div className="border-t border-border/50 pt-3">
+            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowResponseFormat((v) => !v)}
@@ -930,10 +975,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* ── Tools ── */}
-            <div className="border-t border-border/50 pt-3">
+            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowTools((v) => !v)}
@@ -1076,7 +1121,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* ── Provider Options (Anthropic only) ── */}
             {modelProvider(model) === "anthropic" && (
@@ -1204,8 +1249,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               </div>
             )}
 
-            {/* ── Reliability ── */}
-            <div className="border-t border-border/50 pt-3">
+            {/* ── Reliability (hidden in Responses mode — not supported by that API) ── */}
+            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowReliability((v) => !v)}
@@ -1370,7 +1415,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
 
             {/* ── Metadata ── */}
             <div className="border-t border-border/50 pt-3">
@@ -1765,6 +1810,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           model={model}
           system={system}
           messages={codeMessages}
+          apiMode={apiMode}
           temperature={temperature}
           maxTokens={maxTokens}
           topP={topP}
