@@ -61,6 +61,7 @@ export type PlaygroundCodeProps = {
   responseFormat?: ResponseFormat;
   tools?: ToolDef[];
   toolChoice?: "auto" | "required" | "none";
+  apiMode?: "chat" | "responses";
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -208,7 +209,7 @@ function renderMsgTS(m: SnippetMsg): string {
     return `    { role: "tool", tool_call_id: ${JSON.stringify(m.tool_call_id)}, content: ${JSON.stringify(m.content)} },`;
   }
   // assistant with tool_calls — render as indented JSON object
-  if (m.toolCalls && m.toolCalls.length > 0) {
+  if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) {
     const obj = {
       role: "assistant",
       content: m.content || null,
@@ -231,7 +232,7 @@ function renderMsgPy(m: SnippetMsg): string {
   if (m.role === "tool") {
     return `        ${toPyVal({ role: "tool", tool_call_id: m.tool_call_id, content: m.content }, 2)},`;
   }
-  if (m.toolCalls && m.toolCalls.length > 0) {
+  if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) {
     const obj = {
       role: "assistant",
       content: m.content || null,
@@ -246,9 +247,190 @@ function renderMsgPy(m: SnippetMsg): string {
   return `        {"role": "assistant", "content": ${JSON.stringify(m.content)}},`;
 }
 
+// Responses API messages: only user/assistant turns (system → instructions, tool calls excluded).
+function resolvedResponsesMsgs(messages: Message[]): Array<{ role: "user" | "assistant"; content: string }> {
+  const meaningful = messages.filter((m): m is Extract<Message, { role: "user" | "assistant" }> =>
+    m.role === "user" || m.role === "assistant",
+  );
+  if (meaningful.length === 0) return [{ role: "user", content: "Your message here" }];
+  return meaningful.map((m) => ({ role: m.role, content: m.content ?? "" }));
+}
+
+// ── TypeScript (Responses API) ────────────────────────────────────────────────
+
+function buildTSResponses(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+  const { shown, omitted } = truncated(
+    resolvedResponsesMsgs(p.messages).map((m) => ({ ...m, toolCalls: undefined as undefined })),
+    8,
+  );
+
+  const msgLines: string[] = shown.flatMap((m, i) => {
+    const line = `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
+    if (omitted > 0 && i === shown.length - 1) {
+      return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+    }
+    return [line];
+  });
+
+  const params: string[] = [];
+  if (p.system.trim()) params.push(`  instructions: ${JSON.stringify(p.system.trim())},`);
+  if (p.temperature !== "") params.push(`  temperature: ${parseFloat(p.temperature)},`);
+  if (p.maxTokens !== "") params.push(`  max_output_tokens: ${parseInt(p.maxTokens, 10)},`);
+  if (p.topP !== "") params.push(`  top_p: ${parseFloat(p.topP)},`);
+  params.push(`  stream: ${p.streamMode},`);
+
+  if (p.metadata && Object.keys(p.metadata).length > 0) {
+    const lines = JSON.stringify(p.metadata, null, 2).split("\n");
+    params.push(lines.map((l, i) => (i === 0 ? `  metadata: ${l}` : `  ${l}`)).join("\n") + ",");
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
+    `import OpenAI from "openai";`,
+    ``,
+    `const client = new OpenAI({`,
+    `  apiKey: "${key}",`,
+    `  baseURL: "${base}/openai/v1",`,
+    `});`,
+    ``,
+    `const ${callName} = await client.responses.create({`,
+    `  model: "${p.model}",`,
+    `  input: [`,
+    ...msgLines,
+    `  ],`,
+    ...params,
+    `});`,
+  ];
+
+  if (p.streamMode) {
+    lines.push(
+      ``,
+      `for await (const event of ${callName}) {`,
+      `  if (event.type === "response.output_text.delta") {`,
+      `    process.stdout.write(event.delta);`,
+      `  }`,
+      `}`,
+    );
+  } else {
+    lines.push(``, `console.log(${callName}.output_text);`);
+  }
+
+  return lines.join("\n");
+}
+
+// ── Python (Responses API) ────────────────────────────────────────────────────
+
+function buildPythonResponses(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+  const msgs = resolvedResponsesMsgs(p.messages);
+  const { shown, omitted } = truncated(
+    msgs.map((m) => ({ ...m, toolCalls: undefined as undefined })),
+    8,
+  );
+
+  const msgLines: string[] = shown.flatMap((m, i) => {
+    const line = `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
+    if (omitted > 0 && i === shown.length - 1) {
+      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+    }
+    return [line];
+  });
+
+  const params: string[] = [];
+  if (p.system.trim()) params.push(`    instructions=${JSON.stringify(p.system.trim())},`);
+  if (p.temperature !== "") params.push(`    temperature=${parseFloat(p.temperature)},`);
+  if (p.maxTokens !== "") params.push(`    max_output_tokens=${parseInt(p.maxTokens, 10)},`);
+  if (p.topP !== "") params.push(`    top_p=${parseFloat(p.topP)},`);
+  params.push(`    stream=${p.streamMode ? "True" : "False"},`);
+
+  if (p.metadata && Object.keys(p.metadata).length > 0) {
+    params.push(`    metadata=${toPyVal(p.metadata, 1)},`);
+  }
+
+  const callName = p.streamMode ? "stream" : "response";
+  const lines = [
+    `from openai import OpenAI`,
+    ``,
+    `client = OpenAI(`,
+    `    api_key="${key}",`,
+    `    base_url="${base}/openai/v1",`,
+    `)`,
+    ``,
+    `${callName} = client.responses.create(`,
+    `    model="${p.model}",`,
+    `    input=[`,
+    ...msgLines,
+    `    ],`,
+    ...params,
+    `)`,
+  ];
+
+  if (p.streamMode) {
+    lines.push(
+      ``,
+      `for event in ${callName}:`,
+      `    if event.type == "response.output_text.delta":`,
+      `        print(event.delta, end="", flush=True)`,
+    );
+  } else {
+    lines.push(``, `print(${callName}.output_text)`);
+  }
+
+  return lines.join("\n");
+}
+
+// ── curl (Responses API) ──────────────────────────────────────────────────────
+
+function buildCurlResponses(p: PlaygroundCodeProps): string {
+  const key = "YOUR_API_KEY";
+  const base = p.gatewayUrl || "https://your-gateway.com";
+
+  const allMsgs = resolvedResponsesMsgs(p.messages);
+  const omitted = allMsgs.length > 6 ? allMsgs.length - 6 : 0;
+  const msgs = omitted > 0 ? allMsgs.slice(-6) : allMsgs;
+
+  const inputItems = msgs.map((m) => ({ role: m.role, content: m.content }));
+  const body: Record<string, unknown> = {
+    model: p.model,
+    // omitted > 0 note is injected as a comment in the serialised JSON below
+    input: inputItems,
+  };
+  if (p.system.trim()) body.instructions = p.system.trim();
+  if (p.temperature !== "") body.temperature = parseFloat(p.temperature);
+  if (p.maxTokens !== "") body.max_output_tokens = parseInt(p.maxTokens, 10);
+  if (p.topP !== "") body.top_p = parseFloat(p.topP);
+  body.stream = p.streamMode;
+  if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
+
+  let json = JSON.stringify(body, null, 2)
+    .split("\n")
+    .map((line, i) => (i === 0 ? line : `    ${line}`))
+    .join("\n");
+
+  // Inject a truncation note directly after the opening bracket of "input"
+  // so readers know earlier messages were omitted (curl can't hold comments).
+  if (omitted > 0) {
+    json = json.replace(
+      `"input": [`,
+      `"input": [  /* … ${omitted} earlier message${omitted > 1 ? "s" : ""} omitted */`,
+    );
+  }
+
+  return [
+    `curl ${base}/openai/v1/responses \\`,
+    `  -H "Content-Type: application/json" \\`,
+    `  -H "Authorization: Bearer ${key}" \\`,
+    `  -d '${json}'`,
+  ].join("\n");
+}
+
 // ── TypeScript ────────────────────────────────────────────────────────────────
 
 function buildTS(p: PlaygroundCodeProps): string {
+  if (p.apiMode === "responses") return buildTSResponses(p);
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
   const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
@@ -364,6 +546,7 @@ function buildTS(p: PlaygroundCodeProps): string {
 // ── Python ────────────────────────────────────────────────────────────────────
 
 function buildPython(p: PlaygroundCodeProps): string {
+  if (p.apiMode === "responses") return buildPythonResponses(p);
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
   const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
@@ -458,6 +641,7 @@ function buildPython(p: PlaygroundCodeProps): string {
 // ── curl ──────────────────────────────────────────────────────────────────────
 
 function buildCurl(p: PlaygroundCodeProps): string {
+  if (p.apiMode === "responses") return buildCurlResponses(p);
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
 

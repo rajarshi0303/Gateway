@@ -122,3 +122,23 @@ export const playgroundChatSchema = z.object({
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+// ── Responses API ─────────────────────────────────────────────────────────────
+// User/assistant turns only — tool calls in Responses mode are out of scope.
+const responsesMessageSchema = z.discriminatedUnion("role", [
+  z.object({ role: z.literal("user"), content: z.string().min(1).max(32000) }),
+  z.object({ role: z.literal("assistant"), content: z.string().max(32000).nullable() }),
+]);
+
+export const playgroundResponsesSchema = z.object({
+  model:       z.string().min(1).max(200),
+  system:      z.string().max(8000).optional(),     // forwarded as `instructions`
+  messages:    z.array(responsesMessageSchema).min(1).max(50),
+  temperature: z.number().min(0).max(2).optional(),
+  maxTokens:   z.number().int().min(1).max(16384).optional(),  // forwarded as `max_output_tokens`
+  topP:        z.number().min(0).max(1).optional(),
+  stream:      z.boolean().optional(),
+  metadata:    z.record(z.string(), z.string()).optional(),
+});
+
+export type PlaygroundResponsesInput = z.infer<typeof playgroundResponsesSchema>;

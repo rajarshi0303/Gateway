@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import OpenAI from "openai";
 import { playgroundChatSchema } from "@/lib/validations/playground";
+import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 
 // Clerk server auth + streaming need the Node.js runtime (not Edge).
 export const runtime = "nodejs";
@@ -24,35 +25,7 @@ function jsonError(message: string, status: number): Response {
   });
 }
 
-// Gateway observability headers forwarded verbatim to the browser.
-const GATEWAY_HEADERS = [
-  "x-request-id",
-  "x-ratelimit-limit-requests",
-  "x-ratelimit-remaining-requests",
-  "x-ratelimit-reset-requests",
-  "x-ratelimit-limit-tokens",
-  "x-ratelimit-remaining-tokens",
-  "x-ratelimit-reset-tokens",
-  "x-ratelimit-limit-input-tokens",
-  "x-ratelimit-remaining-input-tokens",
-  "x-ratelimit-reset-input-tokens",
-  "x-ratelimit-limit-output-tokens",
-  "x-ratelimit-remaining-output-tokens",
-  "x-ratelimit-reset-output-tokens",
-  "anthropic-ratelimit-requests-limit",
-  "anthropic-ratelimit-requests-remaining",
-  "anthropic-ratelimit-requests-reset",
-  "anthropic-ratelimit-tokens-limit",
-  "anthropic-ratelimit-tokens-remaining",
-  "anthropic-ratelimit-tokens-reset",
-  "anthropic-ratelimit-input-tokens-limit",
-  "anthropic-ratelimit-input-tokens-remaining",
-  "anthropic-ratelimit-input-tokens-reset",
-  "anthropic-ratelimit-output-tokens-limit",
-  "anthropic-ratelimit-output-tokens-remaining",
-  "anthropic-ratelimit-output-tokens-reset",
-  "retry-after",
-] as const;
+// GATEWAY_HEADERS imported from @/lib/playground-gateway
 
 function pickGatewayHeaders(src: Headers): Record<string, string> {
   const out: Record<string, string> = {};
