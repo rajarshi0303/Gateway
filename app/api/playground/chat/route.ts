@@ -117,7 +117,8 @@ export async function POST(req: Request): Promise<Response> {
     tool_choice,
   } = parsed.data;
 
-  const { getToken } = await auth();
+  const { userId, orgId, getToken } = await auth();
+  if (!userId || !orgId) return jsonError("Unauthorized.", 401);
   const bearerToken = await getToken();
   if (!bearerToken) return jsonError("No active session.", 401);
 
@@ -172,6 +173,7 @@ export async function POST(req: Request): Promise<Response> {
     try {
       const { data, response: rawRes } = await client.chat.completions.create(
         { ...sharedParams, stream: false } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming,
+        { signal: req.signal },
       ).withResponse();
       completion = data;
       gwHeaders = pickGatewayHeaders(rawRes.headers);
@@ -224,6 +226,7 @@ export async function POST(req: Request): Promise<Response> {
         stream: true,
         stream_options: { include_usage: true },
       } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming,
+      { signal: req.signal },
     ).withResponse();
     stream = data;
     gwHeaders = pickGatewayHeaders(rawRes.headers);
@@ -257,6 +260,7 @@ export async function POST(req: Request): Promise<Response> {
         // all arguments to stream in.
         const tcNameEmitted = new Set<number>();
         for await (const chunk of stream) {
+          if (req.signal.aborted) break;
           const delta = chunk.choices[0]?.delta;
           if (delta?.content) controller.enqueue(ndjson({ t: "d", c: delta.content }));
           if (delta?.tool_calls) {

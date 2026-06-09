@@ -466,6 +466,17 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
       // Build tool definitions.
       const validTools = tools.filter((t) => t.name.trim().length > 0);
+      for (const t of validTools) {
+        if (t.parametersText?.trim()) {
+          try {
+            JSON.parse(t.parametersText);
+          } catch {
+            setIsStreaming(false);
+            toast.error(`Tool "${t.name.trim()}" has invalid JSON in parameters. Fix it before sending.`);
+            return;
+          }
+        }
+      }
       const toolsBody =
         validTools.length > 0
           ? validTools.map((t) => {
@@ -557,65 +568,82 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       let streamedContent = "";
       let streamedToolCalls: ToolCallItem[] | undefined;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+      function processStreamEvent(event: PlaygroundStreamLine) {
+        if (event.t === "d") {
+          const delta = event.c;
+          streamedContent += delta;
+          setMessages((prev) => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last?.role === "assistant") {
+              updated[updated.length - 1] = { ...last, content: last.content + delta };
+            }
+            return updated;
+          });
+        } else if (event.t === "tc") {
+          streamedToolCalls = event.calls as ToolCallItem[];
+          setMessages((prev) => {
+            const updated = [...prev];
+            const last = updated[updated.length - 1];
+            if (last?.role === "assistant") {
+              updated[updated.length - 1] = {
+                role: "assistant",
+                content: last.content,
+                toolCalls: streamedToolCalls,
+              };
+            }
+            return updated;
+          });
+        } else if (event.t === "u") {
+          const newUsage: Usage = {
+            promptTokens: event.p,
+            completionTokens: event.c,
+            ...(event.ca !== undefined && event.ca > 0 ? { cachedTokens: event.ca } : {}),
+            ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
+          };
+          setUsage(newUsage);
+          setLastResponseData({
+            content: streamedContent,
+            ...(streamedToolCalls && { toolCalls: streamedToolCalls }),
+            usage: newUsage,
+            headers: capturedHeaders,
+          });
+        }
+      }
 
+      function drainBuffer() {
         let newlineIndex: number;
         while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
           const line = buffer.slice(0, newlineIndex).trim();
           buffer = buffer.slice(newlineIndex + 1);
           if (!line) continue;
-
           let event: PlaygroundStreamLine;
           try {
             event = JSON.parse(line) as PlaygroundStreamLine;
           } catch {
             continue;
           }
-
-          if (event.t === "d") {
-            const delta = event.c;
-            streamedContent += delta;
-            setMessages((prev) => {
-              const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last?.role === "assistant") {
-                updated[updated.length - 1] = { ...last, content: last.content + delta };
-              }
-              return updated;
-            });
-          } else if (event.t === "tc") {
-            streamedToolCalls = event.calls as ToolCallItem[];
-            setMessages((prev) => {
-              const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last?.role === "assistant") {
-                updated[updated.length - 1] = {
-                  role: "assistant",
-                  content: last.content,
-                  toolCalls: streamedToolCalls,
-                };
-              }
-              return updated;
-            });
-          } else if (event.t === "u") {
-            const newUsage: Usage = {
-              promptTokens: event.p,
-              completionTokens: event.c,
-              ...(event.ca !== undefined && event.ca > 0 ? { cachedTokens: event.ca } : {}),
-              ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
-            };
-            setUsage(newUsage);
-            setLastResponseData({
-              content: streamedContent,
-              ...(streamedToolCalls && { toolCalls: streamedToolCalls }),
-              usage: newUsage,
-              headers: capturedHeaders,
-            });
-          }
+          processStreamEvent(event);
         }
+      }
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          // Flush any pending multibyte state and process remaining buffer.
+          buffer += decoder.decode();
+          const remaining = buffer.trim();
+          if (remaining) {
+            try {
+              processStreamEvent(JSON.parse(remaining) as PlaygroundStreamLine);
+            } catch {
+              // ignore malformed trailing bytes
+            }
+          }
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        drainBuffer();
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
