@@ -12,7 +12,18 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-type Message = { role: string; content: string };
+type ToolCallItem = { id: string; name: string; arguments: string };
+type Message =
+  | { role: "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+// Internal type for messages ready to be rendered in snippets.
+type SnippetMsg =
+  | { role: "system" | "user"; content: string }
+  | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
 
@@ -139,27 +150,100 @@ function toPyVal(v: unknown, depth = 0): string {
   return JSON.stringify(v);
 }
 
-function resolvedMsgs(
-  system: string,
-  messages: Message[],
-): { role: string; content: string }[] {
-  const out: { role: string; content: string }[] = [];
+function resolvedMsgs(system: string, messages: Message[]): SnippetMsg[] {
+  const out: SnippetMsg[] = [];
   if (system.trim()) out.push({ role: "system", content: system.trim() });
-  const nonempty = messages.filter((m) => m.content.trim());
-  if (nonempty.length === 0) {
+  const meaningful = messages.filter((m) => {
+    if (m.role === "tool") return true;
+    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
+    return m.content.trim().length > 0;
+  });
+  if (meaningful.length === 0) {
     out.push({ role: "user", content: "Your message here" });
-  } else {
-    out.push(...nonempty);
+    return out;
+  }
+  for (const m of meaningful) {
+    if (m.role === "tool") {
+      out.push({ role: "tool", tool_call_id: m.tool_call_id, content: m.content });
+    } else if (m.role === "assistant") {
+      out.push({ role: "assistant", content: m.content, ...(m.toolCalls && { toolCalls: m.toolCalls }) });
+    } else {
+      out.push({ role: "user", content: m.content });
+    }
   }
   return out;
 }
 
-function truncated(msgs: { role: string; content: string }[], limit: number) {
+function truncated(msgs: SnippetMsg[], limit: number) {
   if (msgs.length <= limit) return { shown: msgs, omitted: 0 };
   return {
     shown: [...msgs.slice(0, Math.floor(limit / 2)), ...msgs.slice(-1)],
     omitted: msgs.length - Math.floor(limit / 2) - 1,
   };
+}
+
+// Convert a SnippetMsg to a plain API message object (used in curl/JSON body).
+function toApiObj(m: SnippetMsg): Record<string, unknown> {
+  if (m.role === "tool") return { role: "tool", tool_call_id: m.tool_call_id, content: m.content };
+  if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) {
+    return {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+  }
+  return { role: m.role, content: (m as { content: string }).content };
+}
+
+// Render a single message as TypeScript source lines (may be multi-line).
+function renderMsgTS(m: SnippetMsg): string {
+  if (m.role === "user" || m.role === "system") {
+    return `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
+  }
+  if (m.role === "tool") {
+    return `    { role: "tool", tool_call_id: ${JSON.stringify(m.tool_call_id)}, content: ${JSON.stringify(m.content)} },`;
+  }
+  // assistant with tool_calls — render as indented JSON object
+  if (m.toolCalls && m.toolCalls.length > 0) {
+    const obj = {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+    return JSON.stringify(obj, null, 2).split("\n").map((l) => `    ${l}`).join("\n") + ",";
+  }
+  return `    { role: "assistant", content: ${JSON.stringify(m.content)} },`;
+}
+
+// Render a single message as Python source lines (may be multi-line).
+function renderMsgPy(m: SnippetMsg): string {
+  if (m.role === "user" || m.role === "system") {
+    return `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
+  }
+  if (m.role === "tool") {
+    return `        ${toPyVal({ role: "tool", tool_call_id: m.tool_call_id, content: m.content }, 2)},`;
+  }
+  if (m.toolCalls && m.toolCalls.length > 0) {
+    const obj = {
+      role: "assistant",
+      content: m.content || null,
+      tool_calls: m.toolCalls.map((tc) => ({
+        id: tc.id,
+        type: "function",
+        function: { name: tc.name, arguments: tc.arguments },
+      })),
+    };
+    return `        ${toPyVal(obj, 2)},`;
+  }
+  return `        {"role": "assistant", "content": ${JSON.stringify(m.content)}},`;
 }
 
 // ── TypeScript ────────────────────────────────────────────────────────────────
@@ -170,11 +254,11 @@ function buildTS(p: PlaygroundCodeProps): string {
   const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
 
   const msgLines: string[] = shown.flatMap((m, i) => {
-    const line = `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
+    const lines = renderMsgTS(m).split("\n");
     if (omitted > 0 && i === shown.length - 1) {
-      return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+      return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, ...lines];
     }
-    return [line];
+    return lines;
   });
 
   const params: string[] = [];
@@ -285,11 +369,11 @@ function buildPython(p: PlaygroundCodeProps): string {
   const { shown, omitted } = truncated(resolvedMsgs(p.system, p.messages), 8);
 
   const msgLines: string[] = shown.flatMap((m, i) => {
-    const line = `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
+    const lines = renderMsgPy(m).split("\n");
     if (omitted > 0 && i === shown.length - 1) {
-      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, ...lines];
     }
-    return [line];
+    return lines;
   });
 
   const params: string[] = [];
@@ -381,7 +465,7 @@ function buildCurl(p: PlaygroundCodeProps): string {
   const allMsgs = resolvedMsgs(p.system, p.messages);
   const msgs = allMsgs.length > 6 ? allMsgs.slice(-6) : allMsgs;
 
-  const body: Record<string, unknown> = { model: p.model, messages: msgs };
+  const body: Record<string, unknown> = { model: p.model, messages: msgs.map(toApiObj) };
   if (p.temperature !== "") body.temperature = parseFloat(p.temperature);
   if (p.maxTokens !== "") body.max_tokens = parseInt(p.maxTokens, 10);
   if (p.topP !== "") body.top_p = parseFloat(p.topP);

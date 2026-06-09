@@ -252,17 +252,31 @@ export async function POST(req: Request): Promise<Response> {
         let usage: OpenAI.Chat.Completions.ChatCompletionChunk["usage"] = null;
         // Accumulate streaming tool call argument fragments keyed by index.
         const tcAcc = new Map<number, { id: string; name: string; arguments: string }>();
+        // Track which indices have had their name emitted so we can show the
+        // tool call name in the UI as soon as it's known, without waiting for
+        // all arguments to stream in.
+        const tcNameEmitted = new Set<number>();
         for await (const chunk of stream) {
           const delta = chunk.choices[0]?.delta;
           if (delta?.content) controller.enqueue(ndjson({ t: "d", c: delta.content }));
           if (delta?.tool_calls) {
+            let hasNewName = false;
             for (const tc of delta.tool_calls) {
               const existing = tcAcc.get(tc.index) ?? { id: "", name: "", arguments: "" };
-              tcAcc.set(tc.index, {
+              const updated = {
                 id: tc.id ?? existing.id,
                 name: tc.function?.name ?? existing.name,
                 arguments: existing.arguments + (tc.function?.arguments ?? ""),
-              });
+              };
+              tcAcc.set(tc.index, updated);
+              if (updated.name && !tcNameEmitted.has(tc.index)) {
+                tcNameEmitted.add(tc.index);
+                hasNewName = true;
+              }
+            }
+            if (hasNewName) {
+              const calls = [...tcAcc.entries()].sort(([a], [b]) => a - b).map(([, v]) => v);
+              controller.enqueue(ndjson({ t: "tc", calls }));
             }
           }
           if (chunk.usage) usage = chunk.usage;

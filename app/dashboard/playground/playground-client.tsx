@@ -679,11 +679,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     setLastResponseData(null);
   }
 
-  // Messages passed to the code panel — user/assistant with text only.
-  const codeMessages = messages
-    .filter((m): m is { role: "user" | "assistant"; content: string } =>
-      (m.role === "user" || m.role === "assistant") && m.content.trim().length > 0,
-    );
+  // Full message history for the code panel (includes tool calls and results).
+  const codeMessages = messages;
 
   // Last assistant message with tool calls (for showing result inputs).
   const lastMsg = messages[messages.length - 1];
@@ -746,11 +743,13 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   onChange={(e) => setTemperature(e.target.value)}
                   placeholder="1"
                   min={0}
-                  max={2}
+                  max={modelProvider(model) === "anthropic" ? 1 : 2}
                   step={0.1}
                   disabled={isStreaming}
                 />
-                <span className="text-[11px] text-muted-foreground">0 – 2</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {modelProvider(model) === "anthropic" ? "0 – 1" : "0 – 2"}
+                </span>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label className="text-sm font-medium text-foreground">
@@ -1070,6 +1069,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
                 {showProviderOptions && (
                   <div className="mt-3 flex flex-col gap-3">
+                    <p className="text-[11px] text-muted-foreground">
+                      Prompt caching requires <code className="font-mono">cache_control</code> markers on messages, which the playground does not expose. Cached token counts will appear in usage stats only when the gateway applies automatic caching.
+                    </p>
                     {/* Extended Thinking */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex flex-col gap-0.5">
@@ -1077,7 +1079,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                           Extended Thinking
                         </label>
                         <span className="text-[11px] text-muted-foreground">
-                          Chain-of-thought reasoning
+                          Chain-of-thought reasoning — thinking content is not shown in the playground
                         </span>
                       </div>
                       <button
