@@ -6,7 +6,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { cn, formatCostUsd } from "@/lib/utils";
 
 // One limiter's state from the normalized rate_limit snapshot (migration 015).
 // resetAt is an absolute ISO timestamp (OpenAI durations + Anthropic RFC 3339
@@ -80,13 +80,6 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 const numberFormatter = new Intl.NumberFormat();
-
-function formatCost(value: number | null): string {
-  if (value == null) return "—";
-  if (value === 0) return "$0";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  return `$${value.toFixed(4)}`;
-}
 
 function formatTokenCount(value: number): string {
   return value === 0 ? "—" : numberFormatter.format(value);
@@ -313,7 +306,7 @@ export const columns: ColumnDef<RequestLog>[] = [
     meta: { align: "right" },
     cell: ({ row }) => (
       <span className="font-mono text-xs font-medium tabular-nums">
-        {formatCost(row.original.cost_usd)}
+        {formatCostUsd(row.original.cost_usd)}
       </span>
     ),
   },

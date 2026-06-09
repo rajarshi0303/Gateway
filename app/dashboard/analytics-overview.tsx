@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { formatCostUsd } from "@/lib/utils";
 import {
   StatCard,
   type StatDelta,
@@ -50,12 +51,6 @@ const numberFormatter = new Intl.NumberFormat();
 const compactFormatter = new Intl.NumberFormat(undefined, {
   notation: "compact",
 });
-
-function formatCost(value: number): string {
-  if (value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  return `$${value.toFixed(2)}`;
-}
 
 function computeDelta(
   current: number,
@@ -358,7 +353,7 @@ function AnalyticsContent({
           <StatCard
             size="hero"
             label="Total cost"
-            value={formatCost(summary.total_cost)}
+            value={formatCostUsd(summary.total_cost)}
             icon={DollarSign}
             delta={computeDelta(summary.total_cost, prev.total_cost, false)}
           />
@@ -376,7 +371,7 @@ function AnalyticsContent({
             value={`${errorRate.toFixed(1)}%`}
             icon={AlertTriangle}
             delta={computeDelta(errorRate, prevErrorRate, false)}
-            hint={`${numberFormatter.format(summary.error_count)} error${summary.error_count === 1 ? "" : "s"} · ${formatCost(summary.failed_cost)} wasted`}
+            hint={`${numberFormatter.format(summary.error_count)} error${summary.error_count === 1 ? "" : "s"} · ${formatCostUsd(summary.failed_cost)} wasted`}
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
