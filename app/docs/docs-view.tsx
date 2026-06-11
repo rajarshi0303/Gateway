@@ -247,6 +247,30 @@ const RESPONSES_PY = `response = client.responses.create(
 
 print(response.output_text)`;
 
+// Cost in API responses
+const COST_USD_TS = `const completion = await openai.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Hello!" }],
+});
+
+// The gateway injects cost_usd into the usage object.
+// Cast to access it — the OpenAI SDK type doesn't include this gateway field.
+// cost_usd may be undefined at runtime if the gateway does not inject it
+// (e.g. staging without the cost layer). Treat undefined the same as null.
+const usage = completion.usage as typeof completion.usage & { cost_usd?: number | null };
+console.log(usage?.cost_usd ?? null);    // e.g. 0.000020 (null for unpriced models)
+console.log(usage?.total_tokens);`;
+
+const GATEWAY_METADATA_SSE = `# Streaming response example (passthrough / OpenAI)
+data: {"id":"chatcmpl-...","choices":[{"delta":{"content":"Hello"},...}]}
+
+data: {"id":"chatcmpl-...","choices":[{"delta":{},"finish_reason":"stop",...}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
+
+data: [DONE]
+
+event: gateway_metadata
+data: {"cost_usd":0.000020,"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"cached_tokens":0}}`;
+
 // Models API (OpenAI-only)
 const MODELS_TS = `const models = await openai.models.list();
 
@@ -677,14 +701,18 @@ export function DocsView() {
       <Section
         id="first-chat"
         title="Your first chat completion"
-        description="A non-streaming request returns the same response shape as calling OpenAI directly — message content, finish_reason, usage."
+        description="A non-streaming request returns the same response shape as calling OpenAI directly — message content, finish_reason, and usage. The gateway also injects cost_usd into the usage object on every successful response."
       >
         <CodeBlock language="typescript" code={CHAT_TS} />
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           The response shape is identical to calling OpenAI directly &mdash;
           message content, <code className="font-mono">finish_reason</code>, and{" "}
-          <code className="font-mono">usage</code> are all present.
+          <code className="font-mono">usage</code> are all present. The gateway
+          additionally injects <code className="font-mono">cost_usd</code> into the{" "}
+          <code className="font-mono">usage</code> object so you can read the per-request
+          cost directly from the API response without querying request logs.
         </p>
+        <CodeBlock language="typescript" code={COST_USD_TS} />
         <Callout tone="info">
           AI Gate proxies{" "}
           <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
@@ -723,6 +751,28 @@ export function DocsView() {
           chunk to log token counts. You don&apos;t have to set the flag, and
           your <code className="font-mono">for await</code> loop sees the
           same chunk shape it always has.
+        </Callout>
+        <Callout tone="info" title="Cost in streaming responses — gateway_metadata event">
+          After the stream ends, the gateway emits a custom{" "}
+          <code className="font-mono">gateway_metadata</code> SSE event carrying{" "}
+          <code className="font-mono">cost_usd</code> and the final token counts:
+          <CodeBlock language="text" code={GATEWAY_METADATA_SSE} />
+          <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
+            <li>
+              <strong>Anthropic (translate mode):</strong> injected immediately{" "}
+              <em>before</em> <code className="font-mono">data: [DONE]</code> —
+              visible to all compliant SSE parsers.
+            </li>
+            <li>
+              <strong>OpenAI (passthrough mode):</strong> injected{" "}
+              <em>after</em> <code className="font-mono">data: [DONE]</code>.
+              Standard OpenAI SDKs stop consuming the stream at{" "}
+              <code className="font-mono">[DONE]</code> and will not see this
+              event. Custom clients that read past the sentinel will. For
+              non-streaming requests, <code className="font-mono">cost_usd</code>{" "}
+              is always present in the response (see above).
+            </li>
+          </ul>
         </Callout>
       </Section>
 
@@ -1358,9 +1408,38 @@ export function DocsView() {
       <Section
         id="cost-calculation"
         title="Cost calculation"
-        description="The gateway computes cost_usd on every log row from per-1K-token rates and the token counts returned by each provider. This is the single source of truth for all pricing and cost logic."
+        description="The gateway computes cost_usd on every request from per-1K-token rates and the token counts returned by each provider. The cost is returned directly in the API response and stored in the request log — both reflect the same computed value."
       >
         <div className="flex flex-col gap-8">
+
+          {/* Cost in API responses */}
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+              Cost in API responses
+            </h3>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              For non-streaming requests,{" "}
+              <code className="font-mono">cost_usd</code> is injected directly
+              into the <code className="font-mono">usage</code> object of the
+              response. For streaming requests,{" "}
+              <code className="font-mono">cost_usd</code> arrives in the custom{" "}
+              <code className="font-mono">gateway_metadata</code> SSE event
+              emitted after the stream completes (see{" "}
+              <a href="#streaming" className="font-medium underline underline-offset-2">
+                Streaming responses
+              </a>
+              ).
+            </p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              The value stored in{" "}
+              <code className="font-mono">request_logs.cost_usd</code> is always
+              the same number returned to the caller — no recalculation happens
+              server-side after the fact.{" "}
+              <code className="font-mono">cost_usd</code> is{" "}
+              <code className="font-mono">null</code> when the model is not in
+              the pricing table (see below).
+            </p>
+          </div>
 
           {/* Pricing tables */}
           <div className="flex flex-col gap-3">
@@ -1404,7 +1483,7 @@ export function DocsView() {
                       <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
                       <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
                       <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
-                      <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" />
+                      <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" cached="$0.000275" />
                       <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
                       <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
                       <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
@@ -1419,7 +1498,11 @@ export function DocsView() {
                   <code className="font-mono">gpt-3.5-turbo</code> are also priced (no
                   prompt-cache discount). &ldquo;Cached / 1K&rdquo; is blank for models that
                   predate prompt caching — the default 50% fallback applies if hits are
-                  ever reported.
+                  ever reported. Date-versioned aliases (e.g.{" "}
+                  <code className="font-mono">gpt-4o-2024-08-06</code>,{" "}
+                  <code className="font-mono">gpt-4.1-2025-04-14</code>,{" "}
+                  <code className="font-mono">o3-2025-04-16</code>) are individually priced
+                  in <code className="font-mono">src/lib/pricing.ts</code>.
                 </p>
               </TabsContent>
 
@@ -1443,9 +1526,11 @@ export function DocsView() {
                       <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
                       <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
                       <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
+                      <PriceRow model="claude-3-7-sonnet-20250219" input="$0.003" output="$0.015" cached="$0.0003" />
                       <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
                       <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
                       <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
+                      <PriceRow model="claude-3-sonnet-20240229" input="$0.003" output="$0.015" cached="$0.0003" />
                       <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
                     </tbody>
                   </table>

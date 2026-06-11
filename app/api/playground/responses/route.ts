@@ -151,6 +151,10 @@ export async function POST(req: Request): Promise<Response> {
     const u = json.usage ?? {};
     const ca = u.input_tokens_details?.cached_tokens ?? 0;
     const r = u.output_tokens_details?.reasoning_tokens ?? 0;
+    // The gateway injects cost_usd into usage; extract via cast.
+    const rawUsage = u as Record<string, unknown>;
+    const costUsd: number | null =
+      typeof rawUsage.cost_usd === "number" ? (rawUsage.cost_usd as number) : null;
 
     const responseBody: PlaygroundNonStreamResponse = {
       content: textContent,
@@ -159,6 +163,7 @@ export async function POST(req: Request): Promise<Response> {
         completionTokens: u.output_tokens ?? 0,
         ...(ca > 0 && { cachedTokens: ca }),
         ...(r > 0 && { reasoningTokens: r }),
+        ...(costUsd !== null ? { costUsd } : {}),
       },
     };
 
@@ -187,8 +192,11 @@ export async function POST(req: Request): Promise<Response> {
       const reader = upstreamRes.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      // Buffer usage from response.completed so we can pair it with the cost
+      // from the subsequent gateway_metadata event before emitting.
+      let pendingUsage: ResponsesUsage | null = null;
 
-      function emitUsage(u: ResponsesUsage) {
+      function emitUsage(u: ResponsesUsage, costUsd?: number | null) {
         const ca = u.input_tokens_details?.cached_tokens ?? 0;
         const r = u.output_tokens_details?.reasoning_tokens ?? 0;
         controller.enqueue(
@@ -198,23 +206,44 @@ export async function POST(req: Request): Promise<Response> {
             c: u.output_tokens ?? 0,
             ...(ca > 0 ? { ca } : {}),
             ...(r > 0 ? { r } : {}),
+            ...(costUsd != null ? { cost: costUsd } : {}),
           }),
         );
       }
 
       // Returns true when the stream should be torn down (error event received).
       function processEvent(rawEvent: string): boolean {
-        // Collect data: lines per SSE spec (multiple data: lines join with \n).
+        // Collect event name and data: lines per SSE spec.
+        let eventName: string | null = null;
         const dataLines: string[] = [];
         for (const line of rawEvent.split("\n")) {
           const trimmed = line.replace(/\r$/, "");
-          if (trimmed.startsWith("data:")) {
+          if (trimmed.startsWith("event:")) {
+            eventName = trimmed.slice(6).replace(/^ /, "");
+          } else if (trimmed.startsWith("data:")) {
             dataLines.push(trimmed.slice(5).replace(/^ /, ""));
           }
         }
         if (dataLines.length === 0) return false;
         const data = dataLines.join("\n");
         if (data === "[DONE]") return false;
+
+        // gateway_metadata: emit buffered usage with cost_usd included.
+        if (eventName === "gateway_metadata") {
+          try {
+            const meta = JSON.parse(data) as { cost_usd?: number | null };
+            if (pendingUsage) {
+              emitUsage(pendingUsage, meta.cost_usd ?? null);
+              pendingUsage = null;
+            }
+          } catch {
+            if (pendingUsage) {
+              emitUsage(pendingUsage);
+              pendingUsage = null;
+            }
+          }
+          return false;
+        }
 
         let ev: {
           type?: string;
@@ -234,11 +263,12 @@ export async function POST(req: Request): Promise<Response> {
         }
 
         // Both response.completed and response.incomplete carry usage.
+        // Buffer it — gateway_metadata follows with cost_usd and we emit together.
         if (
           (ev.type === "response.completed" || ev.type === "response.incomplete") &&
           ev.response?.usage
         ) {
-          emitUsage(ev.response.usage);
+          pendingUsage = ev.response.usage;
           return false;
         }
 
@@ -276,6 +306,11 @@ export async function POST(req: Request): Promise<Response> {
               return;
             }
           }
+        }
+        // If gateway_metadata never arrived, emit buffered usage without cost.
+        if (pendingUsage) {
+          emitUsage(pendingUsage);
+          pendingUsage = null;
         }
         controller.close();
       } catch (err) {
