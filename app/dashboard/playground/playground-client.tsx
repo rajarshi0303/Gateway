@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./models";
@@ -43,6 +43,7 @@ type Usage = {
   completionTokens: number;
   cachedTokens?: number;
   reasoningTokens?: number;
+  costUsd?: number | null;
 };
 
 type ProviderId = "openai" | "anthropic";
@@ -602,6 +603,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             completionTokens: event.c,
             ...(event.ca !== undefined && event.ca > 0 ? { cachedTokens: event.ca } : {}),
             ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
+            ...(event.cost !== undefined ? { costUsd: event.cost } : {}),
           };
           setUsage(newUsage);
           setLastResponseData({
@@ -1650,6 +1652,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   {usage.completionTokens.toLocaleString()} completion
                   {usage.reasoningTokens ? ` (${usage.reasoningTokens.toLocaleString()} reasoning)` : ""} ·{" "}
                   {(usage.promptTokens + usage.completionTokens).toLocaleString()} total tokens
+                  {usage.costUsd !== undefined ? ` · ${formatCostUsd(usage.costUsd)}` : ""}
                 </span>
                 <Link
                   href="/dashboard/request-logs"
@@ -1774,6 +1777,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                       totalTokens:
                         lastResponseData.usage.promptTokens +
                         lastResponseData.usage.completionTokens,
+                      ...(lastResponseData.usage.costUsd !== undefined
+                        ? { costUsd: lastResponseData.usage.costUsd }
+                        : {}),
                     },
                     ...(Object.keys(lastResponseData.headers).length > 0 && {
                       headers: lastResponseData.headers,

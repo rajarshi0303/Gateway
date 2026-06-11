@@ -8,6 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 export function formatCostUsd(value: number | null): string {
   if (value == null) return "—";
   if (value === 0) return "$0.00";
-  if (value < 0.01) return `$${value.toFixed(6)}`;
-  return `$${value.toFixed(4)}`;
+  if (value < 0.001) return `$${value.toFixed(6)}`;
+  if (value < 0.01) return `$${parseFloat(value.toFixed(4))}`;
+  return `$${value.toFixed(2)}`;
 }

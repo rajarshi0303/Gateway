@@ -38,14 +38,15 @@ function pickGatewayHeaders(src: Headers): Record<string, string> {
 
 // Stream format: newline-delimited JSON (NDJSON).
 // Each line is one of:
-//   {"t":"d","c":"<content delta>"}                          — text delta
-//   {"t":"tc","calls":[{id,name,arguments}]}                 — tool calls (omitted when none)
-//   {"t":"u","p":<prompt>,"c":<completion>,"ca"?,"r"?}      — final usage
-//     ca = cached prompt tokens (omitted when 0)
-//     r  = reasoning/thinking tokens (omitted when 0)
+//   {"t":"d","c":"<content delta>"}                                  — text delta
+//   {"t":"tc","calls":[{id,name,arguments}]}                         — tool calls (omitted when none)
+//   {"t":"u","p":<prompt>,"c":<completion>,"ca"?,"r"?,"cost"?}      — final usage
+//     ca   = cached prompt tokens (omitted when 0)
+//     r    = reasoning/thinking tokens (omitted when 0)
+//     cost = cost_usd from gateway (omitted when not available, e.g. streaming chat)
 type DeltaLine = { t: "d"; c: string };
 type ToolCallLine = { t: "tc"; calls: { id: string; name: string; arguments: string }[] };
-type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number };
+type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number; cost?: number | null };
 export type PlaygroundStreamLine = DeltaLine | ToolCallLine | UsageLine;
 
 // Non-streaming response shape.
@@ -57,8 +58,33 @@ export type PlaygroundNonStreamResponse = {
     completionTokens: number;
     cachedTokens?: number;
     reasoningTokens?: number;
+    costUsd?: number | null;
   };
 };
+
+// Parse raw SSE bytes (from a tee'd response body) looking for a
+// gateway_metadata event and return its cost_usd, or null if absent.
+function extractGatewayCost(rawSse: string): number | null {
+  for (const block of rawSse.split("\n\n")) {
+    let eventName: string | null = null;
+    let dataLine = "";
+    for (const line of block.split("\n")) {
+      const trimmed = line.replace(/\r$/, "");
+      if (trimmed.startsWith("event:")) {
+        eventName = trimmed.slice(6).replace(/^ /, "");
+      } else if (trimmed.startsWith("data:")) {
+        dataLine = trimmed.slice(5).replace(/^ /, "");
+      }
+    }
+    if (eventName === "gateway_metadata" && dataLine) {
+      try {
+        const meta = JSON.parse(dataLine) as { cost_usd?: number | null };
+        if (typeof meta.cost_usd === "number") return meta.cost_usd;
+      } catch { /* malformed event — skip */ }
+    }
+  }
+  return null;
+}
 
 export async function POST(req: Request): Promise<Response> {
   // Validate input before doing anything else.
@@ -170,6 +196,10 @@ export async function POST(req: Request): Promise<Response> {
     const u = completion.usage;
     const cachedTokens = u?.prompt_tokens_details?.cached_tokens ?? 0;
     const reasoningTokens = u?.completion_tokens_details?.reasoning_tokens ?? 0;
+    // The gateway injects cost_usd into usage; the SDK type doesn't include it.
+    const rawUsage = u as Record<string, unknown> | null | undefined;
+    const costUsd: number | null =
+      typeof rawUsage?.cost_usd === "number" ? (rawUsage.cost_usd as number) : null;
     const responseBody: PlaygroundNonStreamResponse = {
       content,
       ...(toolCalls && toolCalls.length > 0 && { toolCalls }),
@@ -178,6 +208,7 @@ export async function POST(req: Request): Promise<Response> {
         completionTokens: u?.completion_tokens ?? 0,
         ...(cachedTokens > 0 && { cachedTokens }),
         ...(reasoningTokens > 0 && { reasoningTokens }),
+        ...(costUsd !== null ? { costUsd } : {}),
       },
     };
     return new Response(JSON.stringify(responseBody), {
@@ -187,13 +218,49 @@ export async function POST(req: Request): Promise<Response> {
   }
 
   // ── Streaming path ───────────────────────────────────────────────────────
-  // Open the upstream stream. Errors before the first byte (e.g. missing
-  // provider key, unknown model, 4xx/5xx from the gateway) surface here as
-  // OpenAI.APIError and are returned as JSON so the client can show them.
+  // Tap the raw response bytes via ReadableStream.tee() so we can extract
+  // cost_usd from the gateway_metadata SSE event the OpenAI SDK discards.
+  // For OpenAI passthrough the event is emitted after data:[DONE]; for
+  // Anthropic translate it arrives before [DONE] as a named SSE event —
+  // either way the SDK never surfaces it as a typed ChatCompletionChunk.
+  let rawTapPromise: Promise<string> = Promise.resolve("");
+
+  const tappingFetch: typeof globalThis.fetch = async (url, init) => {
+    const res = await fetch(url, init);
+    if (res.body) {
+      const [sdkBody, tapBody] = res.body.tee();
+      rawTapPromise = (async () => {
+        const reader = tapBody.getReader();
+        const dec = new TextDecoder();
+        let buf = "";
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+          }
+          buf += dec.decode();
+        } catch { /* cancelled or network error — use what was buffered */ }
+        return buf;
+      })();
+      return new Response(sdkBody, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: res.headers,
+      });
+    }
+    return res;
+  };
+
   let stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>;
   let gwHeaders: Record<string, string> = {};
   try {
-    const { data, response: rawRes } = await client.chat.completions.create(
+    const streamClient = new OpenAI({
+      apiKey: bearerToken,
+      baseURL: gatewayBaseUrl(),
+      fetch: tappingFetch,
+    });
+    const { data, response: rawRes } = await streamClient.chat.completions.create(
       {
         ...sharedParams,
         stream: true,
@@ -267,6 +334,7 @@ export async function POST(req: Request): Promise<Response> {
         if (usage) {
           const ca = usage.prompt_tokens_details?.cached_tokens ?? 0;
           const r = usage.completion_tokens_details?.reasoning_tokens ?? 0;
+          const costUsd = extractGatewayCost(await rawTapPromise);
           controller.enqueue(
             ndjson({
               t: "u",
@@ -274,6 +342,7 @@ export async function POST(req: Request): Promise<Response> {
               c: usage.completion_tokens,
               ...(ca > 0 ? { ca } : {}),
               ...(r > 0 ? { r } : {}),
+              ...(costUsd !== null ? { cost: costUsd } : {}),
             }),
           );
         }
