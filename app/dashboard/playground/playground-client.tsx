@@ -1647,9 +1647,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             {usage && !isStreaming && (
               <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
                 <span>
-                  {usage.promptTokens.toLocaleString()} prompt
+                  {usage.promptTokens.toLocaleString()} input
                   {usage.cachedTokens ? ` (${usage.cachedTokens.toLocaleString()} cached)` : ""} ·{" "}
-                  {usage.completionTokens.toLocaleString()} completion
+                  {usage.completionTokens.toLocaleString()} output
                   {usage.reasoningTokens ? ` (${usage.reasoningTokens.toLocaleString()} reasoning)` : ""} ·{" "}
                   {(usage.promptTokens + usage.completionTokens).toLocaleString()} total tokens
                   {usage.costUsd !== undefined ? ` · ${formatCostUsd(usage.costUsd)}` : ""}
