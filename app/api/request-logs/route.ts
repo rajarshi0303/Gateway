@@ -40,6 +40,15 @@ const SORTABLE = new Set([
   "latency_ms",
 ]);
 
+// Categorical filter allowlists — unrecognised values are silently dropped
+// so an attacker can't inject arbitrary column values.
+const ALLOWED_PROVIDERS = new Set(["openai", "anthropic"]);
+const ALLOWED_STATUSES  = new Set(["ok", "error"]);
+
+// Max length for free-text filter params. Prevents absurdly long query strings
+// from reaching the database even though the query is parameterized.
+const MAX_FILTER_LEN = 200;
+
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
@@ -76,11 +85,43 @@ export async function GET(request: Request) {
   const sortColumn = sortParam && SORTABLE.has(sortParam) ? sortParam : "started_at";
   const ascending = searchParams.get("dir") === "asc";
 
+  // ── Filter params ────────────────────────────────────────────────────────
+  // Categorical filters are validated against allowlists; unrecognised values
+  // become empty string (= no filter) so bad input is silently ignored rather
+  // than errored. Free-text filters are length-clamped then passed as
+  // parameterised values — no SQL injection risk, but we still bound them.
+  const providerRaw = searchParams.get("provider") ?? "";
+  const statusRaw   = searchParams.get("status")   ?? "";
+  const modelRaw    = (searchParams.get("model")   ?? "").trim().slice(0, MAX_FILTER_LEN);
+  const envRaw      = (searchParams.get("env")     ?? "").trim().slice(0, MAX_FILTER_LEN);
+  const featureRaw  = (searchParams.get("feature") ?? "").trim().slice(0, MAX_FILTER_LEN);
+
+  const providerFilter = ALLOWED_PROVIDERS.has(providerRaw) ? providerRaw : "";
+  const statusFilter   = ALLOWED_STATUSES.has(statusRaw)   ? statusRaw   : "";
+
   const supabase = getSupabaseAdmin();
-  const { data, error, count } = await supabase
+
+  // Build the query incrementally so filters are only applied when present.
+  // Each Supabase method returns a new builder (immutable fluent chain), so
+  // reassigning `query` is the idiomatic conditional-filter pattern.
+  let query = supabase
     .from("request_logs")
     .select(SELECT_COLUMNS, { count: "exact" })
-    .eq("clerk_org_id", orgId)
+    .eq("clerk_org_id", orgId);
+
+  if (providerFilter) query = query.eq("provider", providerFilter);
+  if (statusFilter)   query = query.eq("status",   statusFilter);
+  // ilike gives case-insensitive substring matching for free-text fields.
+  // The leading wildcard prevents btree index use, but the clerk_org_id scope
+  // limits the scan to org-specific rows, keeping it acceptable at typical sizes.
+  if (modelRaw)   query = query.ilike("model", `%${modelRaw}%`);
+  // metadata->>key extracts the jsonb field as text. eq gives exact match for
+  // env (driven by a Select, so the value is always an exact known string).
+  // ilike gives substring match for feature (driven by a text input).
+  if (envRaw)     query = query.filter("metadata->>env",     "eq",    envRaw);
+  if (featureRaw) query = query.filter("metadata->>feature", "ilike", `%${featureRaw}%`);
+
+  const { data, error, count } = await query
     // Primary sort: the requested column.
     .order(sortColumn, { ascending })
     // Tiebreaker: stable ordering when the sort column has duplicate values

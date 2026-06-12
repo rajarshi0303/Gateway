@@ -19,9 +19,12 @@ import {
   ChevronRight,
   Inbox,
   RotateCw,
+  X,
 } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -46,12 +49,54 @@ type RequestLogsResponse = {
   totalPages: number;
 };
 
-type FetchParams = {
-  page: number;       // 1-based
-  pageSize: number;
-  sort: string;
-  dir: "asc" | "desc";
+// "all" is the sentinel value for "no filter applied" — Radix Select requires
+// a non-empty string for every item value, so we can't use "".
+const ALL = "all" as const;
+
+type FilterState = {
+  provider: string;  // "all" | "openai" | "anthropic"
+  status:   string;  // "all" | "ok" | "error"
+  model:    string;  // free-text substring
+  env:      string;  // exact match against metadata.env
+  feature:  string;  // exact match against metadata.feature
 };
+
+type FetchParams = {
+  page:     number;       // 1-based
+  pageSize: number;
+  sort:     string;
+  dir:      "asc" | "desc";
+  provider: string;
+  status:   string;
+  model:    string;
+  env:      string;
+  feature:  string;
+};
+
+// Debounces a primitive value — used to delay API calls while the user is
+// typing in text filter inputs, without blocking the UI from updating.
+function useDebounced(value: string, ms: number): string {
+  const [debounced, setDebounced] = React.useState(value);
+  React.useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return debounced;
+}
+
+// Read initial filter state from URL search params. If a param is absent or
+// unrecognised the field falls back to its "no filter" default.
+function initFilters(params: ReturnType<typeof useSearchParams>): FilterState {
+  const provider = params.get("provider");
+  const status   = params.get("status");
+  return {
+    provider: provider === "openai" || provider === "anthropic" ? provider : ALL,
+    status:   status   === "ok"    || status   === "error"      ? status   : ALL,
+    model:    params.get("model")   ?? "",
+    env:      params.get("env")     ?? "",
+    feature:  params.get("feature") ?? "",
+  };
+}
 
 // ── Normalizers ───────────────────────────────────────────────────────────────
 // Coerce raw API values to the strict RequestLog shape. Every field is checked
@@ -103,11 +148,19 @@ async function fetchRequestLogs(
   params: FetchParams,
 ): Promise<{ rows: RequestLog[]; total: number; totalPages: number }> {
   const url = new URLSearchParams({
-    page: String(params.page),
+    page:     String(params.page),
     pageSize: String(params.pageSize),
-    sort: params.sort,
-    dir: params.dir,
+    sort:     params.sort,
+    dir:      params.dir,
   });
+  // Only send filter params that are set — absent params mean "no filter" on
+  // the server, keeping the query string clean when no filters are active.
+  if (params.provider) url.set("provider", params.provider);
+  if (params.status)   url.set("status",   params.status);
+  if (params.model)    url.set("model",     params.model);
+  if (params.env)      url.set("env",       params.env);
+  if (params.feature)  url.set("feature",   params.feature);
+
   const res = await fetch(`/api/request-logs?${url.toString()}`, {
     cache: "no-store",
   });
@@ -260,15 +313,58 @@ function PageNumbers({
 // key the React Query cache. Changing any of them triggers a real server fetch.
 
 export function RequestLogsTable() {
+  const searchParams = useSearchParams();
+  const router      = useRouter();
+  const pathname    = usePathname();
+
   const [selected, setSelected] = React.useState<RequestLog | null>(null);
 
-  // Pagination: pageIndex is 0-based in TanStack, converted to 1-based for the API.
+  // ── Filter state ──────────────────────────────────────────────────────────
+  // Initialized from URL so that sharing/bookmarking a filtered view works.
+  const [filters, setFilters] = React.useState<FilterState>(() =>
+    initFilters(searchParams),
+  );
+
+  // Debounce text filter fields so the API isn't called on every keypress.
+  // env is a Select (atomic click, no typing) so it's read directly — no debounce.
+  const debouncedModel   = useDebounced(filters.model,   400);
+  const debouncedFeature = useDebounced(filters.feature, 400);
+
+  // Convert sentinel "all" back to "" for the API (empty string = no filter).
+  const activeProvider = filters.provider === ALL ? "" : filters.provider;
+  const activeStatus   = filters.status   === ALL ? "" : filters.status;
+
+  // Sync active filters to the URL so the view is bookmarkable/shareable.
+  // Uses replace (not push) to avoid polluting browser history on every keystroke.
+  React.useEffect(() => {
+    const params = new URLSearchParams();
+    if (activeProvider)    params.set("provider", activeProvider);
+    if (activeStatus)      params.set("status",   activeStatus);
+    if (debouncedModel)    params.set("model",     debouncedModel);
+    if (filters.env)       params.set("env",       filters.env);
+    if (debouncedFeature)  params.set("feature",   debouncedFeature);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  // router and pathname are stable refs; eslint exhaustive-deps would flag them
+  // but including them causes a re-run on every navigation — intentionally omit.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature]);
+
+  // ── Pagination ────────────────────────────────────────────────────────────
+  // pageIndex is 0-based in TanStack, converted to 1-based for the API.
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
     pageSize: DEFAULT_PAGE_SIZE,
   });
 
-  // Sorting: single-column, defaulting to newest-first.
+  // Reset to page 1 whenever the active filter set changes, so the user always
+  // sees the first page of results rather than an empty/wrong page.
+  React.useEffect(() => {
+    setPagination(p => ({ ...p, pageIndex: 0 }));
+  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature]);
+
+  // ── Sorting ───────────────────────────────────────────────────────────────
+  // Single-column, defaulting to newest-first.
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "started_at", desc: true },
   ]);
@@ -276,10 +372,15 @@ export function RequestLogsTable() {
   const sort = sorting[0] ?? { id: "started_at", desc: true };
 
   const fetchParams: FetchParams = {
-    page: pagination.pageIndex + 1,         // API is 1-based
+    page:     pagination.pageIndex + 1,   // API is 1-based
     pageSize: pagination.pageSize,
-    sort: sort.id,
-    dir: sort.desc ? "desc" : "asc",
+    sort:     sort.id,
+    dir:      sort.desc ? "desc" : "asc",
+    provider: activeProvider,
+    status:   activeStatus,
+    model:    debouncedModel,
+    env:      filters.env,       // Select value — no debounce needed
+    feature:  debouncedFeature,
   };
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
@@ -290,6 +391,19 @@ export function RequestLogsTable() {
     // table from flashing back to the skeleton on every page/sort change.
     placeholderData: keepPreviousData,
   });
+
+  // Distinct env values for the org — used to populate the env Select dropdown.
+  // Long staleTime because env values (dev/staging/prod) change very rarely.
+  const { data: facets } = useQuery({
+    queryKey: ["request-logs-facets"],
+    queryFn: async () => {
+      const res = await fetch("/api/request-logs/facets");
+      if (!res.ok) throw new Error("Failed to load filter options.");
+      return res.json() as Promise<{ envs: string[] }>;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const envOptions = facets?.envs ?? [];
 
   // Sorting changes should always reset to page 1 — page 4 of the old sort
   // order is meaningless after the sort column changes.
@@ -355,11 +469,112 @@ export function RequestLogsTable() {
   return (
     <>
       <div className="flex flex-col gap-4">
-        {/* Toolbar */}
-        <div className="flex items-center justify-end">
+        {/* Toolbar: filters (left) + refresh (right) */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Provider filter */}
+          <Select
+            value={filters.provider}
+            onValueChange={(v) =>
+              setFilters((prev) => ({ ...prev, provider: v }))
+            }
+          >
+            <SelectTrigger size="sm" className="h-8 w-36">
+              <SelectValue placeholder="All providers" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All providers</SelectItem>
+              <SelectItem value="openai">OpenAI</SelectItem>
+              <SelectItem value="anthropic">Anthropic</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Status filter */}
+          <Select
+            value={filters.status}
+            onValueChange={(v) =>
+              setFilters((prev) => ({ ...prev, status: v }))
+            }
+          >
+            <SelectTrigger size="sm" className="h-8 w-32">
+              <SelectValue placeholder="All statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All statuses</SelectItem>
+              <SelectItem value="ok">OK</SelectItem>
+              <SelectItem value="error">Error</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {/* Model filter — substring match */}
+          <Input
+            className="h-8 w-40 text-sm"
+            placeholder="Model…"
+            value={filters.model}
+            onChange={(e) =>
+              setFilters((prev) => ({ ...prev, model: e.target.value }))
+            }
+          />
+
+          {/* Env filter — Select populated from the org's distinct env values */}
+          <Select
+            value={filters.env || ALL}
+            onValueChange={(v) =>
+              setFilters((prev) => ({ ...prev, env: v === ALL ? "" : v }))
+            }
+          >
+            <SelectTrigger size="sm" className="h-8 w-28">
+              <SelectValue placeholder="All envs" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All envs</SelectItem>
+              {envOptions.map((env) => (
+                <SelectItem key={env} value={env}>
+                  {env}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Feature filter — exact match against metadata.feature */}
+          <Input
+            className="h-8 w-36 text-sm"
+            placeholder="Feature…"
+            value={filters.feature}
+            onChange={(e) =>
+              setFilters((prev) => ({ ...prev, feature: e.target.value }))
+            }
+          />
+
+          {/* Clear all filters — only visible when at least one is active */}
+          {(filters.provider !== ALL ||
+            filters.status   !== ALL ||
+            filters.model               ||
+            filters.env                 ||
+            filters.feature) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1 text-muted-foreground"
+              onClick={() =>
+                setFilters({
+                  provider: ALL,
+                  status:   ALL,
+                  model:    "",
+                  env:      "",
+                  feature:  "",
+                })
+              }
+            >
+              <X className="size-3" />
+              Clear
+            </Button>
+          )}
+
+          {/* Refresh — pushed to the far right */}
           <Button
             variant="outline"
             size="sm"
+            className="ml-auto h-8"
             onClick={() => refetch()}
             disabled={isFetching}
             aria-label="Refresh"
