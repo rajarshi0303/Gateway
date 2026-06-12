@@ -8,7 +8,7 @@ export default async function PlaygroundPage() {
   if (!userId || !orgId) redirect("/dashboard");
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <main className="flex w-full flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
       {/* ── Page header ── */}
       <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/5 blur-3xl dark:bg-fuchsia-400/8" />
