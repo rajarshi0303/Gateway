@@ -175,7 +175,7 @@ function resolvedMsgs(system: string, messages: Message[]): SnippetMsg[] {
   return out;
 }
 
-function truncated(msgs: SnippetMsg[], limit: number) {
+function truncated<T>(msgs: T[], limit: number) {
   if (msgs.length <= limit) return { shown: msgs, omitted: 0 };
   return {
     shown: [...msgs.slice(0, Math.floor(limit / 2)), ...msgs.slice(-1)],
@@ -247,13 +247,82 @@ function renderMsgPy(m: SnippetMsg): string {
   return `        {"role": "assistant", "content": ${JSON.stringify(m.content)}},`;
 }
 
-// Responses API messages: only user/assistant turns (system → instructions, tool calls excluded).
-function resolvedResponsesMsgs(messages: Message[]): Array<{ role: "user" | "assistant"; content: string }> {
-  const meaningful = messages.filter((m): m is Extract<Message, { role: "user" | "assistant" }> =>
-    m.role === "user" || m.role === "assistant",
-  );
+// Responses API input items. Mirrors the translation performed by the BFF
+// responses route so code snippets are self-contained and correct for tool
+// round-trips: assistant tool calls → function_call items; tool results →
+// function_call_output items; text turns → role items.
+type ResponsesInputItem =
+  | { role: "user" | "assistant"; content: string }
+  | { type: "function_call"; call_id: string; name: string; arguments: string }
+  | { type: "function_call_output"; call_id: string; output: string };
+
+function resolvedResponsesItems(messages: Message[]): ResponsesInputItem[] {
+  const items: ResponsesInputItem[] = [];
+  const meaningful = messages.filter((m) => {
+    if (m.role === "tool") return true;
+    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
+    return m.content.trim().length > 0;
+  });
   if (meaningful.length === 0) return [{ role: "user", content: "Your message here" }];
-  return meaningful.map((m) => ({ role: m.role, content: m.content ?? "" }));
+  for (const m of meaningful) {
+    if (m.role === "user") {
+      items.push({ role: "user", content: m.content });
+    } else if (m.role === "tool") {
+      items.push({ type: "function_call_output", call_id: m.tool_call_id, output: m.content });
+    } else {
+      // assistant — text first, then one function_call per tool call
+      if (m.content.trim().length > 0) items.push({ role: "assistant", content: m.content });
+      for (const tc of m.toolCalls ?? []) {
+        items.push({ type: "function_call", call_id: tc.id, name: tc.name, arguments: tc.arguments });
+      }
+    }
+  }
+  return items;
+}
+
+// Render a single Responses input item as a TypeScript source line.
+function renderResponsesItemTS(item: ResponsesInputItem): string {
+  if ("role" in item) return `    { role: "${item.role}", content: ${JSON.stringify(item.content)} },`;
+  if (item.type === "function_call") {
+    return `    { type: "function_call", call_id: ${JSON.stringify(item.call_id)}, name: ${JSON.stringify(item.name)}, arguments: ${JSON.stringify(item.arguments)} },`;
+  }
+  return `    { type: "function_call_output", call_id: ${JSON.stringify(item.call_id)}, output: ${JSON.stringify(item.output)} },`;
+}
+
+// Render a single Responses input item as a Python source line.
+function renderResponsesItemPy(item: ResponsesInputItem): string {
+  if ("role" in item) return `        {"role": "${item.role}", "content": ${JSON.stringify(item.content)}},`;
+  if (item.type === "function_call") {
+    return `        {"type": "function_call", "call_id": ${JSON.stringify(item.call_id)}, "name": ${JSON.stringify(item.name)}, "arguments": ${JSON.stringify(item.arguments)}},`;
+  }
+  return `        {"type": "function_call_output", "call_id": ${JSON.stringify(item.call_id)}, "output": ${JSON.stringify(item.output)}},`;
+}
+
+// Responses-shaped structured output (`text.format`). `response_format` is
+// deprecated on the Responses API; json_schema fields flatten under `format`.
+function responsesTextVal(p: PlaygroundCodeProps): Record<string, unknown> | undefined {
+  if (!p.responseFormat) return undefined;
+  if (p.responseFormat.type === "json_object") return { format: { type: "json_object" } };
+  const js = p.responseFormat.json_schema;
+  return {
+    format: {
+      type: "json_schema",
+      name: js.name,
+      schema: js.schema,
+      ...(js.strict !== undefined && { strict: js.strict }),
+    },
+  };
+}
+
+// Responses-shaped function tools (name/parameters flattened, not nested under `function`).
+function responsesToolsVal(p: PlaygroundCodeProps): Record<string, unknown>[] | undefined {
+  if (!p.tools || p.tools.length === 0) return undefined;
+  return p.tools.map((t) => ({
+    type: "function",
+    name: t.name,
+    ...(t.description && { description: t.description }),
+    parameters: t.parameters,
+  }));
 }
 
 // ── TypeScript (Responses API) ────────────────────────────────────────────────
@@ -261,15 +330,12 @@ function resolvedResponsesMsgs(messages: Message[]): Array<{ role: "user" | "ass
 function buildTSResponses(p: PlaygroundCodeProps): string {
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
-  const { shown, omitted } = truncated(
-    resolvedResponsesMsgs(p.messages).map((m) => ({ ...m, toolCalls: undefined as undefined })),
-    8,
-  );
+  const { shown, omitted } = truncated(resolvedResponsesItems(p.messages), 8);
 
-  const msgLines: string[] = shown.flatMap((m, i) => {
-    const line = `    { role: "${m.role}", content: ${JSON.stringify(m.content)} },`;
+  const msgLines: string[] = shown.flatMap((item, i) => {
+    const line = renderResponsesItemTS(item);
     if (omitted > 0 && i === shown.length - 1) {
-      return [`    // … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+      return [`    // … ${omitted} more item${omitted > 1 ? "s" : ""}`, line];
     }
     return [line];
   });
@@ -284,6 +350,32 @@ function buildTSResponses(p: PlaygroundCodeProps): string {
   if (p.metadata && Object.keys(p.metadata).length > 0) {
     const lines = JSON.stringify(p.metadata, null, 2).split("\n");
     params.push(lines.map((l, i) => (i === 0 ? `  metadata: ${l}` : `  ${l}`)).join("\n") + ",");
+  }
+
+  // Reliability: retry + timeout apply to Responses (fallback does not).
+  if (p.retries !== "") params.push(`  retry: { maxAttempts: ${parseInt(p.retries, 10)} },`);
+  {
+    const hasTotalMs = p.totalTimeoutSec !== "";
+    const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+    if (hasTotalMs || hasPerAttemptMs) {
+      const fields: string[] = [];
+      if (hasTotalMs) fields.push(`    totalMs: ${Math.round(parseFloat(p.totalTimeoutSec) * 1000)},`);
+      if (hasPerAttemptMs) fields.push(`    perAttemptMs: ${Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000)},`);
+      params.push(`  timeout: {`, ...fields, `  },`);
+    }
+  }
+
+  const textVal = responsesTextVal(p);
+  if (textVal) {
+    const lines = JSON.stringify(textVal, null, 2).split("\n");
+    params.push(lines.map((l, i) => (i === 0 ? `  text: ${l}` : `  ${l}`)).join("\n") + ",");
+  }
+
+  const toolsVal = responsesToolsVal(p);
+  if (toolsVal) {
+    const lines = JSON.stringify(toolsVal, null, 2).split("\n");
+    params.push(lines.map((l, i) => (i === 0 ? `  tools: ${l}` : `  ${l}`)).join("\n") + ",");
+    if (p.toolChoice && p.toolChoice !== "auto") params.push(`  tool_choice: "${p.toolChoice}",`);
   }
 
   const callName = p.streamMode ? "stream" : "response";
@@ -325,16 +417,12 @@ function buildTSResponses(p: PlaygroundCodeProps): string {
 function buildPythonResponses(p: PlaygroundCodeProps): string {
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
-  const msgs = resolvedResponsesMsgs(p.messages);
-  const { shown, omitted } = truncated(
-    msgs.map((m) => ({ ...m, toolCalls: undefined as undefined })),
-    8,
-  );
+  const { shown, omitted } = truncated(resolvedResponsesItems(p.messages), 8);
 
-  const msgLines: string[] = shown.flatMap((m, i) => {
-    const line = `        {"role": "${m.role}", "content": ${JSON.stringify(m.content)}},`;
+  const msgLines: string[] = shown.flatMap((item, i) => {
+    const line = renderResponsesItemPy(item);
     if (omitted > 0 && i === shown.length - 1) {
-      return [`        # … ${omitted} more message${omitted > 1 ? "s" : ""}`, line];
+      return [`        # … ${omitted} more item${omitted > 1 ? "s" : ""}`, line];
     }
     return [line];
   });
@@ -348,6 +436,30 @@ function buildPythonResponses(p: PlaygroundCodeProps): string {
 
   if (p.metadata && Object.keys(p.metadata).length > 0) {
     params.push(`    metadata=${toPyVal(p.metadata, 1)},`);
+  }
+
+  // Reliability: retry + timeout apply to Responses (fallback does not).
+  const extraBody: Record<string, unknown> = {};
+  if (p.retries !== "") extraBody.retry = { maxAttempts: parseInt(p.retries, 10) };
+  {
+    const hasTotalMs = p.totalTimeoutSec !== "";
+    const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+    if (hasTotalMs || hasPerAttemptMs) {
+      const t: Record<string, number> = {};
+      if (hasTotalMs) t.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+      if (hasPerAttemptMs) t.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+      extraBody.timeout = t;
+    }
+  }
+  if (Object.keys(extraBody).length > 0) params.push(`    extra_body=${toPyVal(extraBody, 1)},`);
+
+  const textVal = responsesTextVal(p);
+  if (textVal) params.push(`    text=${toPyVal(textVal, 1)},`);
+
+  const toolsVal = responsesToolsVal(p);
+  if (toolsVal) {
+    params.push(`    tools=${toPyVal(toolsVal, 1)},`);
+    if (p.toolChoice && p.toolChoice !== "auto") params.push(`    tool_choice="${p.toolChoice}",`);
   }
 
   const callName = p.streamMode ? "stream" : "response";
@@ -388,11 +500,17 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   const key = "YOUR_API_KEY";
   const base = p.gatewayUrl || "https://your-gateway.com";
 
-  const allMsgs = resolvedResponsesMsgs(p.messages);
-  const omitted = allMsgs.length > 6 ? allMsgs.length - 6 : 0;
-  const msgs = omitted > 0 ? allMsgs.slice(-6) : allMsgs;
+  const allItems = resolvedResponsesItems(p.messages);
+  const omitted = allItems.length > 6 ? allItems.length - 6 : 0;
+  const items = omitted > 0 ? allItems.slice(-6) : allItems;
 
-  const inputItems = msgs.map((m) => ({ role: m.role, content: m.content }));
+  const inputItems = items.map((item): Record<string, unknown> => {
+    if ("role" in item) return { role: item.role, content: item.content };
+    if (item.type === "function_call") {
+      return { type: "function_call", call_id: item.call_id, name: item.name, arguments: item.arguments };
+    }
+    return { type: "function_call_output", call_id: item.call_id, output: item.output };
+  });
   const body: Record<string, unknown> = {
     model: p.model,
     // omitted > 0 note is injected as a comment in the serialised JSON below
@@ -404,6 +522,25 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   if (p.topP !== "") body.top_p = parseFloat(p.topP);
   body.stream = p.streamMode;
   if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
+  // Reliability: retry + timeout apply to Responses (fallback does not).
+  if (p.retries !== "") body.retry = { maxAttempts: parseInt(p.retries, 10) };
+  {
+    const hasTotalMs = p.totalTimeoutSec !== "";
+    const hasPerAttemptMs = p.perAttemptTimeoutSec !== "";
+    if (hasTotalMs || hasPerAttemptMs) {
+      const timeout: Record<string, number> = {};
+      if (hasTotalMs) timeout.totalMs = Math.round(parseFloat(p.totalTimeoutSec) * 1000);
+      if (hasPerAttemptMs) timeout.perAttemptMs = Math.round(parseFloat(p.perAttemptTimeoutSec) * 1000);
+      body.timeout = timeout;
+    }
+  }
+  const textVal = responsesTextVal(p);
+  if (textVal) body.text = textVal;
+  const toolsVal = responsesToolsVal(p);
+  if (toolsVal) {
+    body.tools = toolsVal;
+    if (p.toolChoice && p.toolChoice !== "auto") body.tool_choice = p.toolChoice;
+  }
 
   let json = JSON.stringify(body, null, 2)
     .split("\n")
@@ -415,7 +552,7 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   if (omitted > 0) {
     json = json.replace(
       `"input": [`,
-      `"input": [  /* … ${omitted} earlier message${omitted > 1 ? "s" : ""} omitted */`,
+      `"input": [  /* … ${omitted} earlier item${omitted > 1 ? "s" : ""} omitted */`,
     );
   }
 

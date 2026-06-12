@@ -486,18 +486,25 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           : undefined;
 
       const allMessages = toApiMessages(history);
-      // Responses API only accepts user/assistant turns — strip tool messages
-      // before sending AND before logging to the inspector.
+      // Responses mode supports structured outputs + tools (translated to the
+      // Responses shapes by the BFF route); tool round-trips are sent as-is and
+      // converted to function_call / function_call_output input items there.
+      // Reliability + provider options remain chat-only (intentionally hidden).
       const requestPayload: Record<string, unknown> = isResponsesMode
         ? {
             model,
             system: system.trim() || undefined,
-            messages: allMessages.filter((m) => m.role === "user" || m.role === "assistant"),
+            messages: allMessages,
             temperature: temperature !== "" ? parseFloat(temperature) : undefined,
             maxTokens: maxTokens !== "" ? parseInt(maxTokens, 10) : undefined,
             topP: topP !== "" ? parseFloat(topP) : undefined,
             stream: streamMode,
             metadata: metadataBody,
+            responseFormat: responseFormatBody,
+            ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
+            // Reliability: retry + timeout apply to Responses (fallback does not).
+            retry: retryBody,
+            timeout: timeoutBody,
           }
         : {
             model,
@@ -752,7 +759,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               </div>
               {isResponsesMode && (
                 <p className="text-[11px] text-muted-foreground">
-                  OpenAI models only · No fallback or retry
+                  OpenAI models only · No multi-provider fallback
                 </p>
               )}
             </div>
@@ -892,7 +899,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             </div>
 
             {/* ── Response Format ── */}
-            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
+            <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowResponseFormat((v) => !v)}
@@ -965,10 +972,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
                 </div>
               )}
-            </div>}
+            </div>
 
             {/* ── Tools ── */}
-            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
+            <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowTools((v) => !v)}
@@ -1111,7 +1118,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
                 </div>
               )}
-            </div>}
+            </div>
 
             {/* ── Provider Options (Anthropic only) ── */}
             {modelProvider(model) === "anthropic" && (
@@ -1239,8 +1246,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               </div>
             )}
 
-            {/* ── Reliability (hidden in Responses mode — not supported by that API) ── */}
-            {!isResponsesMode && <div className="border-t border-border/50 pt-3">
+            {/* ── Reliability (retry + timeout work in both modes; fallback is chat-only) ── */}
+            <div className="border-t border-border/50 pt-3">
               <button
                 type="button"
                 onClick={() => setShowReliability((v) => !v)}
@@ -1317,8 +1324,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                     active)
                   </span>
 
-                  {/* Fallback targets */}
-                  <div className="flex flex-col gap-2">
+                  {/* Fallback targets — chat-only (no other provider has a Responses API) */}
+                  {!isResponsesMode && <div className="flex flex-col gap-2">
                     <label className="text-xs font-medium text-foreground">
                       Fallback targets
                     </label>
@@ -1402,10 +1409,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                         Add fallback target
                       </button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               )}
-            </div>}
+            </div>
 
             {/* ── Metadata ── */}
             <div className="border-t border-border/50 pt-3">
