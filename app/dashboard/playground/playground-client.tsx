@@ -2,7 +2,22 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Code2, Eye, Loader2, Plus, Send, Square, Trash2, Wrench, X } from "lucide-react";
+import {
+  Braces,
+  ChevronDown,
+  Code2,
+  Eye,
+  Plus,
+  Send,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Square,
+  Tag,
+  Trash2,
+  Wrench,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -210,6 +225,32 @@ const TOOL_PRESETS: { label: string; tool: ToolDef }[] = [
   },
 ];
 
+// ── Example prompts ───────────────────────────────────────────────────────────
+// Shown in the empty conversation state to give users a one-click starting point.
+
+const EXAMPLE_PROMPTS: { label: string; description: string; prompt: string }[] = [
+  {
+    label: "Explain a concept",
+    description: "Plain-English breakdown",
+    prompt: "Explain how vector embeddings power semantic search, in two short paragraphs.",
+  },
+  {
+    label: "Write code",
+    description: "Generate a snippet",
+    prompt: "Write a TypeScript function that debounces an async function and cancels in-flight calls.",
+  },
+  {
+    label: "Summarize",
+    description: "Condense a topic",
+    prompt: "Summarize the pros and cons of multi-provider LLM routing for a production app.",
+  },
+  {
+    label: "Brainstorm",
+    description: "Open-ended ideas",
+    prompt: "Give me 5 distinctive product-name ideas for an AI gateway startup, with a one-line rationale each.",
+  },
+];
+
 // ── JSON validation helper ────────────────────────────────────────────────────
 
 function validateJsonField(value: string): "valid" | "invalid" | "plain" {
@@ -366,12 +407,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
   // ── UI toggles ──────────────────────────────────────────────────────────────
   const [streamMode, setStreamMode] = useState(true);
-  const [showCode, setShowCode] = useState(false);
   const [showReliability, setShowReliability] = useState(false);
   const [showProviderOptions, setShowProviderOptions] = useState(false);
   const [showMetadata, setShowMetadata] = useState(false);
-  const [showInspector, setShowInspector] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<"request" | "response">("request");
+  const [sidePanel, setSidePanel] = useState<"request" | "response" | "code" | null>(null);
   const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
   const [lastResponseData, setLastResponseData] = useState<{
     content: string;
@@ -728,17 +767,20 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className={cn("grid items-start gap-6", sidePanel ? "lg:grid-cols-[2fr_3fr_2fr]" : "lg:grid-cols-[2fr_5fr]")}>
         {/* ── Settings panel ── */}
-        <Card className="h-fit">
+        <Card className="lg:sticky lg:top-6 h-fit gap-4 py-5">
           <CardHeader>
-            <CardTitle className="text-base">Settings</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <SlidersHorizontal className="size-4 text-muted-foreground" />
+              Settings
+            </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {/* ── API Mode ── */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">API Mode</label>
-              <div className="flex rounded-md border border-border text-xs overflow-hidden">
+              <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">API Mode</label>
+              <div className="flex rounded-lg bg-muted p-0.5 text-xs">
                 {(["chat", "responses"] as const).map((mode) => (
                   <button
                     key={mode}
@@ -746,10 +788,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                     onClick={() => { if (!isStreaming) handleApiModeChange(mode); }}
                     disabled={isStreaming}
                     className={cn(
-                      "flex-1 px-2 py-1.5 text-center transition-colors disabled:opacity-50",
-                      mode === "responses" && "border-l border-border",
+                      "flex-1 rounded-md px-3 py-1.5 text-center font-medium transition-all disabled:opacity-50",
                       apiMode === mode
-                        ? "bg-foreground font-medium text-background"
+                        ? "bg-background text-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -765,7 +806,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Model
               </label>
               <Select
@@ -802,11 +843,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             </div>
 
             {/* ── Generation parameters ── */}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Temperature
-                </label>
+            <div className="flex flex-col gap-0 overflow-hidden rounded-lg border border-border">
+              {/* Temperature */}
+              <div className="flex items-center gap-3 px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-xs font-medium text-foreground">Temperature</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {modelProvider(model) === "anthropic" ? "0 – 1" : "0 – 2"}
+                  </span>
+                </div>
                 <Input
                   type="number"
                   value={temperature}
@@ -816,15 +861,16 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   max={modelProvider(model) === "anthropic" ? 1 : 2}
                   step={0.1}
                   disabled={isStreaming}
+                  className="h-8 w-20 shrink-0 text-right text-xs"
                 />
-                <span className="text-[11px] text-muted-foreground">
-                  {modelProvider(model) === "anthropic" ? "0 – 1" : "0 – 2"}
-                </span>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Max tokens
-                </label>
+              <div className="border-t border-border/60" />
+              {/* Max tokens */}
+              <div className="flex items-center gap-3 px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-xs font-medium text-foreground">Max tokens</span>
+                  <span className="text-[11px] text-muted-foreground">1 – 16 384</span>
+                </div>
                 <Input
                   type="number"
                   value={maxTokens}
@@ -834,15 +880,16 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   max={16384}
                   step={1}
                   disabled={isStreaming}
+                  className="h-8 w-20 shrink-0 text-right text-xs"
                 />
-                <span className="text-[11px] text-muted-foreground">
-                  1 – 16 384
-                </span>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-foreground">
-                  Top P
-                </label>
+              <div className="border-t border-border/60" />
+              {/* Top P */}
+              <div className="flex items-center gap-3 px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-xs font-medium text-foreground">Top P</span>
+                  <span className="text-[11px] text-muted-foreground">0 – 1</span>
+                </div>
                 <Input
                   type="number"
                   value={topP}
@@ -852,32 +899,35 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   max={1}
                   step={0.01}
                   disabled={isStreaming}
+                  className="h-8 w-20 shrink-0 text-right text-xs"
                 />
-                <span className="text-[11px] text-muted-foreground">0 – 1</span>
               </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">
-                System prompt{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  System Prompt
+                </label>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  optional
                 </span>
-              </label>
+              </div>
               <Textarea
                 value={system}
                 onChange={(e) => setSystem(e.target.value)}
                 placeholder="You are a helpful assistant."
-                className="min-h-20"
+                className="min-h-20 resize-none text-sm"
                 disabled={isStreaming}
               />
             </div>
 
             {/* ── Streaming toggle ── */}
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-foreground">
-                Streaming
-              </label>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-medium text-foreground">Streaming</span>
+                <span className="text-[11px] text-muted-foreground">Tokens arrive progressively</span>
+              </div>
               <button
                 type="button"
                 role="switch"
@@ -886,7 +936,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 disabled={isStreaming}
                 className={cn(
                   "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:opacity-50",
-                  streamMode ? "bg-foreground" : "bg-muted-foreground/30",
+                  streamMode ? "bg-brand" : "bg-muted-foreground/30",
                 )}
               >
                 <span
@@ -903,9 +953,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <button
                 type="button"
                 onClick={() => setShowResponseFormat((v) => !v)}
-                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
               >
-                Response Format
+                <span className="flex items-center gap-2">
+                  <Braces className="size-3.5 text-muted-foreground" />
+                  Response Format
+                </span>
                 <ChevronDown
                   className={cn(
                     "size-3.5 text-muted-foreground transition-transform duration-200",
@@ -979,9 +1032,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <button
                 type="button"
                 onClick={() => setShowTools((v) => !v)}
-                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
               >
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
+                  <Wrench className="size-3.5 text-muted-foreground" />
                   Tools
                   {tools.filter((t) => t.name.trim()).length > 0 && (
                     <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">
@@ -1000,13 +1054,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               {showTools && (
                 <div className="mt-3 flex flex-col gap-3">
                   <p className="text-[11px] text-muted-foreground">
-                    Define functions the model can call. Supported natively on OpenAI and Anthropic via gateway translation.
+                    Functions the model can call — routed natively on OpenAI and Anthropic.
                   </p>
 
                   {/* Example presets — shown when no tools are defined yet */}
                   {tools.length === 0 && (
                     <div className="flex flex-col gap-1.5">
-                      <p className="text-[10px] font-medium text-muted-foreground">Start with an example:</p>
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Start with an example
+                      </p>
                       <div className="flex flex-wrap gap-1.5">
                         {TOOL_PRESETS.map((preset) => (
                           <button
@@ -1014,8 +1070,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             type="button"
                             onClick={() => setTools([{ ...preset.tool }])}
                             disabled={isStreaming}
-                            className="rounded border border-border px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
+                            className="flex items-center gap-1 rounded-md border border-border bg-muted/30 px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors hover:border-brand-border hover:bg-brand-subtle/60 hover:text-brand-strong disabled:opacity-50"
                           >
+                            <Wrench className="size-2.5 shrink-0" />
                             {preset.label}
                           </button>
                         ))}
@@ -1024,8 +1081,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   )}
 
                   {tools.map((tool, i) => (
-                    <div key={i} className="flex flex-col gap-2 rounded-md border border-border p-2.5">
-                      <div className="flex items-center gap-1.5">
+                    <div key={i} className="overflow-hidden rounded-lg border border-border">
+                      {/* ── Tool header ── */}
+                      <div className="flex items-center gap-2 border-b border-border bg-muted/30 px-3 py-2">
                         <Wrench className="size-3 shrink-0 text-muted-foreground" />
                         <Input
                           value={tool.name}
@@ -1035,33 +1093,42 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             )
                           }
                           placeholder="function_name"
-                          className="h-7 flex-1 font-mono text-xs"
+                          className="h-6 flex-1 border-0 bg-transparent p-0 font-mono text-xs shadow-none focus-visible:ring-0"
                           disabled={isStreaming}
                         />
                         <button
                           type="button"
                           onClick={() => setTools((prev) => prev.filter((_, j) => j !== i))}
                           disabled={isStreaming}
-                          className="shrink-0 rounded-md p-1 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                          className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                         >
                           <X className="size-3.5" />
                         </button>
                       </div>
-                      <Input
-                        value={tool.description}
-                        onChange={(e) =>
-                          setTools((prev) =>
-                            prev.map((t, j) => j === i ? { ...t, description: e.target.value } : t),
-                          )
-                        }
-                        placeholder="Description (optional)"
-                        className="h-7 text-xs"
-                        disabled={isStreaming}
-                      />
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-medium text-muted-foreground">
-                          Parameters (JSON Schema)
-                        </label>
+
+                      {/* ── Description ── */}
+                      <div className="border-b border-border/60 px-3 py-2">
+                        <Input
+                          value={tool.description}
+                          onChange={(e) =>
+                            setTools((prev) =>
+                              prev.map((t, j) => j === i ? { ...t, description: e.target.value } : t),
+                            )
+                          }
+                          placeholder="What does this function do? (optional)"
+                          className="h-6 border-0 bg-transparent p-0 text-xs text-muted-foreground shadow-none placeholder:text-muted-foreground/50 focus-visible:ring-0"
+                          disabled={isStreaming}
+                        />
+                      </div>
+
+                      {/* ── Parameters ── */}
+                      <div className="flex flex-col gap-0">
+                        <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-3 py-1.5">
+                          <span className="font-mono text-[10px] font-medium text-muted-foreground">
+                            parameters
+                          </span>
+                          <span className="text-[10px] text-muted-foreground/60">JSON Schema</span>
+                        </div>
                         <Textarea
                           value={tool.parametersText}
                           onChange={(e) =>
@@ -1070,7 +1137,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             )
                           }
                           placeholder={'{\n  "type": "object",\n  "properties": {\n    "location": { "type": "string" }\n  },\n  "required": ["location"]\n}'}
-                          className="min-h-24 font-mono text-xs"
+                          className="min-h-[17rem] rounded-none border-0 bg-muted/10 font-mono text-xs shadow-none focus-visible:ring-0"
                           disabled={isStreaming}
                         />
                       </div>
@@ -1084,9 +1151,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                         setTools((prev) => [...prev, { name: "", description: "", parametersText: "" }])
                       }
                       disabled={isStreaming}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-xs text-muted-foreground transition-colors hover:border-brand-border hover:bg-brand-subtle/40 hover:text-brand-strong disabled:opacity-50"
                     >
-                      <Plus className="size-3" />
+                      <Plus className="size-3.5" />
                       Add tool
                     </button>
                   )}
@@ -1094,8 +1161,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   {/* Tool choice — only shown when tools are defined */}
                   {tools.some((t) => t.name.trim()) && (
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-medium text-foreground">Tool choice</label>
-                      <div className="flex rounded-md border border-border text-xs overflow-hidden">
+                      <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Tool choice
+                      </label>
+                      <div className="flex rounded-lg bg-muted p-0.5 text-xs">
                         {(["auto", "required", "none"] as const).map((choice) => (
                           <button
                             key={choice}
@@ -1103,10 +1172,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             onClick={() => { if (!isStreaming) setToolChoice(choice); }}
                             disabled={isStreaming}
                             className={cn(
-                              "flex-1 px-2 py-1.5 text-center capitalize transition-colors disabled:opacity-50",
-                              choice !== "auto" && "border-l border-border",
+                              "flex-1 rounded-md px-2 py-1.5 text-center capitalize font-medium transition-all disabled:opacity-50",
                               toolChoice === choice
-                                ? "bg-foreground font-medium text-background"
+                                ? "bg-background text-foreground shadow-sm"
                                 : "text-muted-foreground hover:text-foreground",
                             )}
                           >
@@ -1126,9 +1194,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 <button
                   type="button"
                   onClick={() => setShowProviderOptions((v) => !v)}
-                  className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
                 >
-                  Provider Options
+                  <span className="flex items-center gap-2">
+                    <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+                    Provider Options
+                  </span>
                   <ChevronDown
                     className={cn(
                       "size-3.5 text-muted-foreground transition-transform duration-200",
@@ -1251,9 +1322,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <button
                 type="button"
                 onClick={() => setShowReliability((v) => !v)}
-                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
               >
-                Reliability
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="size-3.5 text-muted-foreground" />
+                  Reliability
+                </span>
                 <ChevronDown
                   className={cn(
                     "size-3.5 text-muted-foreground transition-transform duration-200",
@@ -1419,9 +1493,12 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
               <button
                 type="button"
                 onClick={() => setShowMetadata((v) => !v)}
-                className="flex w-full items-center justify-between text-sm font-medium text-foreground"
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
               >
-                Metadata
+                <span className="flex items-center gap-2">
+                  <Tag className="size-3.5 text-muted-foreground" />
+                  Metadata
+                </span>
                 <ChevronDown
                   className={cn(
                     "size-3.5 text-muted-foreground transition-transform duration-200",
@@ -1495,35 +1572,38 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
         <Card className="flex min-h-[600px] flex-col">
           <CardHeader className="flex-none">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Conversation</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Sparkles className="size-4 text-brand-strong" />
+                Conversation
+              </CardTitle>
               <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setShowInspector((v) => !v)}
+                  onClick={() => setSidePanel((v) => (v === "request" || v === "response") ? null : "request")}
                   className={cn(
                     "h-7 gap-1.5 text-xs",
-                    showInspector
+                    (sidePanel === "request" || sidePanel === "response")
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Eye className="size-3.5" />
-                  {showInspector ? "Hide inspect" : "Inspect"}
+                  Inspect
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setShowCode((v) => !v)}
+                  onClick={() => setSidePanel((v) => v === "code" ? null : "code")}
                   className={cn(
                     "h-7 gap-1.5 text-xs",
-                    showCode
+                    sidePanel === "code"
                       ? "text-foreground"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Code2 className="size-3.5" />
-                  {showCode ? "Hide code" : "View code"}
+                  Code
                 </Button>
                 {messages.length > 0 && !isStreaming && (
                   <Button
@@ -1543,9 +1623,37 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             {/* ── Transcript ── */}
             <div className="flex-1 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-4">
               {messages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Send a message to start the conversation.
-                </p>
+                <div className="flex h-full flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+                  <div className="flex size-14 items-center justify-center rounded-2xl border border-brand-border bg-brand-subtle text-brand-strong shadow-sm">
+                    <Sparkles className="size-6" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-base font-semibold text-foreground">
+                      Start a conversation
+                    </p>
+                    <p className="mx-auto max-w-xs text-sm text-muted-foreground">
+                      Send a prompt through the gateway, or pick an example below to get going.
+                    </p>
+                  </div>
+                  <div className="grid w-full max-w-md grid-cols-1 gap-2 sm:grid-cols-2">
+                    {EXAMPLE_PROMPTS.map((ex) => (
+                      <button
+                        key={ex.label}
+                        type="button"
+                        onClick={() => setInput(ex.prompt)}
+                        disabled={isStreaming}
+                        className="group flex flex-col items-start gap-0.5 rounded-lg border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:border-brand-border hover:bg-brand-subtle/50 disabled:opacity-50"
+                      >
+                        <span className="text-sm font-medium text-foreground group-hover:text-brand-strong">
+                          {ex.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {ex.description}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               ) : (
                 <div className="flex flex-col gap-4">
                   {messages.map((msg, i) => {
@@ -1579,22 +1687,25 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                           )}
                         >
                           {msg.role === "assistant" && (
-                            <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
-                              AI
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-subtle text-brand-strong">
+                              <Sparkles className="size-3.5" />
                             </div>
                           )}
                           <div
                             className={cn(
-                              "max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm",
+                              "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-sm",
                               msg.role === "user"
-                                ? "bg-brand-subtle text-foreground"
-                                : "border border-border bg-background text-foreground",
+                                ? "rounded-tr-sm border border-brand-border bg-brand-subtle text-foreground"
+                                : "rounded-tl-sm border border-border bg-background text-foreground",
                             )}
                           >
                             {/* Text content */}
                             {msg.content.length > 0 && (
                               <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
                                 {msg.content}
+                                {isLast && msg.role === "assistant" && isStreaming && (
+                                  <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
+                                )}
                               </pre>
                             )}
                             {/* Tool calls */}
@@ -1620,11 +1731,15 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             {msg.role === "assistant" &&
                               msg.content.length === 0 &&
                               (!msg.toolCalls || msg.toolCalls.length === 0) && (
-                                <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                                <div className="flex items-center gap-1 py-1">
+                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]" />
+                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]" />
+                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60" />
+                                </div>
                               )}
                           </div>
                           {msg.role === "user" && (
-                            <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px] font-semibold text-muted-foreground">
+                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-semibold text-muted-foreground">
                               You
                             </div>
                           )}
@@ -1652,18 +1767,28 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
             {/* ── Usage stats + logs link ── */}
             {usage && !isStreaming && (
-              <div className="flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
-                <span>
-                  {usage.promptTokens.toLocaleString()} input
-                  {usage.cachedTokens ? ` (${usage.cachedTokens.toLocaleString()} cached)` : ""} ·{" "}
-                  {usage.completionTokens.toLocaleString()} output
-                  {usage.reasoningTokens ? ` (${usage.reasoningTokens.toLocaleString()} reasoning)` : ""} ·{" "}
-                  {(usage.promptTokens + usage.completionTokens).toLocaleString()} total tokens
-                  {usage.costUsd !== undefined ? ` · ${formatCostUsd(usage.costUsd)}` : ""}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
+                    {usage.promptTokens.toLocaleString()} in
+                    {usage.cachedTokens ? ` · ${usage.cachedTokens.toLocaleString()} cached` : ""}
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
+                    {usage.completionTokens.toLocaleString()} out
+                    {usage.reasoningTokens ? ` · ${usage.reasoningTokens.toLocaleString()} reasoning` : ""}
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
+                    {(usage.promptTokens + usage.completionTokens).toLocaleString()} total
+                  </span>
+                  {usage.costUsd !== undefined && (
+                    <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-2 py-0.5 font-semibold text-brand-strong">
+                      {formatCostUsd(usage.costUsd)}
+                    </span>
+                  )}
+                </div>
                 <Link
                   href="/dashboard/request-logs"
-                  className="font-medium text-brand-strong hover:underline"
+                  className="text-xs font-medium text-brand-strong hover:underline"
                 >
                   View in Request Logs →
                 </Link>
@@ -1678,7 +1803,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             )}
 
             {/* ── Input area ── */}
-            <div className="flex flex-col gap-2">
+            <div className="rounded-xl border border-border bg-background shadow-sm transition-colors focus-within:border-brand-border focus-within:ring-2 focus-within:ring-brand/20">
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -1689,190 +1814,180 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   }
                 }}
                 placeholder="Type a message…"
-                className="min-h-20 resize-none"
+                className="min-h-20 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
                 disabled={isStreaming}
               />
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
                 <span className="text-[11px] text-muted-foreground">
                   ⌘↵ / Ctrl+↵ to send
                 </span>
-                <div className="flex gap-2">
-                  {isStreaming ? (
-                    <Button variant="outline" size="sm" onClick={handleStop}>
-                      <Square className="size-3.5" />
-                      Stop
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      onClick={handleSend}
-                      disabled={input.trim().length === 0}
-                    >
-                      <Send className="size-3.5" />
-                      Send
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Inspector panel (collapsible) ── */}
-      {showInspector && (
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base">Inspector</CardTitle>
-              <div className="flex overflow-hidden rounded-md border border-border text-xs">
-                <button
-                  type="button"
-                  onClick={() => setInspectorTab("request")}
-                  className={cn(
-                    "px-3 py-1",
-                    inspectorTab === "request"
-                      ? "bg-muted font-medium text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  Request
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInspectorTab("response")}
-                  className={cn(
-                    "border-l border-border px-3 py-1",
-                    inspectorTab === "response"
-                      ? "bg-muted font-medium text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  Response
-                </button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {inspectorTab === "request" ? (
-              lastRequestBody !== null ? (
-                <pre className="max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-xs leading-relaxed">
-                  {JSON.stringify(lastRequestBody, null, 2)}
-                </pre>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Send a message to see the request payload.
-                </p>
-              )
-            ) : lastResponseData !== null ? (
-              <pre className="max-h-96 overflow-auto rounded-lg bg-muted/50 p-4 font-mono text-xs leading-relaxed">
-                {JSON.stringify(
-                  {
-                    ...(lastResponseData.toolCalls?.length && {
-                      toolCalls: lastResponseData.toolCalls,
-                    }),
-                    content: lastResponseData.content,
-                    usage: {
-                      promptTokens: lastResponseData.usage.promptTokens,
-                      ...(lastResponseData.usage.cachedTokens
-                        ? { cachedTokens: lastResponseData.usage.cachedTokens }
-                        : {}),
-                      completionTokens: lastResponseData.usage.completionTokens,
-                      ...(lastResponseData.usage.reasoningTokens
-                        ? { reasoningTokens: lastResponseData.usage.reasoningTokens }
-                        : {}),
-                      totalTokens:
-                        lastResponseData.usage.promptTokens +
-                        lastResponseData.usage.completionTokens,
-                      ...(lastResponseData.usage.costUsd !== undefined
-                        ? { costUsd: lastResponseData.usage.costUsd }
-                        : {}),
-                    },
-                    ...(Object.keys(lastResponseData.headers).length > 0 && {
-                      headers: lastResponseData.headers,
-                    }),
-                  },
-                  null,
-                  2,
+                {isStreaming ? (
+                  <Button variant="outline" size="sm" onClick={handleStop}>
+                    <Square className="size-3.5" />
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={handleSend}
+                    disabled={input.trim().length === 0}
+                  >
+                    <Send className="size-3.5" />
+                    Send
+                  </Button>
                 )}
-              </pre>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Send a message to see the response data.
-              </p>
-            )}
+              </div>
+            </div>
           </CardContent>
         </Card>
-      )}
 
-      {/* ── Code panel (collapsible) ── */}
-      {showCode && (
-        <PlaygroundCode
-          model={model}
-          system={system}
-          messages={codeMessages}
-          apiMode={apiMode}
-          temperature={temperature}
-          maxTokens={maxTokens}
-          topP={topP}
-          gatewayUrl={gatewayUrl}
-          streamMode={streamMode}
-          retries={retries}
-          totalTimeoutSec={totalTimeoutSec}
-          perAttemptTimeoutSec={perAttemptTimeoutSec}
-          fallbackTargets={fallbackTargets}
-          providerOptions={buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier)}
-          metadata={
-            metadataTags.filter((t) => t.key.trim().length > 0).length > 0
-              ? Object.fromEntries(
-                  metadataTags
-                    .filter((t) => t.key.trim().length > 0)
-                    .map((t) => [t.key.trim(), t.value]),
+        {/* ── Side panel (Inspector + Code) ── */}
+        {sidePanel && (
+          <Card className="lg:sticky lg:top-6 h-fit gap-0 overflow-hidden py-0">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div className="flex rounded-lg bg-muted p-0.5 text-xs">
+                {(["request", "response", "code"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setSidePanel(tab)}
+                    className={cn(
+                      "rounded-md px-2.5 py-1 font-medium capitalize transition-all",
+                      sidePanel === tab
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidePanel(null)}
+                className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-4">
+              {sidePanel === "request" && (
+                lastRequestBody !== null ? (
+                  <pre className="max-h-[70vh] overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+                    {JSON.stringify(lastRequestBody, null, 2)}
+                  </pre>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 py-8 text-center">
+                    <Eye className="size-8 text-muted-foreground/30" />
+                    <p className="text-sm text-muted-foreground">Send a message to see the request payload.</p>
+                  </div>
                 )
-              : undefined
-          }
-          responseFormat={
-            responseFormatMode === "json_object"
-              ? { type: "json_object" }
-              : responseFormatMode === "json_schema"
-              ? (() => {
-                  try {
-                    return {
-                      type: "json_schema" as const,
-                      json_schema: {
-                        name: jsonSchemaName.trim() || "response",
-                        schema: JSON.parse(jsonSchemaText || "{}"),
-                        strict: true,
+              )}
+
+              {sidePanel === "response" && (
+                lastResponseData !== null ? (
+                  <pre className="max-h-[70vh] overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
+                    {JSON.stringify(
+                      {
+                        ...(lastResponseData.toolCalls?.length && { toolCalls: lastResponseData.toolCalls }),
+                        content: lastResponseData.content,
+                        usage: {
+                          promptTokens: lastResponseData.usage.promptTokens,
+                          ...(lastResponseData.usage.cachedTokens ? { cachedTokens: lastResponseData.usage.cachedTokens } : {}),
+                          completionTokens: lastResponseData.usage.completionTokens,
+                          ...(lastResponseData.usage.reasoningTokens ? { reasoningTokens: lastResponseData.usage.reasoningTokens } : {}),
+                          totalTokens: lastResponseData.usage.promptTokens + lastResponseData.usage.completionTokens,
+                          ...(lastResponseData.usage.costUsd !== undefined ? { costUsd: lastResponseData.usage.costUsd } : {}),
+                        },
+                        ...(Object.keys(lastResponseData.headers).length > 0 && { headers: lastResponseData.headers }),
                       },
-                    };
-                  } catch {
-                    return undefined;
+                      null,
+                      2,
+                    )}
+                  </pre>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 py-8 text-center">
+                    <Eye className="size-8 text-muted-foreground/30" />
+                    <p className="text-sm text-muted-foreground">Send a message to see the response data.</p>
+                  </div>
+                )
+              )}
+
+              {sidePanel === "code" && (
+                <PlaygroundCode
+                  headless
+                  model={model}
+                  system={system}
+                  messages={codeMessages}
+                  apiMode={apiMode}
+                  temperature={temperature}
+                  maxTokens={maxTokens}
+                  topP={topP}
+                  gatewayUrl={gatewayUrl}
+                  streamMode={streamMode}
+                  retries={retries}
+                  totalTimeoutSec={totalTimeoutSec}
+                  perAttemptTimeoutSec={perAttemptTimeoutSec}
+                  fallbackTargets={fallbackTargets}
+                  providerOptions={buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier)}
+                  metadata={
+                    metadataTags.filter((t) => t.key.trim().length > 0).length > 0
+                      ? Object.fromEntries(
+                          metadataTags
+                            .filter((t) => t.key.trim().length > 0)
+                            .map((t) => [t.key.trim(), t.value]),
+                        )
+                      : undefined
                   }
-                })()
-              : undefined
-          }
-          tools={
-            tools.filter((t) => t.name.trim()).length > 0
-              ? tools
-                  .filter((t) => t.name.trim())
-                  .map((t) => {
-                    let parameters: Record<string, unknown> = { type: "object", properties: {} };
-                    try {
-                      parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
-                    } catch {
-                      /* use default */
-                    }
-                    return {
-                      name: t.name.trim(),
-                      description: t.description.trim(),
-                      parameters,
-                    };
-                  })
-              : undefined
-          }
-          toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? toolChoice : undefined}
-        />
-      )}
+                  responseFormat={
+                    responseFormatMode === "json_object"
+                      ? { type: "json_object" }
+                      : responseFormatMode === "json_schema"
+                      ? (() => {
+                          try {
+                            return {
+                              type: "json_schema" as const,
+                              json_schema: {
+                                name: jsonSchemaName.trim() || "response",
+                                schema: JSON.parse(jsonSchemaText || "{}"),
+                                strict: true,
+                              },
+                            };
+                          } catch {
+                            return undefined;
+                          }
+                        })()
+                      : undefined
+                  }
+                  tools={
+                    tools.filter((t) => t.name.trim()).length > 0
+                      ? tools
+                          .filter((t) => t.name.trim())
+                          .map((t) => {
+                            let parameters: Record<string, unknown> = { type: "object", properties: {} };
+                            try {
+                              parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
+                            } catch {
+                              /* use default */
+                            }
+                            return {
+                              name: t.name.trim(),
+                              description: t.description.trim(),
+                              parameters,
+                            };
+                          })
+                      : undefined
+                  }
+                  toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? toolChoice : undefined}
+                />
+              )}
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

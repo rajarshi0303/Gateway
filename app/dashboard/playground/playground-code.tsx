@@ -62,6 +62,7 @@ export type PlaygroundCodeProps = {
   tools?: ToolDef[];
   toolChoice?: "auto" | "required" | "none";
   apiMode?: "chat" | "responses";
+  headless?: boolean;
 };
 
 type Lang = "typescript" | "python" | "curl";
@@ -82,6 +83,43 @@ export function PlaygroundCode(props: PlaygroundCodeProps) {
         ? buildPython(props)
         : buildCurl(props);
 
+  const langTabs = (
+    <div className="flex items-center gap-1 rounded-lg bg-muted p-0.5">
+      {TABS.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => setLang(key)}
+          className={cn(
+            "rounded-md px-3 py-1 text-xs font-medium transition-all",
+            lang === key
+              ? "bg-background text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (props.headless) {
+    return (
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          {langTabs}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Replace <code className="font-mono">YOUR_API_KEY</code> with a key from{" "}
+          <Link href="/dashboard/api-keys" className="underline underline-offset-2 hover:text-foreground">
+            API Keys
+          </Link>.
+        </p>
+        <CodeBlock language={lang} code={snippet} />
+      </div>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -100,24 +138,7 @@ export function PlaygroundCode(props: PlaygroundCodeProps) {
               .
             </p>
           </div>
-          {/* Language tabs */}
-          <div className="flex items-center gap-1 rounded-lg border border-border p-1">
-            {TABS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setLang(key)}
-                className={cn(
-                  "rounded-md px-3 py-1 text-xs font-medium transition-colors",
-                  lang === key
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {langTabs}
         </div>
       </CardHeader>
       <CardContent>
