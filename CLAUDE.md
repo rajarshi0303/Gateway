@@ -94,6 +94,7 @@ Required for the app to boot:
 
 - `BACKEND_URL` — base URL of the gateway backend (no trailing slash needed; `lib/backend/client.ts` trims it).
 - `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — service-role access for `syncUser`/`syncOrganization`. **Never** expose the service role key to the client.
+- `SUPABASE_DB_URL` — direct Postgres connection string (use the Supabase **transaction pooler**, port 6543) for the inline analytics aggregation in `app/api/analytics/route.ts` (`lib/supabase/sql.ts`). Carries the DB password; **server-only**, never expose to the client.
 - Clerk: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (standard Clerk env names).
 
 ## Development guidelines
