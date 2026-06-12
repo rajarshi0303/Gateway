@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { ScrollText } from "lucide-react";
@@ -25,7 +26,12 @@ export default async function RequestLogsPage() {
         </div>
       </header>
 
-      <RequestLogsTable />
+      {/* Suspense is required by Next.js App Router when a client component
+          uses useSearchParams — without it the page would deopt to full
+          client-side rendering. The fallback shows only during SSR hydration. */}
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>
+        <RequestLogsTable />
+      </Suspense>
     </main>
   );
 }

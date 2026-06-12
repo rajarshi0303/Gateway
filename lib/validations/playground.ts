@@ -30,6 +30,55 @@ export const chatMessageSchema = z.discriminatedUnion("role", [
 
 const providerIdSchema = z.enum(["openai", "anthropic"]);
 
+// Shared tool / structured-output shapes. Clients always send the
+// Chat-Completions-shaped form; the Responses route translates them to the
+// Responses API shapes (flattened tools + `text.format`). Defined once so the
+// chat and responses schemas stay in sync.
+export const toolsSchema = z
+  .array(
+    z.object({
+      type: z.literal("function"),
+      function: z.object({
+        name: z.string().min(1).max(64),
+        description: z.string().max(512).optional(),
+        parameters: z.record(z.string(), z.unknown()).optional(),
+      }),
+    }),
+  )
+  .max(16);
+
+export const toolChoiceSchema = z.union([
+  z.enum(["auto", "required", "none"]),
+  z.object({
+    type: z.literal("function"),
+    function: z.object({ name: z.string() }),
+  }),
+]);
+
+export const responseFormatSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("json_object") }),
+  z.object({
+    type: z.literal("json_schema"),
+    json_schema: z.object({
+      name: z.string().min(1).max(64),
+      schema: z.record(z.string(), z.unknown()),
+      strict: z.boolean().optional(),
+    }),
+  }),
+]);
+
+// Gateway-layer reliability controls (stripped by the proxy before upstream).
+// retry + timeout apply to both chat and responses; fallback is chat-only
+// (no other provider exposes a Responses API, so a fallback target can't serve it).
+export const retrySchema = z.object({
+  maxAttempts: z.number().int().min(1).max(5),
+});
+
+export const timeoutSchema = z.object({
+  totalMs: z.number().int().min(1000).max(600000).optional(),
+  perAttemptMs: z.number().int().min(1000).max(600000).optional(),
+});
+
 export const playgroundChatSchema = z.object({
   // Any non-empty model ID is accepted — the gateway validates provider support.
   model: z.string().min(1).max(200),
@@ -53,17 +102,8 @@ export const playgroundChatSchema = z.object({
         .optional(),
     })
     .optional(),
-  retry: z
-    .object({
-      maxAttempts: z.number().int().min(1).max(5),
-    })
-    .optional(),
-  timeout: z
-    .object({
-      totalMs: z.number().int().min(1000).max(600000).optional(),
-      perAttemptMs: z.number().int().min(1000).max(600000).optional(),
-    })
-    .optional(),
+  retry: retrySchema.optional(),
+  timeout: timeoutSchema.optional(),
   stream: z.boolean().optional(),
   // Arbitrary string tags forwarded to the gateway and stored on the request log.
   metadata: z.record(z.string(), z.string()).optional(),
@@ -83,62 +123,35 @@ export const playgroundChatSchema = z.object({
         .optional(),
     })
     .optional(),
-  tools: z
-    .array(
-      z.object({
-        type: z.literal("function"),
-        function: z.object({
-          name: z.string().min(1).max(64),
-          description: z.string().max(512).optional(),
-          parameters: z.record(z.string(), z.unknown()).optional(),
-        }),
-      }),
-    )
-    .max(16)
-    .optional(),
-  tool_choice: z
-    .union([
-      z.enum(["auto", "required", "none"]),
-      z.object({
-        type: z.literal("function"),
-        function: z.object({ name: z.string() }),
-      }),
-    ])
-    .optional(),
-  responseFormat: z
-    .discriminatedUnion("type", [
-      z.object({ type: z.literal("json_object") }),
-      z.object({
-        type: z.literal("json_schema"),
-        json_schema: z.object({
-          name: z.string().min(1).max(64),
-          schema: z.record(z.string(), z.unknown()),
-          strict: z.boolean().optional(),
-        }),
-      }),
-    ])
-    .optional(),
+  tools: toolsSchema.optional(),
+  tool_choice: toolChoiceSchema.optional(),
+  responseFormat: responseFormatSchema.optional(),
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 // ── Responses API ─────────────────────────────────────────────────────────────
-// User/assistant turns only — tool calls in Responses mode are out of scope.
-const responsesMessageSchema = z.discriminatedUnion("role", [
-  z.object({ role: z.literal("user"), content: z.string().min(1).max(32000) }),
-  z.object({ role: z.literal("assistant"), content: z.string().max(32000).nullable() }),
-]);
-
+// Accepts the same Chat-shaped message turns as chat mode (incl. assistant
+// `tool_calls` and `tool` results) so tool round-trips work; the responses
+// route translates them into Responses `input[]` items (`function_call` /
+// `function_call_output`). Tools / structured outputs reuse the shared
+// Chat-shaped schemas and are translated to the Responses shapes by the route.
 export const playgroundResponsesSchema = z.object({
-  model:       z.string().min(1).max(200),
-  system:      z.string().max(8000).optional(),     // forwarded as `instructions`
-  messages:    z.array(responsesMessageSchema).min(1).max(50),
-  temperature: z.number().min(0).max(2).optional(),
-  maxTokens:   z.number().int().min(1).max(16384).optional(),  // forwarded as `max_output_tokens`
-  topP:        z.number().min(0).max(1).optional(),
-  stream:      z.boolean().optional(),
-  metadata:    z.record(z.string(), z.string()).optional(),
+  model:        z.string().min(1).max(200),
+  system:       z.string().max(8000).optional(),     // forwarded as `instructions`
+  messages:     z.array(chatMessageSchema).min(1).max(50),
+  temperature:  z.number().min(0).max(2).optional(),
+  maxTokens:    z.number().int().min(1).max(16384).optional(),  // forwarded as `max_output_tokens`
+  topP:         z.number().min(0).max(1).optional(),
+  stream:       z.boolean().optional(),
+  metadata:     z.record(z.string(), z.string()).optional(),
+  tools:        toolsSchema.optional(),
+  tool_choice:  toolChoiceSchema.optional(),
+  responseFormat: responseFormatSchema.optional(),
+  // Reliability: retry + timeout apply to Responses; fallback does not.
+  retry:        retrySchema.optional(),
+  timeout:      timeoutSchema.optional(),
 });
 
 export type PlaygroundResponsesInput = z.infer<typeof playgroundResponsesSchema>;
