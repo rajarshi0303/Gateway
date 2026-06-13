@@ -46,6 +46,15 @@ import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/ap
 import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
 import { parseRateLimit } from "./rate-limit";
 import { PlaygroundCode } from "./playground-code";
+import { PlaygroundTemplates } from "./playground-templates";
+import type { PromptTemplate } from "./template-state";
+import { playgroundSettingsSchema, type PlaygroundSettings } from "@/lib/validations/prompt-templates";
+
+const LAST_TEMPLATE_STORAGE_KEY = "playground:lastTemplateId";
+
+// Default settings snapshot, derived from the schema defaults (single source of
+// truth) — used to reset the panel back to a blank state.
+const DEFAULT_PLAYGROUND_SETTINGS: PlaygroundSettings = playgroundSettingsSchema.parse({});
 
 // ── Message types ─────────────────────────────────────────────────────────────
 
@@ -421,7 +430,13 @@ function ToolResultInputs({
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
+export function PlaygroundClient({
+  gatewayUrl,
+  initialTemplates,
+}: {
+  gatewayUrl: string;
+  initialTemplates: PromptTemplate[];
+}) {
   // ── Settings state ──────────────────────────────────────────────────────────
   const [model, setModel] = useState<string>(DEFAULT_MODEL);
   const [system, setSystem] = useState("");
@@ -509,6 +524,95 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // ── Prompt templates ────────────────────────────────────────────────────────
+  const [templates, setTemplates] = useState<PromptTemplate[]>(initialTemplates);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+
+  // A snapshot of the current persistent settings (excludes conversation state
+  // and UI-only toggles). Mirrors playgroundSettingsSchema.
+  const currentSettings: PlaygroundSettings = {
+    model,
+    system,
+    temperature,
+    maxTokens,
+    topP,
+    retries,
+    totalTimeoutSec,
+    perAttemptTimeoutSec,
+    fallbackTargets,
+    responseFormatMode,
+    jsonSchemaName,
+    jsonSchemaText,
+    tools,
+    toolChoice,
+    extendedThinking,
+    thinkingBudget,
+    topK,
+    serviceTier,
+    metadataTags,
+    apiMode,
+    streamMode,
+  };
+
+  // Populate the panel from a saved template. Values come from a snapshot that
+  // was produced by the UI, so they're applied directly.
+  function applySettings(s: PlaygroundSettings) {
+    setModel(s.model);
+    setSystem(s.system);
+    setTemperature(s.temperature);
+    setMaxTokens(s.maxTokens);
+    setTopP(s.topP);
+    setRetries(s.retries);
+    setTotalTimeoutSec(s.totalTimeoutSec);
+    setPerAttemptTimeoutSec(s.perAttemptTimeoutSec);
+    setFallbackTargets(s.fallbackTargets);
+    setResponseFormatMode(s.responseFormatMode);
+    setJsonSchemaName(s.jsonSchemaName);
+    setJsonSchemaText(s.jsonSchemaText);
+    setTools(s.tools);
+    setToolChoice(s.toolChoice);
+    setExtendedThinking(s.extendedThinking);
+    setThinkingBudget(s.thinkingBudget);
+    setTopK(s.topK);
+    setServiceTier(s.serviceTier);
+    setMetadataTags(s.metadataTags);
+    setApiMode(s.apiMode);
+    setStreamMode(s.streamMode);
+  }
+
+  // Reset the whole settings panel to defaults and deselect the active template
+  // (clears the persisted selection via the localStorage effect below). The
+  // conversation is left untouched — that's what the transcript "Clear" is for.
+  function resetSettings() {
+    applySettings(DEFAULT_PLAYGROUND_SETTINGS);
+    setSelectedTemplateId(null);
+  }
+
+  // Restore the last-selected template on mount: re-select it and apply its
+  // settings so the user resumes where they left off. Runs once.
+  useEffect(() => {
+    const lastId = localStorage.getItem(LAST_TEMPLATE_STORAGE_KEY);
+    if (!lastId) return;
+    const template = initialTemplates.find((t) => t.id === lastId);
+    if (template) {
+      // Restoring client-only persisted state on mount necessarily calls
+      // setState in an effect (localStorage isn't available during render).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      applySettings(template.settings);
+      setSelectedTemplateId(template.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist the selected template id across refreshes.
+  useEffect(() => {
+    if (selectedTemplateId) {
+      localStorage.setItem(LAST_TEMPLATE_STORAGE_KEY, selectedTemplateId);
+    } else {
+      localStorage.removeItem(LAST_TEMPLATE_STORAGE_KEY);
+    }
+  }, [selectedTemplateId]);
 
   // Drop staged image attachments — called from the model/mode handlers when
   // image support is no longer available (mirrors the imperative reset pattern
@@ -942,6 +1046,17 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            {/* ── Templates ── */}
+            <PlaygroundTemplates
+              templates={templates}
+              setTemplates={setTemplates}
+              selectedId={selectedTemplateId}
+              onSelect={setSelectedTemplateId}
+              currentSettings={currentSettings}
+              onApply={applySettings}
+              onReset={resetSettings}
+            />
+
             {/* ── API Mode ── */}
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">API Mode</label>
