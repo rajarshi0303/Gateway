@@ -38,7 +38,6 @@ import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import { PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
 import {
-  buildProviderOptions,
   buildUserContent,
   contentImages,
   contentText,
@@ -46,7 +45,6 @@ import {
   formatArguments,
   modelProvider,
   readError,
-  sanitizeToolChoice,
   toApiMessages,
   validateJsonField,
 } from "./playground-helpers";
@@ -55,8 +53,8 @@ import { consumePlaygroundStream } from "./playground-stream";
 import { useImageAttachments } from "./use-image-attachments";
 import { usePlaygroundSettings } from "./use-playground-settings";
 import { PlaygroundSettingsPanel } from "./playground-settings-panel";
-import { parseRateLimit } from "./rate-limit";
-import { PlaygroundCode } from "./playground-code";
+import { PlaygroundCode, buildCodeProps } from "./playground-code";
+import { RequestInspect, ResponseInspect } from "./playground-inspect";
 import type { PromptTemplate } from "./template-state";
 import type {
   Message,
@@ -206,24 +204,6 @@ export function PlaygroundClient({
     apiMode,
     isResponsesMode,
     streamMode,
-    system,
-    temperature,
-    maxTokens,
-    topP,
-    retries,
-    totalTimeoutSec,
-    perAttemptTimeoutSec,
-    fallbackTargets,
-    responseFormatMode,
-    jsonSchemaName,
-    jsonSchemaText,
-    tools,
-    toolChoice,
-    extendedThinking,
-    thinkingBudget,
-    topK,
-    serviceTier,
-    metadataTags,
     currentSettings,
     selectedTemplateId,
     setSelectedTemplateId,
@@ -898,155 +878,14 @@ export function PlaygroundClient({
 
             {/* Content */}
             <div className="p-4">
-              {sidePanel === "request" && (
-                lastRequestBody !== null ? (
-                  <pre className="max-h-[70vh] overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
-                    {JSON.stringify(lastRequestBody, null, 2)}
-                  </pre>
-                ) : (
-                  <div className="flex flex-col items-center gap-2 py-8 text-center">
-                    <Eye className="size-8 text-muted-foreground/30" />
-                    <p className="text-sm text-muted-foreground">Send a message to see the request payload.</p>
-                  </div>
-                )
-              )}
+              {sidePanel === "request" && <RequestInspect body={lastRequestBody} />}
 
-              {sidePanel === "response" && (
-                lastResponseData !== null ? (
-                  <div className="flex flex-col gap-3">
-                  {(() => {
-                    const rl = parseRateLimit(lastResponseData.headers);
-                    if (!rl || (rl.windows.length === 0 && rl.retryAfterSeconds === undefined)) return null;
-                    return (
-                      <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
-                        <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                          Rate limits · {rl.provider === "openai" ? "OpenAI" : "Anthropic"}
-                        </p>
-                        {rl.retryAfterSeconds !== undefined && (
-                          <div className="rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-xs font-medium text-destructive">
-                            Rate limited — retry after {rl.retryAfterSeconds}s
-                          </div>
-                        )}
-                        {rl.windows.map((w) => {
-                          const pct = w.limit > 0 ? Math.max(0, Math.min(100, (w.remaining / w.limit) * 100)) : 0;
-                          const low = pct < 10;
-                          return (
-                            <div key={w.label} className="flex flex-col gap-1">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="text-muted-foreground">{w.label}</span>
-                                <span className="font-mono text-foreground">
-                                  {w.remaining.toLocaleString()} / {w.limit.toLocaleString()}
-                                  {w.resetLabel ? (
-                                    <span className="ml-1.5 text-muted-foreground">· resets {w.resetLabel}</span>
-                                  ) : null}
-                                </span>
-                              </div>
-                              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                                <div
-                                  className={cn("h-full rounded-full", low ? "bg-destructive" : "bg-brand")}
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })()}
-                  <pre className="max-h-[70vh] overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
-                    {JSON.stringify(
-                      {
-                        ...(lastResponseData.toolCalls?.length && { toolCalls: lastResponseData.toolCalls }),
-                        content: lastResponseData.content,
-                        usage: {
-                          promptTokens: lastResponseData.usage.promptTokens,
-                          ...(lastResponseData.usage.cachedTokens ? { cachedTokens: lastResponseData.usage.cachedTokens } : {}),
-                          completionTokens: lastResponseData.usage.completionTokens,
-                          ...(lastResponseData.usage.reasoningTokens ? { reasoningTokens: lastResponseData.usage.reasoningTokens } : {}),
-                          totalTokens: lastResponseData.usage.promptTokens + lastResponseData.usage.completionTokens,
-                          ...(lastResponseData.usage.costUsd !== undefined ? { costUsd: lastResponseData.usage.costUsd } : {}),
-                        },
-                        ...(Object.keys(lastResponseData.headers).length > 0 && { headers: lastResponseData.headers }),
-                      },
-                      null,
-                      2,
-                    )}
-                  </pre>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center gap-2 py-8 text-center">
-                    <Eye className="size-8 text-muted-foreground/30" />
-                    <p className="text-sm text-muted-foreground">Send a message to see the response data.</p>
-                  </div>
-                )
-              )}
+              {sidePanel === "response" && <ResponseInspect data={lastResponseData} />}
 
               {sidePanel === "code" && (
                 <PlaygroundCode
                   headless
-                  model={model}
-                  system={system}
-                  messages={codeMessages}
-                  apiMode={apiMode}
-                  temperature={temperature}
-                  maxTokens={maxTokens}
-                  topP={topP}
-                  gatewayUrl={gatewayUrl}
-                  streamMode={streamMode}
-                  retries={retries}
-                  totalTimeoutSec={totalTimeoutSec}
-                  perAttemptTimeoutSec={perAttemptTimeoutSec}
-                  fallbackTargets={fallbackTargets}
-                  providerOptions={buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier)}
-                  metadata={
-                    metadataTags.filter((t) => t.key.trim().length > 0).length > 0
-                      ? Object.fromEntries(
-                          metadataTags
-                            .filter((t) => t.key.trim().length > 0)
-                            .map((t) => [t.key.trim(), t.value]),
-                        )
-                      : undefined
-                  }
-                  responseFormat={
-                    responseFormatMode === "json_object"
-                      ? { type: "json_object" }
-                      : responseFormatMode === "json_schema"
-                      ? (() => {
-                          try {
-                            return {
-                              type: "json_schema" as const,
-                              json_schema: {
-                                name: jsonSchemaName.trim() || "response",
-                                schema: JSON.parse(jsonSchemaText || "{}"),
-                                strict: true,
-                              },
-                            };
-                          } catch {
-                            return undefined;
-                          }
-                        })()
-                      : undefined
-                  }
-                  tools={
-                    tools.filter((t) => t.name.trim()).length > 0
-                      ? tools
-                          .filter((t) => t.name.trim())
-                          .map((t) => {
-                            let parameters: Record<string, unknown> = { type: "object", properties: {} };
-                            try {
-                              parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
-                            } catch {
-                              /* use default */
-                            }
-                            return {
-                              name: t.name.trim(),
-                              description: t.description.trim(),
-                              parameters,
-                            };
-                          })
-                      : undefined
-                  }
-                  toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? sanitizeToolChoice(toolChoice, tools) : undefined}
+                  {...buildCodeProps(currentSettings, { model, gatewayUrl, messages: codeMessages })}
                 />
               )}
             </div>

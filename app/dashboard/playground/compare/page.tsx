@@ -44,7 +44,10 @@ export default async function ComparePage() {
         </div>
       </header>
 
-      <CompareClient initialTemplates={initialTemplates} />
+      <CompareClient
+        initialTemplates={initialTemplates}
+        gatewayUrl={(process.env.BACKEND_URL ?? "").replace(/\/$/, "")}
+      />
     </main>
   );
 }

@@ -4,8 +4,10 @@ import { useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  Code2,
   Copy,
   Download,
+  Eye,
   GitCompare,
   Link2 as LinkIcon,
   Loader2,
@@ -20,18 +22,27 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
+import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import { PLAYGROUND_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "../models";
 import { buildUserContent, formatArguments, modelProvider, readError } from "../playground-helpers";
 import { buildPlaygroundRequest } from "../playground-request";
 import { consumePlaygroundStream } from "../playground-stream";
+import { PlaygroundCode, buildCodeProps } from "../playground-code";
+import { RequestInspect, ResponseInspect } from "../playground-inspect";
 import { useImageAttachments } from "../use-image-attachments";
 import { usePlaygroundSettings } from "../use-playground-settings";
 import { PlaygroundSettingsPanel } from "../playground-settings-panel";
 import type { PromptTemplate } from "../template-state";
-import type { Attachment, PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
+import type { Attachment, Message, PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
 import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
 
 // Up to this many models per comparison — keeps layout, cost, and rate-limit
@@ -53,6 +64,12 @@ type ColumnState = {
   status: ColumnStatus;
   error?: string;
   ignoredSettings: string[];
+  // Inspect/Code support — the exact per-model request payload, the captured
+  // gateway response headers, and the user message that was sent (images are
+  // dropped for text-only models, so this differs per column).
+  requestBody?: Record<string, unknown>;
+  headers?: Record<string, string>;
+  userMessage?: Message;
 };
 
 function modelLabel(id: string): string {
@@ -95,8 +112,10 @@ function downloadFile(name: string, content: string, type: string) {
 
 export function CompareClient({
   initialTemplates,
+  gatewayUrl,
 }: {
   initialTemplates: PromptTemplate[];
+  gatewayUrl: string;
 }) {
   const settings = usePlaygroundSettings({ initialTemplates });
   const {
@@ -174,6 +193,8 @@ export function CompareClient({
       patch(model, { status: "error", error: built.error });
       return;
     }
+    // Record the exact payload + user message for the Inspect/Code dialog.
+    patch(model, { requestBody: built.body, userMessage: { role: "user", content } });
 
     const controller = new AbortController();
     abortRef.current.set(model, controller);
@@ -197,6 +218,15 @@ export function CompareClient({
         patch(model, { status: "error", error: await readError(res) });
         return;
       }
+
+      // Capture gateway observability headers (request id, rate limits) for the
+      // Response inspect tab — available as soon as the response resolves.
+      const capturedHeaders: Record<string, string> = {};
+      for (const name of GATEWAY_HEADERS) {
+        const val = res.headers.get(name);
+        if (val !== null) capturedHeaders[name] = val;
+      }
+      patch(model, { headers: capturedHeaders });
 
       if (currentSettings.streamMode) {
         await consumePlaygroundStream(res, {
@@ -517,6 +547,8 @@ export function CompareClient({
               <ResultColumn
                 key={col.model}
                 col={col}
+                settings={currentSettings}
+                gatewayUrl={gatewayUrl}
                 onCopy={() => copyText(col.content)}
                 onStop={() => abortRef.current.get(col.model)?.abort()}
               />
@@ -605,18 +637,35 @@ function MultiModelSelect({
 
 // ── Single result column ──────────────────────────────────────────────────────
 
+type InspectTab = "request" | "response" | "code";
+
 function ResultColumn({
   col,
+  settings,
+  gatewayUrl,
   onCopy,
   onStop,
 }: {
   col: ColumnState;
+  settings: PlaygroundSettings;
+  gatewayUrl: string;
   onCopy: () => void;
   onStop: () => void;
 }) {
   const totalTokens = col.usage
     ? col.usage.promptTokens + col.usage.completionTokens
     : undefined;
+
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [tab, setTab] = useState<InspectTab>("request");
+  // The request payload is recorded before the fetch, so Inspect/Code are
+  // available as soon as a run starts (even for errored/aborted columns).
+  const canInspect = col.requestBody !== undefined;
+
+  function openTab(t: InspectTab) {
+    setTab(t);
+    setInspectOpen(true);
+  }
 
   return (
     <Card className="flex w-80 shrink-0 flex-col gap-0 overflow-hidden py-0">
@@ -630,6 +679,24 @@ function ResultColumn({
             </Badge>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => openTab("request")}
+              disabled={!canInspect}
+              aria-label="Inspect request and response"
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+            >
+              <Eye className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openTab("code")}
+              disabled={!canInspect}
+              aria-label="View code"
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+            >
+              <Code2 className="size-3.5" />
+            </button>
             {col.status === "streaming" ? (
               <button
                 type="button"
@@ -740,6 +807,65 @@ function ResultColumn({
           </span>
         )}
       </div>
+
+      {/* Inspect / Code dialog — scoped to this model */}
+      <Dialog open={inspectOpen} onOpenChange={setInspectOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              {col.label}
+              <Badge variant="outline" className="capitalize">
+                {col.provider ?? "—"}
+              </Badge>
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex rounded-lg bg-muted p-0.5 text-xs">
+            {(["request", "response", "code"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-medium capitalize transition-all",
+                  tab === t
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="max-h-[70vh] overflow-auto">
+            {tab === "request" && <RequestInspect body={col.requestBody ?? null} />}
+            {tab === "response" && (
+              <ResponseInspect
+                data={
+                  col.usage
+                    ? {
+                        content: col.content,
+                        toolCalls: col.toolCalls,
+                        usage: col.usage,
+                        headers: col.headers ?? {},
+                      }
+                    : null
+                }
+              />
+            )}
+            {tab === "code" && (
+              <PlaygroundCode
+                headless
+                {...buildCodeProps(settings, {
+                  model: col.model,
+                  gatewayUrl,
+                  messages: col.userMessage ? [col.userMessage] : [],
+                  apiMode: "chat",
+                })}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
