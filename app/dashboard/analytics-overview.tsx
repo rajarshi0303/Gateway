@@ -27,6 +27,7 @@ import {
   type StatStatus,
 } from "@/components/dashboard/stat-card";
 import { RateLimitPanel } from "./rate-limit-panel";
+import { RateLimitedByProvider } from "./rate-limited-by-provider";
 import { SpendInsights } from "./spend-insights";
 import {
   type AnalyticsResponse,
@@ -422,6 +423,7 @@ function AnalyticsContent({
           <RequestsOverTimeChart data={data.timeseries} bucket={bucket} />
           <FailuresChart data={data} />
         </div>
+        <RateLimitedByProvider data={data} />
         <RateLimitPanel data={data} />
       </Section>
 
