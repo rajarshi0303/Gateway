@@ -46,13 +46,14 @@ function pickGatewayHeaders(src: Headers): Record<string, string> {
 //     cost = cost_usd from gateway (omitted when not available, e.g. streaming chat)
 type DeltaLine = { t: "d"; c: string };
 type ToolCallLine = { t: "tc"; calls: { id: string; name: string; arguments: string }[] };
-type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number; cost?: number | null };
+type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number; cost?: number | null; fr?: string };
 export type PlaygroundStreamLine = DeltaLine | ToolCallLine | UsageLine;
 
 // Non-streaming response shape.
 export type PlaygroundNonStreamResponse = {
   content: string;
   toolCalls?: { id: string; name: string; arguments: string }[];
+  finishReason?: string;
   usage: {
     promptTokens: number;
     completionTokens: number;
@@ -192,6 +193,7 @@ export async function POST(req: Request): Promise<Response> {
     }
     const msg = completion.choices[0]?.message;
     const content = msg?.content ?? "";
+    const finishReason = completion.choices[0]?.finish_reason ?? undefined;
     const rawToolCalls = msg?.tool_calls as
       | { id: string; type: string; function: { name: string; arguments: string } }[]
       | undefined;
@@ -208,6 +210,7 @@ export async function POST(req: Request): Promise<Response> {
     const responseBody: PlaygroundNonStreamResponse = {
       content,
       ...(toolCalls && toolCalls.length > 0 && { toolCalls }),
+      ...(finishReason && { finishReason }),
       usage: {
         promptTokens: u?.prompt_tokens ?? 0,
         completionTokens: u?.completion_tokens ?? 0,
@@ -298,6 +301,9 @@ export async function POST(req: Request): Promise<Response> {
     async start(controller) {
       try {
         let usage: OpenAI.Chat.Completions.ChatCompletionChunk["usage"] = null;
+        // The finish_reason lands on the final content chunk (before the usage-only
+        // chunk); keep the last non-null value seen.
+        let finishReason: string | undefined;
         // Accumulate streaming tool call argument fragments keyed by index.
         const tcAcc = new Map<number, { id: string; name: string; arguments: string }>();
         // Track which indices have had their name emitted so we can show the
@@ -328,6 +334,8 @@ export async function POST(req: Request): Promise<Response> {
               controller.enqueue(ndjson({ t: "tc", calls }));
             }
           }
+          const fr = chunk.choices[0]?.finish_reason;
+          if (fr) finishReason = fr;
           if (chunk.usage) usage = chunk.usage;
         }
         if (tcAcc.size > 0) {
@@ -348,6 +356,7 @@ export async function POST(req: Request): Promise<Response> {
               ...(ca > 0 ? { ca } : {}),
               ...(r > 0 ? { r } : {}),
               ...(costUsd !== null ? { cost: costUsd } : {}),
+              ...(finishReason ? { fr: finishReason } : {}),
             }),
           );
         }

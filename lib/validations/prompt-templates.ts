@@ -37,6 +37,9 @@ const metadataTagSchema = z.object({
 export const playgroundSettingsSchema = z.object({
   // Core
   model: z.string().default("gpt-4o-mini"),
+  // Compare page: the set of models run side-by-side. Ignored by the
+  // single-model playground; persisted so templates restore a comparison.
+  compareModels: z.array(z.string()).default(["gpt-4o-mini", "claude-haiku-4-5-20251001"]),
   system: z.string().default(""),
   temperature: z.string().default(""),
   maxTokens: z.string().default(""),
