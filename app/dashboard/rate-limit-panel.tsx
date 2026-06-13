@@ -215,13 +215,16 @@ export function RateLimitPanel({ data }: { data: AnalyticsResponse }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-semibold text-foreground">
-          Rate-limit headroom
-        </h3>
-        <p className="text-xs text-muted-foreground">
-          Reflects the last hour, independent of the selected range.
-        </p>
+      <div className="flex items-start gap-2.5">
+        <div className="mt-[3px] h-4 w-[3px] shrink-0 rounded-sm bg-primary" />
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-[13px] font-semibold text-foreground">
+            Rate-limit headroom
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Reflects the last hour, independent of the selected range.
+          </p>
+        </div>
       </div>
 
       {headroom.length === 0 ? (
