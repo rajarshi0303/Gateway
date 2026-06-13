@@ -132,7 +132,12 @@ export async function POST(req: Request): Promise<Response> {
   }
   for (const m of messages) {
     if (m.role === "user") {
-      openaiMessages.push({ role: "user", content: m.content });
+      // content is a string or an OpenAI content-part array (text + image_url);
+      // the SDK serializes both, and the gateway forwards/translates images.
+      openaiMessages.push({
+        role: "user",
+        content: m.content,
+      } as OpenAI.Chat.Completions.ChatCompletionUserMessageParam);
     } else if (m.role === "tool") {
       openaiMessages.push({
         role: "tool",

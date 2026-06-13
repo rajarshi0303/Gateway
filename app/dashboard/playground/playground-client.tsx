@@ -7,6 +7,8 @@ import {
   ChevronDown,
   Code2,
   Eye,
+  Link2 as LinkIcon,
+  Paperclip,
   Plus,
   Send,
   ShieldCheck,
@@ -41,17 +43,70 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
-import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS } from "./models";
+import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
 import { PlaygroundCode } from "./playground-code";
 
 // ── Message types ─────────────────────────────────────────────────────────────
 
 type ToolCallItem = { id: string; name: string; arguments: string };
 
+// OpenAI-shaped user content parts (vision). The gateway forwards these to
+// OpenAI verbatim and translates `image_url` blocks to Anthropic image blocks.
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+// A staged image attachment before it's sent. `url` is a base64 data URL
+// (kind "file") or an http(s) URL (kind "url").
+type Attachment = { id: string; url: string; name?: string; kind: "file" | "url" };
+
 type Message =
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | ContentPart[] }
   | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
   | { role: "tool"; tool_call_id: string; content: string; toolName?: string };
+
+// Extract the rendered text from a (possibly multimodal) user content value.
+function contentText(content: string | ContentPart[]): string {
+  if (typeof content === "string") return content;
+  return content
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join("\n");
+}
+
+// Extract image URLs from a (possibly multimodal) user content value.
+function contentImages(content: string | ContentPart[]): string[] {
+  if (typeof content === "string") return [];
+  return content
+    .filter((p): p is { type: "image_url"; image_url: { url: string } } => p.type === "image_url")
+    .map((p) => p.image_url.url);
+}
+
+// Client-side attachment validation. Matches both providers' documented image
+// support and stays well under the backend's 25MB JSON limit after base64.
+const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_ATTACHMENTS = 5;
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error ?? new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+// Build user-message content from text + staged images: a plain string when
+// there are no images (preserves the existing payload shape), otherwise an
+// OpenAI content-part array (text first, then one image_url part per image).
+function buildUserContent(text: string, staged: Attachment[]): string | ContentPart[] {
+  if (staged.length === 0) return text;
+  return [
+    ...(text.length > 0 ? [{ type: "text" as const, text }] : []),
+    ...staged.map((a) => ({ type: "image_url" as const, image_url: { url: a.url } })),
+  ];
+}
 
 type Usage = {
   promptTokens: number;
@@ -68,7 +123,7 @@ type ToolDef = { name: string; description: string; parametersText: string };
 // ── API message conversion ────────────────────────────────────────────────────
 
 type ApiMessage =
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | ContentPart[] }
   | { role: "assistant"; content: string | null; tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
@@ -365,6 +420,13 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [error, setError] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
 
+  // ── Image attachments (vision) ──────────────────────────────────────────────
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [urlInput, setUrlInput] = useState("");
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const attachmentIdRef = useRef(0);
+
   // ── Reliability state ───────────────────────────────────────────────────────
   const [retries, setRetries] = useState("");
   const [totalTimeoutSec, setTotalTimeoutSec] = useState("");
@@ -395,6 +457,10 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   const [apiMode, setApiMode] = useState<"chat" | "responses">("chat");
   const isResponsesMode = apiMode === "responses";
 
+  // Images are supported only for vision-capable models in Chat mode (the
+  // Responses route uses a different input shape and is out of scope).
+  const visionEnabled = !isResponsesMode && modelSupportsVision(model);
+
   // Snap to the first OpenAI model when entering Responses mode from a non-OpenAI
   // model. Handled in the click handler (not an effect) to avoid cascading renders.
   function handleApiModeChange(newMode: "chat" | "responses") {
@@ -402,6 +468,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
       const firstOpenAI = PLAYGROUND_MODEL_GROUPS.find((g) => g.key === "openai")?.models[0];
       if (firstOpenAI) setModel(firstOpenAI.id);
     }
+    // Image input is Chat-mode only — drop any staged attachments.
+    if (newMode === "responses") clearAttachments();
     setApiMode(newMode);
   }
 
@@ -426,6 +494,14 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Drop staged image attachments — called from the model/mode handlers when
+  // image support is no longer available (mirrors the imperative reset pattern
+  // used for Anthropic-only options, avoiding setState-in-effect).
+  function clearAttachments() {
+    setAttachments([]);
+    setShowUrlInput(false);
+  }
 
   // ── Core send function ────────────────────────────────────────────────────
   // Takes fully-prepared history (the empty assistant placeholder is added by callers).
@@ -718,15 +794,80 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     }
   }
 
+  // Read, validate, and stage image files as base64 data URLs.
+  async function addFiles(files: FileList | File[]) {
+    const accepted: Attachment[] = [];
+    for (const file of Array.from(files)) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        toast.error(`Unsupported file: ${file.name || file.type}. Use PNG, JPEG, WebP, or GIF.`);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        toast.error(`${file.name} is too large (max 10MB).`);
+        continue;
+      }
+      try {
+        const url = await fileToDataUrl(file);
+        accepted.push({ id: String(attachmentIdRef.current++), url, name: file.name, kind: "file" });
+      } catch {
+        toast.error(`Failed to read ${file.name}.`);
+      }
+    }
+    if (accepted.length === 0) return;
+    setAttachments((prev) => {
+      const room = MAX_ATTACHMENTS - prev.length;
+      if (room <= 0) {
+        toast.error(`You can attach at most ${MAX_ATTACHMENTS} images.`);
+        return prev;
+      }
+      if (accepted.length > room) {
+        toast.error(`Only ${room} more image${room === 1 ? "" : "s"} can be attached.`);
+      }
+      return [...prev, ...accepted.slice(0, room)];
+    });
+  }
+
+  function addUrlAttachment() {
+    const url = urlInput.trim();
+    if (!/^https?:\/\//i.test(url)) {
+      toast.error("Enter a valid http(s) image URL.");
+      return;
+    }
+    setAttachments((prev) => {
+      if (prev.length >= MAX_ATTACHMENTS) {
+        toast.error(`You can attach at most ${MAX_ATTACHMENTS} images.`);
+        return prev;
+      }
+      return [...prev, { id: String(attachmentIdRef.current++), url, kind: "url" }];
+    });
+    setUrlInput("");
+    setShowUrlInput(false);
+  }
+
+  function removeAttachment(id: string) {
+    setAttachments((prev) => prev.filter((a) => a.id !== id));
+  }
+
+  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    if (!visionEnabled) return;
+    const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+    if (files.length > 0) {
+      e.preventDefault();
+      void addFiles(files);
+    }
+  }
+
   async function handleSend() {
     const trimmed = input.trim();
-    if (isStreaming || trimmed.length === 0) return;
+    const staged = visionEnabled ? attachments : [];
+    if (isStreaming || (trimmed.length === 0 && staged.length === 0)) return;
 
-    const userMsg: Message = { role: "user", content: trimmed };
+    const userMsg: Message = { role: "user", content: buildUserContent(trimmed, staged) };
     const history: Message[] = [...messages, userMsg];
 
     setMessages([...history, { role: "assistant", content: "" }]);
     setInput("");
+    setAttachments([]);
 
     await doSend(history);
   }
@@ -757,8 +898,16 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
     setLastResponseData(null);
   }
 
-  // Full message history for the code panel (includes tool calls and results).
-  const codeMessages = messages;
+  // Full message history for the code panel (includes tool calls and results),
+  // plus the in-progress draft (current input + staged images) so the snippet
+  // previews the next request live, before it's sent.
+  const draftText = input.trim();
+  const draftStaged = visionEnabled ? attachments : [];
+  const draftMessage: Message | null =
+    draftText.length > 0 || draftStaged.length > 0
+      ? { role: "user", content: buildUserContent(draftText, draftStaged) }
+      : null;
+  const codeMessages = draftMessage ? [...messages, draftMessage] : messages;
 
   // Last assistant message with tool calls (for showing result inputs).
   const lastMsg = messages[messages.length - 1];
@@ -820,6 +969,8 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                     setServiceTier("");
                     setShowProviderOptions(false);
                   }
+                  // Drop staged images when switching to a non-vision model.
+                  if (!modelSupportsVision(newModel)) clearAttachments();
                 }}
               >
                 <SelectTrigger className="w-full">
@@ -1678,6 +1829,9 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                       );
                     }
 
+                    const textContent = contentText(msg.content);
+                    const userImages = msg.role === "user" ? contentImages(msg.content) : [];
+
                     return (
                       <Fragment key={i}>
                         <div
@@ -1700,13 +1854,27 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             )}
                           >
                             {/* Text content */}
-                            {msg.content.length > 0 && (
+                            {textContent.length > 0 && (
                               <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
-                                {msg.content}
+                                {textContent}
                                 {isLast && msg.role === "assistant" && isStreaming && (
                                   <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
                                 )}
                               </pre>
+                            )}
+                            {/* Image attachments (user messages) */}
+                            {userImages.length > 0 && (
+                              <div className={cn("flex flex-wrap gap-2", textContent.length > 0 && "mt-2")}>
+                                {userImages.map((src, ii) => (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    key={ii}
+                                    src={src}
+                                    alt="attachment"
+                                    className="max-h-48 rounded-lg border border-border object-contain"
+                                  />
+                                ))}
+                              </div>
                             )}
                             {/* Tool calls */}
                             {msg.role === "assistant" && msg.toolCalls && msg.toolCalls.length > 0 && (
@@ -1804,9 +1972,33 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
             {/* ── Input area ── */}
             <div className="rounded-xl border border-border bg-background shadow-sm transition-colors focus-within:border-brand-border focus-within:ring-2 focus-within:ring-brand/20">
+              {/* Staged image attachments */}
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2 px-3 pt-3">
+                  {attachments.map((a) => (
+                    <div key={a.id} className="group relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={a.url}
+                        alt={a.name ?? "attachment"}
+                        className="size-16 rounded-md border border-border object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeAttachment(a.id)}
+                        className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
+                        aria-label="Remove attachment"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onPaste={handlePaste}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();
@@ -1817,10 +2009,67 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                 className="min-h-20 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
                 disabled={isStreaming}
               />
+              {/* Image URL input */}
+              {visionEnabled && showUrlInput && (
+                <div className="flex items-center gap-2 px-3 pb-2">
+                  <Input
+                    value={urlInput}
+                    onChange={(e) => setUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addUrlAttachment();
+                      }
+                    }}
+                    placeholder="https://example.com/image.png"
+                    className="h-8 text-xs"
+                  />
+                  <Button size="sm" variant="outline" onClick={addUrlAttachment}>
+                    Add
+                  </Button>
+                </div>
+              )}
               <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-                <span className="text-[11px] text-muted-foreground">
-                  ⌘↵ / Ctrl+↵ to send
-                </span>
+                <div className="flex items-center gap-1.5">
+                  {visionEnabled && (
+                    <>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          if (e.target.files) void addFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isStreaming}
+                        aria-label="Attach image"
+                      >
+                        <Paperclip className="size-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-7"
+                        onClick={() => setShowUrlInput((v) => !v)}
+                        disabled={isStreaming}
+                        aria-label="Add image URL"
+                      >
+                        <LinkIcon className="size-3.5" />
+                      </Button>
+                    </>
+                  )}
+                  <span className="text-[11px] text-muted-foreground">
+                    ⌘↵ / Ctrl+↵ to send
+                  </span>
+                </div>
                 {isStreaming ? (
                   <Button variant="outline" size="sm" onClick={handleStop}>
                     <Square className="size-3.5" />
@@ -1830,7 +2079,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                   <Button
                     size="sm"
                     onClick={handleSend}
-                    disabled={input.trim().length === 0}
+                    disabled={input.trim().length === 0 && attachments.length === 0}
                   >
                     <Send className="size-3.5" />
                     Send

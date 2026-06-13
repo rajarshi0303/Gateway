@@ -13,16 +13,61 @@ import {
 import { cn } from "@/lib/utils";
 
 type ToolCallItem = { id: string; name: string; arguments: string };
+
+// OpenAI-shaped user content parts (vision). Mirrors the playground client.
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
 type Message =
-  | { role: "user"; content: string }
+  | { role: "user"; content: string | ContentPart[] }
   | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
 // Internal type for messages ready to be rendered in snippets.
 type SnippetMsg =
-  | { role: "system" | "user"; content: string }
+  | { role: "system"; content: string }
+  | { role: "user"; content: string | ContentPart[] }
   | { role: "assistant"; content: string; toolCalls?: ToolCallItem[] }
   | { role: "tool"; tool_call_id: string; content: string };
+
+// True when a message carries renderable content (text string, content-part
+// array, or tool calls).
+function hasContent(m: Message): boolean {
+  if (m.role === "tool") return true;
+  if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
+  if (typeof m.content === "string") return m.content.trim().length > 0;
+  return m.content.length > 0;
+}
+
+// Plain text of a (possibly multimodal) content value — used where a snippet
+// shape only accepts a string (e.g. the Responses API input items).
+function asText(content: string | ContentPart[]): string {
+  if (typeof content === "string") return content;
+  return content
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join("\n");
+}
+
+// Shorten base64 data URLs so generated snippets stay readable; http(s) URLs
+// pass through unchanged.
+function elideImageUrl(url: string): string {
+  if (url.startsWith("data:")) {
+    const comma = url.indexOf(",");
+    const prefix = comma > 0 ? url.slice(0, comma + 1) : "data:";
+    return `${prefix}<base64 image data>`;
+  }
+  return url;
+}
+
+// Replace image data URLs in a content value with elided placeholders.
+function elideContent(content: string | ContentPart[]): string | ContentPart[] {
+  if (typeof content === "string") return content;
+  return content.map((p) =>
+    p.type === "image_url" ? { type: "image_url", image_url: { url: elideImageUrl(p.image_url.url) } } : p,
+  );
+}
 
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
@@ -175,11 +220,7 @@ function toPyVal(v: unknown, depth = 0): string {
 function resolvedMsgs(system: string, messages: Message[]): SnippetMsg[] {
   const out: SnippetMsg[] = [];
   if (system.trim()) out.push({ role: "system", content: system.trim() });
-  const meaningful = messages.filter((m) => {
-    if (m.role === "tool") return true;
-    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
-    return m.content.trim().length > 0;
-  });
+  const meaningful = messages.filter(hasContent);
   if (meaningful.length === 0) {
     out.push({ role: "user", content: "Your message here" });
     return out;
@@ -190,7 +231,7 @@ function resolvedMsgs(system: string, messages: Message[]): SnippetMsg[] {
     } else if (m.role === "assistant") {
       out.push({ role: "assistant", content: m.content, ...(m.toolCalls && { toolCalls: m.toolCalls }) });
     } else {
-      out.push({ role: "user", content: m.content });
+      out.push({ role: "user", content: elideContent(m.content) });
     }
   }
   return out;
@@ -218,7 +259,7 @@ function toApiObj(m: SnippetMsg): Record<string, unknown> {
       })),
     };
   }
-  return { role: m.role, content: (m as { content: string }).content };
+  return { role: m.role, content: (m as { content: string | ContentPart[] }).content };
 }
 
 // Render a single message as TypeScript source lines (may be multi-line).
@@ -279,15 +320,12 @@ type ResponsesInputItem =
 
 function resolvedResponsesItems(messages: Message[]): ResponsesInputItem[] {
   const items: ResponsesInputItem[] = [];
-  const meaningful = messages.filter((m) => {
-    if (m.role === "tool") return true;
-    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) return true;
-    return m.content.trim().length > 0;
-  });
+  const meaningful = messages.filter(hasContent);
   if (meaningful.length === 0) return [{ role: "user", content: "Your message here" }];
   for (const m of meaningful) {
     if (m.role === "user") {
-      items.push({ role: "user", content: m.content });
+      // Responses snippets are text-only (image support is Chat-mode only).
+      items.push({ role: "user", content: asText(m.content) });
     } else if (m.role === "tool") {
       items.push({ type: "function_call_output", call_id: m.tool_call_id, output: m.content });
     } else {

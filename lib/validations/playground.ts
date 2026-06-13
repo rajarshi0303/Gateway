@@ -1,9 +1,32 @@
 import { z } from "zod";
 
+// User content parts (vision). Text passes through; `image_url` carries either
+// a base64 data URL or an http(s) URL — the gateway forwards both to OpenAI and
+// translates them to Anthropic image blocks. The url cap (~13.6M chars ≈ 10MB
+// of base64) keeps a single image well under the backend's 25MB JSON limit.
+const textContentPartSchema = z.object({
+  type: z.literal("text"),
+  text: z.string().min(1).max(32000),
+});
+const imageContentPartSchema = z.object({
+  type: z.literal("image_url"),
+  image_url: z.object({
+    url: z.string().min(1).max(13_600_000),
+    detail: z.enum(["auto", "low", "high"]).optional(),
+  }),
+});
+export const userContentSchema = z.union([
+  z.string().min(1).max(32000),
+  z
+    .array(z.discriminatedUnion("type", [textContentPartSchema, imageContentPartSchema]))
+    .min(1)
+    .max(11), // up to 1 text part + 10 images
+]);
+
 export const chatMessageSchema = z.discriminatedUnion("role", [
   z.object({
     role: z.literal("user"),
-    content: z.string().min(1).max(32000),
+    content: userContentSchema,
   }),
   z.object({
     role: z.literal("assistant"),
