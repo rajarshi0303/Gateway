@@ -38,16 +38,12 @@ import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import { PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
 import {
-  ALLOWED_IMAGE_TYPES,
   buildProviderOptions,
   buildUserContent,
   contentImages,
   contentText,
   EXAMPLE_PROMPTS,
-  fileToDataUrl,
   formatArguments,
-  MAX_ATTACHMENTS,
-  MAX_IMAGE_BYTES,
   modelProvider,
   readError,
   sanitizeToolChoice,
@@ -56,13 +52,13 @@ import {
 } from "./playground-helpers";
 import { buildPlaygroundRequest } from "./playground-request";
 import { consumePlaygroundStream } from "./playground-stream";
+import { useImageAttachments } from "./use-image-attachments";
 import { usePlaygroundSettings } from "./use-playground-settings";
 import { PlaygroundSettingsPanel } from "./playground-settings-panel";
 import { parseRateLimit } from "./rate-limit";
 import { PlaygroundCode } from "./playground-code";
 import type { PromptTemplate } from "./template-state";
 import type {
-  Attachment,
   Message,
   PlaygroundNonStreamResponse,
   ToolCallItem,
@@ -170,11 +166,20 @@ export function PlaygroundClient({
   const [usage, setUsage] = useState<Usage | null>(null);
 
   // ── Image attachments (vision) ──────────────────────────────────────────────
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const [urlInput, setUrlInput] = useState("");
-  const [showUrlInput, setShowUrlInput] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const attachmentIdRef = useRef(0);
+  const {
+    attachments,
+    setAttachments,
+    urlInput,
+    setUrlInput,
+    showUrlInput,
+    setShowUrlInput,
+    fileInputRef,
+    addFiles,
+    addUrlAttachment,
+    removeAttachment,
+    handlePaste,
+    clearAttachments,
+  } = useImageAttachments();
 
   // ── Inspector / code side panel ───────────────────────────────────────────
   const [sidePanel, setSidePanel] = useState<"request" | "response" | "code" | null>(null);
@@ -190,13 +195,6 @@ export function PlaygroundClient({
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-
-  // Drop staged image attachments — called from the model/mode handlers when
-  // image support is no longer available (avoids setState-in-effect).
-  function clearAttachments() {
-    setAttachments([]);
-    setShowUrlInput(false);
-  }
 
   // ── Shared settings (model, params, tools, reliability, templates, …) ───────
   const settings = usePlaygroundSettings({
@@ -378,69 +376,6 @@ export function PlaygroundClient({
     } finally {
       setIsStreaming(false);
       abortRef.current = null;
-    }
-  }
-
-  // Read, validate, and stage image files as base64 data URLs.
-  async function addFiles(files: FileList | File[]) {
-    const accepted: Attachment[] = [];
-    for (const file of Array.from(files)) {
-      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        toast.error(`Unsupported file: ${file.name || file.type}. Use PNG, JPEG, WebP, or GIF.`);
-        continue;
-      }
-      if (file.size > MAX_IMAGE_BYTES) {
-        toast.error(`${file.name} is too large (max 10MB).`);
-        continue;
-      }
-      try {
-        const url = await fileToDataUrl(file);
-        accepted.push({ id: String(attachmentIdRef.current++), url, name: file.name, kind: "file" });
-      } catch {
-        toast.error(`Failed to read ${file.name}.`);
-      }
-    }
-    if (accepted.length === 0) return;
-    setAttachments((prev) => {
-      const room = MAX_ATTACHMENTS - prev.length;
-      if (room <= 0) {
-        toast.error(`You can attach at most ${MAX_ATTACHMENTS} images.`);
-        return prev;
-      }
-      if (accepted.length > room) {
-        toast.error(`Only ${room} more image${room === 1 ? "" : "s"} can be attached.`);
-      }
-      return [...prev, ...accepted.slice(0, room)];
-    });
-  }
-
-  function addUrlAttachment() {
-    const url = urlInput.trim();
-    if (!/^https?:\/\//i.test(url)) {
-      toast.error("Enter a valid http(s) image URL.");
-      return;
-    }
-    setAttachments((prev) => {
-      if (prev.length >= MAX_ATTACHMENTS) {
-        toast.error(`You can attach at most ${MAX_ATTACHMENTS} images.`);
-        return prev;
-      }
-      return [...prev, { id: String(attachmentIdRef.current++), url, kind: "url" }];
-    });
-    setUrlInput("");
-    setShowUrlInput(false);
-  }
-
-  function removeAttachment(id: string) {
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-  }
-
-  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    if (!visionEnabled) return;
-    const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
-    if (files.length > 0) {
-      e.preventDefault();
-      void addFiles(files);
     }
   }
 
@@ -836,7 +771,9 @@ export function PlaygroundClient({
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onPaste={handlePaste}
+                onPaste={(e) => {
+                  if (visionEnabled) handlePaste(e);
+                }}
                 onKeyDown={(e) => {
                   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                     e.preventDefault();

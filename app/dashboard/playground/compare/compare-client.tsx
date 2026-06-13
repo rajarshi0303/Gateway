@@ -7,26 +7,31 @@ import {
   Copy,
   Download,
   GitCompare,
+  Link2 as LinkIcon,
   Loader2,
+  Paperclip,
   Send,
   Square,
   Wrench,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
-import { PLAYGROUND_MODELS, PLAYGROUND_MODEL_GROUPS } from "../models";
-import { formatArguments, modelProvider, readError } from "../playground-helpers";
+import { PLAYGROUND_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "../models";
+import { buildUserContent, formatArguments, modelProvider, readError } from "../playground-helpers";
 import { buildPlaygroundRequest } from "../playground-request";
 import { consumePlaygroundStream } from "../playground-stream";
+import { useImageAttachments } from "../use-image-attachments";
 import { usePlaygroundSettings } from "../use-playground-settings";
 import { PlaygroundSettingsPanel } from "../playground-settings-panel";
 import type { PromptTemplate } from "../template-state";
-import type { PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
+import type { Attachment, PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
 import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
 
 // Up to this many models per comparison — keeps layout, cost, and rate-limit
@@ -54,14 +59,23 @@ function modelLabel(id: string): string {
   return PLAYGROUND_MODELS.find((m) => m.id === id)?.label ?? id;
 }
 
-// Shared settings that a given model can't honour — surfaced as a per-column
-// capability warning so the comparison isn't silently misleading.
-function computeIgnoredSettings(model: string, s: PlaygroundSettings): string[] {
+// Shared settings (and shared image attachments) that a given model can't
+// honour — surfaced as a per-column capability warning so the comparison isn't
+// silently misleading.
+function computeIgnoredSettings(
+  model: string,
+  s: PlaygroundSettings,
+  hasImages: boolean,
+): string[] {
   const ignored: string[] = [];
   if (modelProvider(model) !== "anthropic") {
     if (s.extendedThinking) ignored.push("Extended thinking");
     if (s.topK.trim() !== "") ignored.push("Top K");
     if (s.serviceTier.trim() !== "") ignored.push("Service tier");
+  }
+  // Images are shared across all columns; text-only models drop them.
+  if (hasImages && !modelSupportsVision(model)) {
+    ignored.push("Images omitted — no vision support");
   }
   if (s.fallbackTargets.some((t) => t.model.trim().length > 0)) {
     ignored.push("Fallback may route to another model on error");
@@ -99,6 +113,20 @@ export function CompareClient({
   const [isRunning, setIsRunning] = useState(false);
   const abortRef = useRef<Map<string, AbortController>>(new Map());
 
+  // ── Shared image attachments (sent to every vision-capable column) ──────────
+  const {
+    attachments,
+    urlInput,
+    setUrlInput,
+    showUrlInput,
+    setShowUrlInput,
+    fileInputRef,
+    addFiles,
+    addUrlAttachment,
+    removeAttachment,
+    handlePaste,
+  } = useImageAttachments();
+
   const anthropicSelected = selectedModels.some((m) => modelProvider(m) === "anthropic");
   const columnList = Object.values(columns);
 
@@ -123,10 +151,23 @@ export function CompareClient({
     });
   }
 
-  async function runColumn(model: string, promptText: string) {
+  async function runColumn(model: string, text: string, staged: Attachment[]) {
+    // Images are shared across all models, but only vision-capable ones receive
+    // them; text-only models run on the prompt text alone (flagged per-column).
+    const useImages = staged.length > 0 && modelSupportsVision(model);
+    const content = buildUserContent(text, useImages ? staged : []);
+    // A text-only model with images but no prompt text has nothing to send.
+    if (typeof content === "string" && content.length === 0) {
+      patch(model, {
+        status: "error",
+        error: "Add a text prompt — this model can't accept images.",
+      });
+      return;
+    }
+
     const built = buildPlaygroundRequest(
       currentSettings,
-      [{ role: "user", content: promptText }],
+      [{ role: "user", content }],
       { model, apiMode: "chat" },
     );
     if ("error" in built) {
@@ -210,8 +251,9 @@ export function CompareClient({
 
   async function handleRun() {
     const trimmed = prompt.trim();
-    if (!trimmed) {
-      toast.error("Enter a prompt to compare.");
+    const staged = attachments;
+    if (!trimmed && staged.length === 0) {
+      toast.error("Enter a prompt or attach an image to compare.");
       return;
     }
     if (selectedModels.length < 2) {
@@ -222,6 +264,7 @@ export function CompareClient({
     setIsRunning(true);
     // Seed fresh column state in the selected order (object insertion order is
     // preserved, so columnList renders left-to-right as selected).
+    const hasImages = staged.length > 0;
     const seeded: Record<string, ColumnState> = {};
     for (const m of selectedModels) {
       seeded[m] = {
@@ -230,14 +273,14 @@ export function CompareClient({
         label: modelLabel(m),
         content: "",
         status: "streaming",
-        ignoredSettings: computeIgnoredSettings(m, currentSettings),
+        ignoredSettings: computeIgnoredSettings(m, currentSettings, hasImages),
       };
     }
     setColumns(seeded);
     abortRef.current = new Map();
 
     try {
-      await Promise.allSettled(selectedModels.map((m) => runColumn(m, trimmed)));
+      await Promise.allSettled(selectedModels.map((m) => runColumn(m, trimmed, staged)));
     } finally {
       setIsRunning(false);
       abortRef.current.clear();
@@ -302,7 +345,10 @@ export function CompareClient({
   }
 
   const hasResults = columnList.length > 0;
-  const canRun = prompt.trim().length > 0 && selectedModels.length >= 2;
+  const canRun =
+    (prompt.trim().length > 0 || attachments.length > 0) && selectedModels.length >= 2;
+  // At least one selected model can actually use the staged images.
+  const anyVisionSelected = selectedModels.some((m) => modelSupportsVision(m));
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[2fr_5fr]">
@@ -332,9 +378,41 @@ export function CompareClient({
       <div className="flex flex-col gap-4">
         <Card className="gap-3 py-4">
           <CardContent className="flex flex-col gap-3">
+            {/* Staged image attachments — shared across all selected models */}
+            {attachments.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {attachments.map((a) => (
+                  <div key={a.id} className="group relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={a.url}
+                      alt={a.name ?? "attachment"}
+                      className="size-16 rounded-md border border-border object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeAttachment(a.id)}
+                      disabled={isRunning}
+                      className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground disabled:opacity-40"
+                      aria-label="Remove attachment"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Warn when images are staged but no selected model can use them */}
+            {attachments.length > 0 && !anyVisionSelected && (
+              <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>No selected model supports vision — images will be ignored by every column.</span>
+              </div>
+            )}
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
+              onPaste={handlePaste}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
                   e.preventDefault();
@@ -345,11 +423,65 @@ export function CompareClient({
               className="min-h-24 resize-none text-sm"
               disabled={isRunning}
             />
+            {/* Image URL input */}
+            {showUrlInput && (
+              <div className="flex items-center gap-2">
+                <Input
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addUrlAttachment();
+                    }
+                  }}
+                  placeholder="https://example.com/image.png"
+                  className="h-8 text-xs"
+                  disabled={isRunning}
+                />
+                <Button size="sm" variant="outline" onClick={addUrlAttachment} disabled={isRunning}>
+                  Add
+                </Button>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                ⌘↵ / Ctrl+↵ to run · sends to {selectedModels.length} model
-                {selectedModels.length === 1 ? "" : "s"} simultaneously
-              </span>
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) void addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isRunning}
+                  aria-label="Attach image"
+                >
+                  <Paperclip className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7"
+                  onClick={() => setShowUrlInput((v) => !v)}
+                  disabled={isRunning}
+                  aria-label="Add image URL"
+                >
+                  <LinkIcon className="size-3.5" />
+                </Button>
+                <span className="text-[11px] text-muted-foreground">
+                  ⌘↵ / Ctrl+↵ to run · sends to {selectedModels.length} model
+                  {selectedModels.length === 1 ? "" : "s"} simultaneously
+                </span>
+              </div>
               <div className="flex items-center gap-2">
                 {hasResults && !isRunning && (
                   <>
