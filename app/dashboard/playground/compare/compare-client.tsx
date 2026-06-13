@@ -49,7 +49,7 @@ import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
 // pressure sane while still allowing a broad sweep.
 const MAX_COMPARE_MODELS = 6;
 
-type ColumnStatus = "streaming" | "done" | "error" | "aborted";
+type ColumnStatus = "idle" | "streaming" | "done" | "error" | "aborted";
 
 type ColumnState = {
   model: string;
@@ -380,6 +380,27 @@ export function CompareClient({
   // At least one selected model can actually use the staged images.
   const anyVisionSelected = selectedModels.some((m) => modelSupportsVision(m));
 
+  // An idle (not-yet-run) column for a selected model, so Inspect/Code can
+  // preview its request and code before a run — mirroring the chat playground.
+  function idleColumn(m: string): ColumnState {
+    return {
+      model: m,
+      provider: modelProvider(m),
+      label: modelLabel(m),
+      content: "",
+      status: "idle",
+      ignoredSettings: computeIgnoredSettings(m, currentSettings, attachments.length > 0),
+    };
+  }
+  // Cards to render: a run's results when present, otherwise a live preview card
+  // per selected model. After a run, a newly selected model still previews.
+  const displayColumns: ColumnState[] =
+    selectedModels.length > 0
+      ? selectedModels.map((m) => columns[m] ?? idleColumn(m))
+      : columnList;
+  // Keep the onboarding hero only until the comparison is actually runnable.
+  const showHero = selectedModels.length < 2 && columnList.length === 0;
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[2fr_5fr]">
       {/* ── Shared settings ── */}
@@ -541,14 +562,16 @@ export function CompareClient({
           </CardContent>
         </Card>
 
-        {hasResults ? (
+        {!showHero ? (
           <div className="flex gap-4 overflow-x-auto pb-2">
-            {columnList.map((col) => (
+            {displayColumns.map((col) => (
               <ResultColumn
                 key={col.model}
                 col={col}
                 settings={currentSettings}
                 gatewayUrl={gatewayUrl}
+                prompt={prompt}
+                attachments={attachments}
                 onCopy={() => copyText(col.content)}
                 onStop={() => abortRef.current.get(col.model)?.abort()}
               />
@@ -643,12 +666,16 @@ function ResultColumn({
   col,
   settings,
   gatewayUrl,
+  prompt,
+  attachments,
   onCopy,
   onStop,
 }: {
   col: ColumnState;
   settings: PlaygroundSettings;
   gatewayUrl: string;
+  prompt: string;
+  attachments: Attachment[];
   onCopy: () => void;
   onStop: () => void;
 }) {
@@ -658,13 +685,31 @@ function ResultColumn({
 
   const [inspectOpen, setInspectOpen] = useState(false);
   const [tab, setTab] = useState<InspectTab>("request");
-  // The request payload is recorded before the fetch, so Inspect/Code are
-  // available as soon as a run starts (even for errored/aborted columns).
-  const canInspect = col.requestBody !== undefined;
 
   function openTab(t: InspectTab) {
     setTab(t);
     setInspectOpen(true);
+  }
+
+  // After a run the recorded payload/message are authoritative (what was sent).
+  // Before a run, build a live preview from the current prompt + settings so
+  // Inspect/Code work without running — the way the chat playground does.
+  let dialogBody: Record<string, unknown> | null = col.requestBody ?? null;
+  let dialogMessages: Message[] = col.userMessage ? [col.userMessage] : [];
+  if (inspectOpen && col.requestBody === undefined) {
+    const useImages = attachments.length > 0 && modelSupportsVision(col.model);
+    const content = buildUserContent(prompt.trim(), useImages ? attachments : []);
+    const hasContent = !(typeof content === "string" && content.length === 0);
+    if (hasContent) {
+      const built = buildPlaygroundRequest(settings, [{ role: "user", content }], {
+        model: col.model,
+        apiMode: "chat",
+      });
+      if (!("error" in built)) {
+        dialogBody = built.body;
+        dialogMessages = [{ role: "user", content }];
+      }
+    }
   }
 
   return (
@@ -682,18 +727,16 @@ function ResultColumn({
             <button
               type="button"
               onClick={() => openTab("request")}
-              disabled={!canInspect}
               aria-label="Inspect request and response"
-              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Eye className="size-3.5" />
             </button>
             <button
               type="button"
               onClick={() => openTab("code")}
-              disabled={!canInspect}
               aria-label="View code"
-              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Code2 className="size-3.5" />
             </button>
@@ -729,7 +772,14 @@ function ResultColumn({
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto px-3 py-3 text-sm" style={{ maxHeight: "60vh" }}>
-        {col.status === "error" ? (
+        {col.status === "idle" ? (
+          <div className="flex flex-col items-center gap-2 py-6 text-center text-muted-foreground">
+            <GitCompare className="size-6 text-muted-foreground/30" />
+            <p className="text-xs">
+              Not run yet — use Inspect or Code above to preview this model&apos;s request.
+            </p>
+          </div>
+        ) : col.status === "error" ? (
           <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
             {col.error ?? "Request failed."}
           </div>
@@ -773,7 +823,8 @@ function ResultColumn({
         )}
       </div>
 
-      {/* Footer — metadata */}
+      {/* Footer — metadata (hidden until a run produces it) */}
+      {col.status !== "idle" && (
       <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-muted/20 px-3 py-2 text-[10px]">
         {col.latencyMs !== undefined && (
           <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
@@ -807,10 +858,11 @@ function ResultColumn({
           </span>
         )}
       </div>
+      )}
 
       {/* Inspect / Code dialog — scoped to this model */}
       <Dialog open={inspectOpen} onOpenChange={setInspectOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               {col.label}
@@ -837,7 +889,7 @@ function ResultColumn({
             ))}
           </div>
           <div className="max-h-[70vh] overflow-auto">
-            {tab === "request" && <RequestInspect body={col.requestBody ?? null} />}
+            {tab === "request" && <RequestInspect body={dialogBody} />}
             {tab === "response" && (
               <ResponseInspect
                 data={
@@ -858,7 +910,7 @@ function ResultColumn({
                 {...buildCodeProps(settings, {
                   model: col.model,
                   gatewayUrl,
-                  messages: col.userMessage ? [col.userMessage] : [],
+                  messages: dialogMessages,
                   apiMode: "chat",
                 })}
               />
