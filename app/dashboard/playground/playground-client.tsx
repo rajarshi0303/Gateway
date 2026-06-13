@@ -44,6 +44,7 @@ import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import type { PlaygroundNonStreamResponse, PlaygroundStreamLine } from "@/app/api/playground/chat/route";
 import { DEFAULT_MODEL, FALLBACK_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
+import { parseRateLimit } from "./rate-limit";
 import { PlaygroundCode } from "./playground-code";
 
 // ── Message types ─────────────────────────────────────────────────────────────
@@ -97,6 +98,18 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+// A forced tool_choice may reference a tool that was renamed or removed; fall
+// back to "auto" so the request doesn't fail upstream.
+function sanitizeToolChoice(choice: ToolChoice, toolDefs: ToolDef[]): ToolChoice {
+  if (
+    typeof choice === "object" &&
+    !toolDefs.some((t) => t.name.trim() === choice.function.name)
+  ) {
+    return "auto";
+  }
+  return choice;
+}
+
 // Build user-message content from text + staged images: a plain string when
 // there are no images (preserves the existing payload shape), otherwise an
 // OpenAI content-part array (text first, then one image_url part per image).
@@ -119,6 +132,8 @@ type Usage = {
 type ProviderId = "openai" | "anthropic";
 type FallbackTarget = { provider: ProviderId; model: string };
 type ToolDef = { name: string; description: string; parametersText: string };
+// Chat-Completions-shaped tool_choice: the string modes plus a forced function.
+type ToolChoice = "auto" | "required" | "none" | { type: "function"; function: { name: string } };
 
 // ── API message conversion ────────────────────────────────────────────────────
 
@@ -441,7 +456,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
   // ── Tool calling ─────────────────────────────────────────────────────────────
   const [tools, setTools] = useState<ToolDef[]>([]);
-  const [toolChoice, setToolChoice] = useState<"auto" | "required" | "none">("auto");
+  const [toolChoice, setToolChoice] = useState<ToolChoice>("auto");
   const [showTools, setShowTools] = useState(false);
 
   // ── Provider-specific options (Anthropic) ──────────────────────────────────
@@ -601,6 +616,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
           : undefined;
 
       const allMessages = toApiMessages(history);
+      const safeToolChoice = sanitizeToolChoice(toolChoice, validTools);
       // Responses mode supports structured outputs + tools (translated to the
       // Responses shapes by the BFF route); tool round-trips are sent as-is and
       // converted to function_call / function_call_output input items there.
@@ -616,7 +632,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             stream: streamMode,
             metadata: metadataBody,
             responseFormat: responseFormatBody,
-            ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
+            ...(toolsBody && { tools: toolsBody, tool_choice: safeToolChoice }),
             // Reliability: retry + timeout apply to Responses (fallback does not).
             retry: retryBody,
             timeout: timeoutBody,
@@ -635,7 +651,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
             providerOptions: buildProviderOptions(model, extendedThinking, thinkingBudget, topK, serviceTier),
             metadata: metadataBody,
             responseFormat: responseFormatBody,
-            ...(toolsBody && { tools: toolsBody, tool_choice: toolChoice }),
+            ...(toolsBody && { tools: toolsBody, tool_choice: safeToolChoice }),
           };
       setLastRequestBody(requestPayload);
       setLastResponseData(null);
@@ -1332,7 +1348,46 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                             {choice}
                           </button>
                         ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isStreaming) return;
+                            const first = tools.find((t) => t.name.trim());
+                            if (first) setToolChoice({ type: "function", function: { name: first.name.trim() } });
+                          }}
+                          disabled={isStreaming}
+                          className={cn(
+                            "flex-1 rounded-md px-2 py-1.5 text-center font-medium transition-all disabled:opacity-50",
+                            typeof toolChoice === "object"
+                              ? "bg-background text-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          Force
+                        </button>
                       </div>
+                      {typeof toolChoice === "object" && (
+                        <Select
+                          value={toolChoice.function.name}
+                          onValueChange={(name) =>
+                            setToolChoice({ type: "function", function: { name } })
+                          }
+                          disabled={isStreaming}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Select a tool" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {tools
+                              .filter((t) => t.name.trim())
+                              .map((t) => (
+                                <SelectItem key={t.name.trim()} value={t.name.trim()}>
+                                  {t.name.trim()}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     </div>
                   )}
                 </div>
@@ -2138,6 +2193,46 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
 
               {sidePanel === "response" && (
                 lastResponseData !== null ? (
+                  <div className="flex flex-col gap-3">
+                  {(() => {
+                    const rl = parseRateLimit(lastResponseData.headers);
+                    if (!rl || (rl.windows.length === 0 && rl.retryAfterSeconds === undefined)) return null;
+                    return (
+                      <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+                        <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          Rate limits · {rl.provider === "openai" ? "OpenAI" : "Anthropic"}
+                        </p>
+                        {rl.retryAfterSeconds !== undefined && (
+                          <div className="rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-xs font-medium text-destructive">
+                            Rate limited — retry after {rl.retryAfterSeconds}s
+                          </div>
+                        )}
+                        {rl.windows.map((w) => {
+                          const pct = w.limit > 0 ? Math.max(0, Math.min(100, (w.remaining / w.limit) * 100)) : 0;
+                          const low = pct < 10;
+                          return (
+                            <div key={w.label} className="flex flex-col gap-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-muted-foreground">{w.label}</span>
+                                <span className="font-mono text-foreground">
+                                  {w.remaining.toLocaleString()} / {w.limit.toLocaleString()}
+                                  {w.resetLabel ? (
+                                    <span className="ml-1.5 text-muted-foreground">· resets {w.resetLabel}</span>
+                                  ) : null}
+                                </span>
+                              </div>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className={cn("h-full rounded-full", low ? "bg-destructive" : "bg-brand")}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                   <pre className="max-h-[70vh] overflow-auto rounded-lg bg-muted/50 p-3 font-mono text-xs leading-relaxed">
                     {JSON.stringify(
                       {
@@ -2157,6 +2252,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                       2,
                     )}
                   </pre>
+                  </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 py-8 text-center">
                     <Eye className="size-8 text-muted-foreground/30" />
@@ -2230,7 +2326,7 @@ export function PlaygroundClient({ gatewayUrl }: { gatewayUrl: string }) {
                           })
                       : undefined
                   }
-                  toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? toolChoice : undefined}
+                  toolChoice={tools.filter((t) => t.name.trim()).length > 0 ? sanitizeToolChoice(toolChoice, tools) : undefined}
                 />
               )}
             </div>

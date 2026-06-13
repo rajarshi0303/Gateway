@@ -61,6 +61,13 @@ function elideImageUrl(url: string): string {
   return url;
 }
 
+// Responses API flattens a forced function tool_choice (`{type:"function",name}`
+// instead of the Chat shape's nested `function`). String modes pass through.
+type ToolChoiceProp = "auto" | "required" | "none" | { type: "function"; function: { name: string } };
+function responsesToolChoiceValue(tc: ToolChoiceProp): string | { type: "function"; name: string } {
+  return typeof tc === "string" ? tc : { type: "function", name: tc.function.name };
+}
+
 // Replace image data URLs in a content value with elided placeholders.
 function elideContent(content: string | ContentPart[]): string | ContentPart[] {
   if (typeof content === "string") return content;
@@ -105,7 +112,7 @@ export type PlaygroundCodeProps = {
   metadata?: Record<string, string>;
   responseFormat?: ResponseFormat;
   tools?: ToolDef[];
-  toolChoice?: "auto" | "required" | "none";
+  toolChoice?: "auto" | "required" | "none" | { type: "function"; function: { name: string } };
   apiMode?: "chat" | "responses";
   headless?: boolean;
 };
@@ -434,7 +441,7 @@ function buildTSResponses(p: PlaygroundCodeProps): string {
   if (toolsVal) {
     const lines = JSON.stringify(toolsVal, null, 2).split("\n");
     params.push(lines.map((l, i) => (i === 0 ? `  tools: ${l}` : `  ${l}`)).join("\n") + ",");
-    if (p.toolChoice && p.toolChoice !== "auto") params.push(`  tool_choice: "${p.toolChoice}",`);
+    if (p.toolChoice && p.toolChoice !== "auto") params.push(`  tool_choice: ${JSON.stringify(responsesToolChoiceValue(p.toolChoice))},`);
   }
 
   const callName = p.streamMode ? "stream" : "response";
@@ -518,7 +525,7 @@ function buildPythonResponses(p: PlaygroundCodeProps): string {
   const toolsVal = responsesToolsVal(p);
   if (toolsVal) {
     params.push(`    tools=${toPyVal(toolsVal, 1)},`);
-    if (p.toolChoice && p.toolChoice !== "auto") params.push(`    tool_choice="${p.toolChoice}",`);
+    if (p.toolChoice && p.toolChoice !== "auto") params.push(`    tool_choice=${toPyVal(responsesToolChoiceValue(p.toolChoice), 1)},`);
   }
 
   const callName = p.streamMode ? "stream" : "response";
@@ -598,7 +605,7 @@ function buildCurlResponses(p: PlaygroundCodeProps): string {
   const toolsVal = responsesToolsVal(p);
   if (toolsVal) {
     body.tools = toolsVal;
-    if (p.toolChoice && p.toolChoice !== "auto") body.tool_choice = p.toolChoice;
+    if (p.toolChoice && p.toolChoice !== "auto") body.tool_choice = responsesToolChoiceValue(p.toolChoice);
   }
 
   let json = JSON.stringify(body, null, 2)
@@ -708,7 +715,7 @@ function buildTS(p: PlaygroundCodeProps): string {
       .join("\n");
     params.push(`${rendered},`);
     if (p.toolChoice && p.toolChoice !== "auto") {
-      params.push(`  tool_choice: "${p.toolChoice}",`);
+      params.push(`  tool_choice: ${JSON.stringify(p.toolChoice)},`);
     }
   }
 
@@ -803,7 +810,7 @@ function buildPython(p: PlaygroundCodeProps): string {
     }));
     params.push(`    tools=${toPyVal(toolsVal, 1)},`);
     if (p.toolChoice && p.toolChoice !== "auto") {
-      params.push(`    tool_choice="${p.toolChoice}",`);
+      params.push(`    tool_choice=${toPyVal(p.toolChoice, 1)},`);
     }
   }
 
