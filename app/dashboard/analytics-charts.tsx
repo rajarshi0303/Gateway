@@ -7,6 +7,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -157,11 +158,11 @@ function humanize(value: string): string {
 const tooltipStyle = {
   background: "var(--popover)",
   border: "1px solid var(--border)",
-  borderRadius: 10,
+  borderRadius: 12,
   color: "var(--popover-foreground)",
   fontSize: 12,
-  boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
-  padding: "8px 12px",
+  boxShadow: "0 8px 30px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.06)",
+  padding: "10px 14px",
 } as const;
 
 const axisProps = {
@@ -171,11 +172,10 @@ const axisProps = {
   axisLine: false,
 } as const;
 
-// Reusable gradient defs — one per chart to keep IDs scoped.
 function AreaGradient({
   id,
   color,
-  opacity = 0.18,
+  opacity = 0.25,
 }: {
   id: string;
   color: string;
@@ -185,9 +185,28 @@ function AreaGradient({
     <defs>
       <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor={color} stopOpacity={opacity} />
+        <stop offset="85%" stopColor={color} stopOpacity={0.04} />
         <stop offset="100%" stopColor={color} stopOpacity={0} />
       </linearGradient>
     </defs>
+  );
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+
+function EmptyChart({ height = 260 }: { height?: number }) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center gap-3"
+      style={{ height }}
+    >
+      <div className="flex size-10 items-center justify-center rounded-xl border border-dashed border-border bg-muted/40">
+        <TrendingUp className="size-4 text-muted-foreground/40" />
+      </div>
+      <span className="text-xs text-muted-foreground/60">
+        No data in this range
+      </span>
+    </div>
   );
 }
 
@@ -198,45 +217,40 @@ function ChartCard({
   description,
   height = 260,
   headerRight,
+  isEmpty = false,
   children,
 }: {
   title: string;
   description: string;
   height?: number;
   headerRight?: React.ReactNode;
+  isEmpty?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="gap-1 pb-1">
+    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+      <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+            <CardTitle className="text-sm font-semibold tracking-tight">
+              {title}
+            </CardTitle>
             <CardDescription className="text-xs">{description}</CardDescription>
           </div>
           {headerRight}
         </div>
       </CardHeader>
-      <CardContent className="pb-4 pt-2">
-        <ResponsiveContainer width="100%" height={height}>
-          {children as React.ReactElement}
-        </ResponsiveContainer>
+      <CardContent className="pb-5 pt-1">
+        {isEmpty ? (
+          <EmptyChart height={height} />
+        ) : (
+          <ResponsiveContainer width="100%" height={height}>
+            {children as React.ReactElement}
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
-  );
-}
-
-function EmptyChart({ height = 260 }: { height?: number }) {
-  return (
-    <div
-      className="flex flex-col items-center justify-center gap-2"
-      style={{ height }}
-    >
-      <TrendingUp className="size-7 text-muted-foreground/25" />
-      <span className="text-xs text-muted-foreground/50">
-        No data in this range
-      </span>
-    </div>
   );
 }
 
@@ -249,27 +263,19 @@ export function CostOverTimeChart({
   data: AnalyticsResponse["timeseries"];
   bucket: Bucket;
 }) {
-  if (!hasActivity(data)) {
-    return (
-      <ChartCard
-        title="Cost over time"
-        description="Total spend per bucket (USD)."
-      >
-        <EmptyChart />
-      </ChartCard>
-    );
-  }
+  const empty = !hasActivity(data);
   return (
     <ChartCard
       title="Cost over time"
       description="Total spend per bucket (USD)."
+      isEmpty={empty}
     >
       <AreaChart
         data={data}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
-        <AreaGradient id="costFill" color="var(--chart-1)" opacity={0.2} />
-        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <AreaGradient id="costFill" color="var(--primary)" opacity={0.32} />
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
@@ -284,16 +290,16 @@ export function CostOverTimeChart({
           contentStyle={tooltipStyle}
           labelFormatter={(v) => formatBucket(String(v), bucket)}
           formatter={(value) => [formatCostUsd(Number(value)), "Cost"]}
-          cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+          cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeOpacity: 0.5 }}
         />
         <Area
           type="monotone"
           dataKey="cost"
-          stroke="var(--chart-1)"
-          strokeWidth={2}
+          stroke="var(--primary)"
+          strokeWidth={2.5}
           fill="url(#costFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0 }}
+          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--primary)" }}
         />
       </AreaChart>
     </ChartCard>
@@ -319,26 +325,34 @@ export function RequestsOverTimeChart({
     return { ...d, successful, other_errors: otherErrors };
   });
 
-  if (!hasActivity(data)) {
-    return (
-      <ChartCard
-        title="Requests over time"
-        description="Request volume per bucket — failures and rate limits highlighted."
-      >
-        <EmptyChart />
-      </ChartCard>
-    );
-  }
+  const empty = !hasActivity(data);
   return (
     <ChartCard
       title="Requests over time"
       description="Request volume per bucket — failures and rate limits highlighted."
+      isEmpty={empty}
+      headerRight={!empty ? (
+        <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-success)" }} />
+            OK
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-error)" }} />
+            Errors
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-warning)" }} />
+            Rate limited
+          </span>
+        </div>
+      ) : undefined}
     >
       <BarChart
         data={rows}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
-        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
@@ -351,7 +365,7 @@ export function RequestsOverTimeChart({
         />
         <Tooltip
           contentStyle={tooltipStyle}
-          cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+          cursor={{ fill: "var(--muted)", opacity: 0.4 }}
           labelFormatter={(v) => formatBucket(String(v), bucket)}
           formatter={(value, name) => [
             numberFormatter.format(Number(value)),
@@ -361,21 +375,25 @@ export function RequestsOverTimeChart({
         <Bar
           dataKey="successful"
           stackId="a"
-          fill="var(--chart-1)"
+          fill="var(--chart-success)"
+          stroke="var(--card)"
+          strokeWidth={1}
           radius={[0, 0, 0, 0]}
         />
         <Bar
           dataKey="other_errors"
           stackId="a"
-          fill="var(--destructive)"
-          fillOpacity={0.85}
+          fill="var(--chart-error)"
+          stroke="var(--card)"
+          strokeWidth={1}
           radius={[0, 0, 0, 0]}
         />
         <Bar
           dataKey="rate_limited"
           stackId="a"
-          fill="var(--chart-4)"
-          fillOpacity={0.9}
+          fill="var(--chart-warning)"
+          stroke="var(--card)"
+          strokeWidth={1}
           radius={[3, 3, 0, 0]}
         />
       </BarChart>
@@ -390,27 +408,19 @@ export function LatencyTrendChart({
   data: AnalyticsResponse["timeseries"];
   bucket: Bucket;
 }) {
-  if (!hasActivity(data)) {
-    return (
-      <ChartCard
-        title="Latency trend"
-        description="Average upstream latency per bucket (ms)."
-      >
-        <EmptyChart />
-      </ChartCard>
-    );
-  }
+  const empty = !hasActivity(data);
   return (
     <ChartCard
       title="Latency trend"
       description="Average upstream latency per bucket (ms)."
+      isEmpty={empty}
     >
       <AreaChart
         data={data}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
-        <AreaGradient id="latencyFill" color="var(--chart-3)" opacity={0.15} />
-        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <AreaGradient id="latencyFill" color="var(--primary)" opacity={0.22} />
+        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
@@ -430,16 +440,16 @@ export function LatencyTrendChart({
             `${numberFormatter.format(Math.round(Number(value)))} ms`,
             "Avg latency",
           ]}
-          cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+          cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeOpacity: 0.4 }}
         />
         <Area
           type="monotone"
           dataKey="avg_latency"
-          stroke="var(--chart-3)"
-          strokeWidth={2}
+          stroke="var(--primary)"
+          strokeWidth={2.5}
           fill="url(#latencyFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0 }}
+          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--primary)" }}
           connectNulls
         />
       </AreaChart>
@@ -447,13 +457,13 @@ export function LatencyTrendChart({
   );
 }
 
-// Status code colours: amber = rate-limit (warning), indigo = client 4xx
-// (your fault), red = server 5xx (provider fault), muted = no response.
+const FAILURE_BAR_FILL = "var(--chart-error)";
+
 const STATUS_CODE_COLORS: Record<string, string> = {
-  "Rate limited (429)": "var(--chart-4)",
-  "Client (4xx)": "var(--chart-1)",
-  "Server (5xx)": "var(--destructive)",
-  "No response": "var(--muted-foreground)",
+  "Rate limited (429)": "var(--chart-warning)",
+  "Client (4xx)": "var(--chart-error)",
+  "Server (5xx)": "var(--chart-5)",
+  "No response": "var(--chart-3)",
 };
 
 type FailureMode = "type" | "status" | "model";
@@ -508,11 +518,14 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
   })();
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="gap-1 pb-1">
+    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+      <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold">Failures</CardTitle>
+            <CardTitle className="text-sm font-semibold tracking-tight">
+              Failures
+            </CardTitle>
             <CardDescription className="text-xs">
               {FAILURE_DESCRIPTIONS[mode]}
             </CardDescription>
@@ -536,17 +549,17 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
           </Select>
         </div>
       </CardHeader>
-      <CardContent className="pb-4 pt-2">
-        <ResponsiveContainer width="100%" height={260}>
-          {rows.length === 0 ? (
-            <EmptyChart />
-          ) : (
+      <CardContent className="pb-5 pt-1">
+        {rows.length === 0 ? (
+          <EmptyChart height={260} />
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
             <BarChart
               data={rows}
               layout="vertical"
               margin={{ top: 4, right: 12, left: 8, bottom: 4 }}
             >
-              <CartesianGrid horizontal={false} stroke="var(--border)" />
+              <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.6} />
               <XAxis
                 type="number"
                 unit={isRate ? "%" : undefined}
@@ -568,7 +581,7 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
               />
               <Tooltip
                 contentStyle={tooltipStyle}
-                cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                 formatter={(value, _name, item) => {
                   if (isRate) {
                     const p = item?.payload as FailureRow | undefined;
@@ -582,12 +595,19 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
               />
               <Bar
                 dataKey="value"
-                fill="var(--destructive)"
+                fill={FAILURE_BAR_FILL}
                 radius={[0, 4, 4, 0]}
-              />
+              >
+                {rows.map((row) => (
+                  <Cell
+                    key={row.key}
+                    fill={row.fill ?? FAILURE_BAR_FILL}
+                  />
+                ))}
+              </Bar>
             </BarChart>
-          )}
-        </ResponsiveContainer>
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );
@@ -652,11 +672,12 @@ export function DimensionBreakdownChart({
     .slice(0, 10);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="gap-1 pb-1">
+    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+      <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold">
+            <CardTitle className="text-sm font-semibold tracking-tight">
               {MEASURE_LABELS[measure]} by {DIMENSION_LABELS[dimension]}
             </CardTitle>
             <CardDescription className="text-xs">
@@ -703,17 +724,17 @@ export function DimensionBreakdownChart({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="pb-4 pt-2">
-        <ResponsiveContainer width="100%" height={260}>
-          {rows.length === 0 ? (
-            <EmptyChart />
-          ) : (
+      <CardContent className="pb-5 pt-1">
+        {rows.length === 0 ? (
+          <EmptyChart height={260} />
+        ) : (
+          <ResponsiveContainer width="100%" height={260}>
             <BarChart
               data={rows}
               layout="vertical"
               margin={{ top: 4, right: 12, left: 8, bottom: 4 }}
             >
-              <CartesianGrid horizontal={false} stroke="var(--border)" />
+              <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.6} />
               <XAxis
                 type="number"
                 allowDecimals={isCost}
@@ -734,7 +755,7 @@ export function DimensionBreakdownChart({
               />
               <Tooltip
                 contentStyle={tooltipStyle}
-                cursor={{ fill: "var(--muted)", opacity: 0.5 }}
+                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
                 formatter={(value) => [
                   isCost
                     ? formatCostUsd(Number(value))
@@ -744,12 +765,12 @@ export function DimensionBreakdownChart({
               />
               <Bar
                 dataKey="value"
-                fill="var(--chart-1)"
+                fill="var(--primary)"
                 radius={[0, 4, 4, 0]}
               />
             </BarChart>
-          )}
-        </ResponsiveContainer>
+          </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );

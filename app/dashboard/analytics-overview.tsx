@@ -168,7 +168,7 @@ export function AnalyticsOverview() {
   return (
     <div className="flex flex-col gap-8">
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-sm ring-1 ring-primary/8 dark:ring-primary/12">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
             <SlidersHorizontal className="size-3.5" />
@@ -289,9 +289,12 @@ function LoadingSkeleton() {
 
 function SectionLabel() {
   return (
-    <div className="flex flex-col gap-1.5 pb-3 border-b border-border/50">
-      <div className="h-2.5 w-12 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-36 animate-pulse rounded bg-muted" />
+    <div className="flex items-start gap-3 border-b border-border/40 pb-4">
+      <div className="mt-[3px] h-[18px] w-0.5 shrink-0 animate-pulse rounded-full bg-muted" />
+      <div className="flex flex-col gap-1.5">
+        <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
+        <div className="h-2.5 w-44 animate-pulse rounded bg-muted" />
+      </div>
     </div>
   );
 }
@@ -309,11 +312,18 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-0.5 border-b border-border/50 pb-3">
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-        {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
-        )}
+      <div className="flex items-start gap-3 border-b border-border/50 pb-4">
+        <div className="mt-[2px] h-5 w-[3px] shrink-0 rounded-sm bg-primary" />
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+          {description && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {description}
+            </p>
+          )}
+        </div>
       </div>
       {children}
     </section>
@@ -352,6 +362,7 @@ function AnalyticsContent({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             size="hero"
+            accent="amber"
             label="Total cost"
             value={formatCostUsd(summary.total_cost)}
             icon={DollarSign}
@@ -359,6 +370,7 @@ function AnalyticsContent({
           />
           <StatCard
             size="hero"
+            accent="emerald"
             label="Total requests"
             value={numberFormatter.format(summary.total_requests)}
             icon={Activity}
@@ -376,6 +388,7 @@ function AnalyticsContent({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <StatCard
+            accent="violet"
             label="Avg latency"
             value={`${numberFormatter.format(Math.round(summary.avg_latency))} ms`}
             icon={Clock}
@@ -383,6 +396,7 @@ function AnalyticsContent({
             hint={`p95 ${numberFormatter.format(Math.round(summary.p95_latency))} ms · p99 ${numberFormatter.format(Math.round(summary.p99_latency))} ms`}
           />
           <StatCard
+            accent="sky"
             label="Total tokens"
             value={compactFormatter.format(summary.total_tokens)}
             icon={Coins}

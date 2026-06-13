@@ -28,7 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 
 const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
-  anthropic: "bg-orange-500",
+  anthropic: "bg-amber-500",
 };
 
 function StatusPill({ status }: { status: "ok" | "error" }) {
@@ -56,12 +56,12 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
   const { expensive } = data;
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
       <CardHeader>
-        <CardTitle>Most expensive requests</CardTitle>
+        <CardTitle className="text-[15px]">Most expensive requests</CardTitle>
         <CardDescription>
-          Top 10 single calls by cost — catch runaway prompts before they
-          compound.
+          Top 10 single calls by cost — catch runaway prompts before they compound.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
