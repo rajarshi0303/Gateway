@@ -33,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { columns, type RequestLog, type RateLimitSnapshot } from "./columns";
+import { columns, type RequestLog, type RateLimitSnapshot, type RetryEvent } from "./columns";
 import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -139,6 +139,8 @@ function normalize(raw: Record<string, unknown>): RequestLog {
     provider_status_code: toNullableNumber(raw.provider_status_code),
     error_type: (raw.error_type as string | null) ?? null,
     rate_limit: (raw.rate_limit as RateLimitSnapshot | null) ?? null,
+    retry_count: typeof raw.retry_count === "number" ? raw.retry_count : 0,
+    retry_events: (raw.retry_events as RetryEvent[] | null) ?? null,
   };
 }
 

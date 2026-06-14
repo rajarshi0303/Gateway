@@ -266,6 +266,51 @@ await openai.chat.completions.create({
   timeout: { perAttemptMs: 90_000, totalMs: 240_000 },
 });`;
 
+// Circuit Breaker
+const CB_RETRY_FLOW = `OpenAI
+↓
+Attempt 1 → 503
+↓
+Attempt 2 → 503
+↓
+Attempt 3 → 503
+↓
+Failure`;
+
+const CB_OPEN_FLOW = `Request #1
+
+OpenAI → 503
+↓
+Circuit Opens
+↓
+Fallback → Anthropic
+↓
+Success
+
+Future requests:
+
+OpenAI (Circuit Open)
+↓
+Skipped
+↓
+Anthropic
+↓
+Success`;
+
+const CB_RECOVERY_FLOW = `OpenAI
+↓
+Success
+↓
+Circuit Closes`;
+
+const CB_SHARED_FLOW = `User A
+↓
+OpenAI fails → Circuit Opens
+
+User B
+↓
+OpenAI skipped → Uses fallback`;
+
 // Responses API (OpenAI-only)
 const RESPONSES_TS = `// The Responses API is OpenAI's newer stateful primitive. Point the
 // same client at AI Gate's base URL — only OpenAI models are accepted
@@ -1310,6 +1355,222 @@ export function DocsView() {
             response isn&apos;t cut off by your own client first.
           </Callout>
         </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="circuit-breaker"
+        title="Circuit Breaker"
+        description="The Circuit Breaker improves reliability by preventing the gateway from repeatedly sending requests to providers that are already known to be unhealthy. When a provider experiences server errors, timeouts, or network failures, the gateway temporarily marks it as unhealthy for 5 minutes and automatically routes requests to a fallback provider if one is available."
+      >
+        {/* Benefits */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Faster failover during outages">
+            Unhealthy providers are skipped immediately — no wasted retry
+            budget against a provider that&apos;s already down.
+          </FeatureItem>
+          <FeatureItem title="Reduced latency">
+            Requests skip to a healthy fallback rather than waiting through
+            multiple retries on a failing provider.
+          </FeatureItem>
+          <FeatureItem title="Fewer wasted retry attempts">
+            Once a circuit is open, the gateway stops retrying the affected
+            provider for 5 minutes.
+          </FeatureItem>
+          <FeatureItem title="Improved reliability">
+            Works alongside fallback providers to keep requests succeeding
+            even during provider outages.
+          </FeatureItem>
+        </ul>
+
+        {/* Step 1 */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Step 1 — Retry logic runs first
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request uses the gateway&apos;s built-in retry system. If a
+            provider fails, the gateway automatically retries the request
+            before giving up. Only after all retry attempts are exhausted does
+            the circuit breaker evaluate the provider&apos;s health.
+          </p>
+          <CodeBlock language="text" code={CB_RETRY_FLOW} />
+        </div>
+
+        {/* Step 2 */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Step 2 — Circuit opens
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A provider is marked unhealthy when a request ultimately fails.
+            The type of failure determines whether the circuit opens.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+              <p className="mb-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                Opens the circuit
+              </p>
+              <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                <li>5xx server errors (except 501)</li>
+                <li>Request timeouts</li>
+                <li>Network failures</li>
+              </ul>
+            </div>
+            <div className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+              <p className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                Does not open the circuit
+              </p>
+              <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                <li>Rate limits (429)</li>
+                <li>Quota exceeded errors</li>
+                <li>Invalid API keys (401)</li>
+                <li>Permission errors (403)</li>
+                <li>Other client-side 4xx errors</li>
+              </ul>
+            </div>
+          </div>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            When a qualifying failure occurs, the provider is marked unhealthy
+            for <span className="font-medium">5 minutes</span>.
+          </p>
+        </div>
+
+        {/* Step 3 */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Step 3 — Traffic is rerouted
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If a{" "}
+            <a href="#reliability" className="font-medium underline underline-offset-2">
+              fallback provider
+            </a>{" "}
+            is configured, unhealthy providers are skipped immediately.
+            This avoids unnecessary retries and reduces latency during
+            provider outages.
+          </p>
+          <CodeBlock language="text" code={CB_OPEN_FLOW} />
+        </div>
+
+        {/* Step 4 */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Step 4 — Automatic recovery
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            After the 5-minute window expires, the gateway allows the provider
+            to receive traffic again. A single successful response immediately
+            closes the circuit and returns the provider to normal operation.
+          </p>
+          <CodeBlock language="text" code={CB_RECOVERY_FLOW} />
+        </div>
+
+        {/* Single provider behavior */}
+        <Callout tone="info" title="Single provider behavior">
+          If no fallback provider is configured, the gateway cannot reroute
+          requests. Requests are still sent to the unhealthy provider so that
+          recovery can be detected as soon as possible. If the provider
+          recovers before the 5-minute window expires, the next successful
+          request automatically closes the circuit.
+        </Callout>
+
+        {/* Shared state */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Shared health state
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Circuit breaker state is tracked per provider and shared across
+            all requests handled by the same gateway instance. If a later
+            request successfully reaches a provider, it becomes healthy again
+            for all users on that instance.
+          </p>
+          <CodeBlock language="text" code={CB_SHARED_FLOW} />
+        </div>
+
+        {/* Request logging */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Request logging
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Circuit breaker events are fully visible in{" "}
+            <Link
+              href="/dashboard/request-logs"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              request logs
+            </Link>
+            . When a provider is skipped because its circuit is open, the log
+            row shows:
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FeatureItem title="status: error">
+              The attempt is recorded as an error even though no upstream call
+              was made.
+            </FeatureItem>
+            <FeatureItem title='error_type: "circuit_open"'>
+              Indicates the provider was intentionally skipped because it was
+              previously marked unhealthy.
+            </FeatureItem>
+            <FeatureItem title="latency_ms: 0">
+              No upstream latency since the request was skipped before being
+              forwarded.
+            </FeatureItem>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Request logs also capture retry count, retry history, fallback
+            events, provider failovers, final provider used, request latency,
+            and token usage and cost — providing complete visibility into how
+            the gateway handled failures and recovery.
+          </p>
+        </div>
+
+        {/* Reference table */}
+        <div className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Quick reference
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Topic</th>
+                  <th className="px-4 py-2 font-medium">Detail</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  ["Supported providers", "OpenAI and Anthropic"],
+                  ["Supported endpoint", "POST /openai/v1/chat/completions"],
+                  ["Circuit duration", "5 minutes"],
+                  ["State storage", "In-memory"],
+                  ["Shared across users", "Yes (per gateway instance)"],
+                  ["Persists across restarts", "No"],
+                  ["Fallback required for rerouting", "Yes"],
+                  ["Maximum fallback targets", "5 per request"],
+                ].map(([topic, detail]) => (
+                  <tr key={topic}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {topic}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {detail}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <Callout tone="info" title="One-line summary">
+          The Circuit Breaker remembers when a provider is unhealthy, skips it
+          when a fallback is available, automatically recovers when the provider
+          becomes healthy again, and helps reduce latency during provider
+          outages.
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}

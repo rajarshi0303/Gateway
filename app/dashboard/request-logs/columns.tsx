@@ -27,6 +27,14 @@ export type RateLimitSnapshot = {
   retryAfterSeconds?: number;
 };
 
+// One entry per retry attempt (migration 018). status is absent for
+// network-level errors (ECONNRESET etc); delayMs is the actual backoff+jitter.
+export type RetryEvent = {
+  attempt: number;
+  status?: number;
+  delayMs: number;
+};
+
 export type RequestLog = {
   id: string;
   // started_at: when the gateway began handling the request.
@@ -53,6 +61,8 @@ export type RequestLog = {
   provider_status_code: number | null;
   error_type: string | null;
   rate_limit: RateLimitSnapshot | null;
+  retry_count: number;
+  retry_events: RetryEvent[] | null;
 };
 
 // Per-column layout hints consumed by the table renderer (right-align numerics,
@@ -324,6 +334,21 @@ export const columns: ColumnDef<RequestLog>[] = [
         {numberFormatter.format(row.original.latency_ms)} ms
       </span>
     ),
+  },
+  {
+    accessorKey: "retry_count",
+    header: "Retries",
+    enableSorting: false,
+    meta: { align: "right" },
+    cell: ({ row }) => {
+      const count = row.original.retry_count;
+      if (count === 0) return <EmptyCell />;
+      return (
+        <span className="inline-flex h-5 items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 font-mono text-[11px] font-medium tabular-nums text-amber-700 dark:text-amber-400">
+          {count}
+        </span>
+      );
+    },
   },
   {
     id: "env",
