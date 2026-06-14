@@ -149,6 +149,14 @@ export const playgroundChatSchema = z.object({
   tools: toolsSchema.optional(),
   tool_choice: toolChoiceSchema.optional(),
   responseFormat: responseFormatSchema.optional(),
+  // Intelligent routing envelope (model "auto"). Stripped by the proxy before
+  // upstream; drives provider/model resolution in the routing engine.
+  routing: z
+    .object({
+      goal: z.enum(["cheapest", "fastest", "best_quality", "balanced"]).optional(),
+      task: z.string().max(200).optional(),
+    })
+    .optional(),
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;

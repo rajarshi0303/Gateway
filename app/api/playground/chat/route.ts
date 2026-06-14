@@ -46,8 +46,19 @@ function pickGatewayHeaders(src: Headers): Record<string, string> {
 //     cost = cost_usd from gateway (omitted when not available, e.g. streaming chat)
 type DeltaLine = { t: "d"; c: string };
 type ToolCallLine = { t: "tc"; calls: { id: string; name: string; arguments: string }[] };
-type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number; cost?: number | null; fr?: string };
+type UsageLine = { t: "u"; p: number; c: number; ca?: number; r?: number; cost?: number | null; fr?: string; routing?: RoutingInfo };
 export type PlaygroundStreamLine = DeltaLine | ToolCallLine | UsageLine;
+
+// Routing decision the gateway surfaces for `model: "auto"` requests. Snake_case
+// mirrors the gateway's response fields (top-level `routing` on non-stream JSON;
+// inside the `gateway_metadata` SSE event on streams). Absent for concrete models.
+export type RoutingInfo = {
+  requested_model: string;
+  resolved_provider: string;
+  resolved_model: string;
+  goal?: string;
+  reason?: string;
+};
 
 // Non-streaming response shape.
 export type PlaygroundNonStreamResponse = {
@@ -61,11 +72,13 @@ export type PlaygroundNonStreamResponse = {
     reasoningTokens?: number;
     costUsd?: number | null;
   };
+  routing?: RoutingInfo;
 };
 
 // Parse raw SSE bytes (from a tee'd response body) looking for a
-// gateway_metadata event and return its cost_usd, or null if absent.
-function extractGatewayCost(rawSse: string): number | null {
+// gateway_metadata event and return its cost_usd + routing decision (both
+// optional — cost is null when absent, routing only present for model: "auto").
+function extractGatewayMeta(rawSse: string): { cost: number | null; routing?: RoutingInfo } {
   for (const block of rawSse.split("\n\n")) {
     let eventName: string | null = null;
     let dataLine = "";
@@ -79,12 +92,15 @@ function extractGatewayCost(rawSse: string): number | null {
     }
     if (eventName === "gateway_metadata" && dataLine) {
       try {
-        const meta = JSON.parse(dataLine) as { cost_usd?: number | null };
-        if (typeof meta.cost_usd === "number") return meta.cost_usd;
+        const meta = JSON.parse(dataLine) as { cost_usd?: number | null; routing?: RoutingInfo };
+        return {
+          cost: typeof meta.cost_usd === "number" ? meta.cost_usd : null,
+          ...(meta.routing && { routing: meta.routing }),
+        };
       } catch { /* malformed event — skip */ }
     }
   }
-  return null;
+  return { cost: null };
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -115,6 +131,7 @@ export async function POST(req: Request): Promise<Response> {
     responseFormat,
     tools,
     tool_choice,
+    routing,
   } = parsed.data;
 
   const { userId, orgId, getToken } = await auth();
@@ -169,6 +186,7 @@ export async function POST(req: Request): Promise<Response> {
     ...(responseFormat !== undefined && { response_format: responseFormat }),
     ...(tools !== undefined && tools.length > 0 && { tools }),
     ...(tool_choice !== undefined && { tool_choice }),
+    ...(routing !== undefined && { routing }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────
@@ -207,6 +225,13 @@ export async function POST(req: Request): Promise<Response> {
     const rawUsage = u as Record<string, unknown> | null | undefined;
     const costUsd: number | null =
       typeof rawUsage?.cost_usd === "number" ? (rawUsage.cost_usd as number) : null;
+    // The gateway injects a top-level `routing` field for model: "auto"; the SDK
+    // type doesn't include it, so read it defensively (same pattern as cost_usd).
+    const rawCompletion = completion as unknown as Record<string, unknown>;
+    const routingInfo =
+      rawCompletion.routing && typeof rawCompletion.routing === "object"
+        ? (rawCompletion.routing as RoutingInfo)
+        : undefined;
     const responseBody: PlaygroundNonStreamResponse = {
       content,
       ...(toolCalls && toolCalls.length > 0 && { toolCalls }),
@@ -218,6 +243,7 @@ export async function POST(req: Request): Promise<Response> {
         ...(reasoningTokens > 0 && { reasoningTokens }),
         ...(costUsd !== null ? { costUsd } : {}),
       },
+      ...(routingInfo && { routing: routingInfo }),
     };
     return new Response(JSON.stringify(responseBody), {
       status: 200,
@@ -347,7 +373,7 @@ export async function POST(req: Request): Promise<Response> {
         if (usage) {
           const ca = usage.prompt_tokens_details?.cached_tokens ?? 0;
           const r = usage.completion_tokens_details?.reasoning_tokens ?? 0;
-          const costUsd = extractGatewayCost(await rawTapPromise);
+          const meta = extractGatewayMeta(await rawTapPromise);
           controller.enqueue(
             ndjson({
               t: "u",
@@ -355,8 +381,9 @@ export async function POST(req: Request): Promise<Response> {
               c: usage.completion_tokens,
               ...(ca > 0 ? { ca } : {}),
               ...(r > 0 ? { r } : {}),
-              ...(costUsd !== null ? { cost: costUsd } : {}),
+              ...(meta.cost !== null ? { cost: meta.cost } : {}),
               ...(finishReason ? { fr: finishReason } : {}),
+              ...(meta.routing ? { routing: meta.routing } : {}),
             }),
           );
         }

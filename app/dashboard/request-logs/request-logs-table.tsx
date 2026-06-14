@@ -141,6 +141,9 @@ function normalize(raw: Record<string, unknown>): RequestLog {
     rate_limit: (raw.rate_limit as RateLimitSnapshot | null) ?? null,
     retry_count: typeof raw.retry_count === "number" ? raw.retry_count : 0,
     retry_events: (raw.retry_events as RetryEvent[] | null) ?? null,
+    requested_model: (raw.requested_model as string | null) ?? null,
+    routing_goal: (raw.routing_goal as string | null) ?? null,
+    routing_reason: (raw.routing_reason as string | null) ?? null,
   };
 }
 

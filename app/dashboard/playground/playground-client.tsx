@@ -30,10 +30,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
-import { PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
+import { AUTO_MODEL, PLAYGROUND_MODEL_GROUPS, ROUTING_GOALS, modelSupportsVision } from "./models";
+import type { RoutingGoal } from "./models";
 import {
   buildUserContent,
   contentImages,
@@ -63,6 +65,7 @@ import type { PromptTemplate } from "./template-state";
 import type {
   Message,
   PlaygroundNonStreamResponse,
+  RoutingInfo,
   ToolCallItem,
   Usage,
 } from "./types";
@@ -191,6 +194,7 @@ export function PlaygroundClient({
     toolCalls?: ToolCallItem[];
     usage: Usage;
     headers: Record<string, string>;
+    routing?: RoutingInfo;
   } | null>(null);
 
   const [templates, setTemplates] = useState<PromptTemplate[]>(initialTemplates);
@@ -212,6 +216,10 @@ export function PlaygroundClient({
     selectedTemplateId,
     setSelectedTemplateId,
     setModel,
+    routingGoal,
+    setRoutingGoal,
+    routingTask,
+    setRoutingTask,
     setExtendedThinking,
     setThinkingBudget,
     setTopK,
@@ -288,6 +296,7 @@ export function PlaygroundClient({
           ...(data.toolCalls && data.toolCalls.length > 0 && { toolCalls: data.toolCalls }),
           usage: data.usage,
           headers: capturedHeaders,
+          ...(data.routing && { routing: data.routing }),
         });
         return;
       }
@@ -337,6 +346,7 @@ export function PlaygroundClient({
             ...(streamedToolCalls && { toolCalls: streamedToolCalls }),
             usage: newUsage,
             headers: capturedHeaders,
+            ...(u.routing && { routing: u.routing }),
           });
         },
       });
@@ -458,6 +468,13 @@ export function PlaygroundClient({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  {/* Intelligent routing — Chat Completions only. */}
+                  {!isResponsesMode && (
+                    <SelectGroup>
+                      <SelectLabel>Intelligent Routing</SelectLabel>
+                      <SelectItem value={AUTO_MODEL.id}>{AUTO_MODEL.label}</SelectItem>
+                    </SelectGroup>
+                  )}
                   {PLAYGROUND_MODEL_GROUPS
                     .filter((group) => !isResponsesMode || group.key === "openai")
                     .map((group) => (
@@ -472,6 +489,41 @@ export function PlaygroundClient({
                     ))}
                 </SelectContent>
               </Select>
+
+              {/* Routing controls — shown only for the "auto" pseudo-model in
+                  Chat mode (matches the dropdown, which hides "auto" in Responses). */}
+              {model === "auto" && !isResponsesMode && (
+                <div className="mt-1.5 flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Routing Goal
+                    </label>
+                    <Select value={routingGoal} onValueChange={(v) => setRoutingGoal(v as RoutingGoal)}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ROUTING_GOALS.map((g) => (
+                          <SelectItem key={g} value={g}>
+                            {g}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Task <span className="normal-case text-muted-foreground/70">(optional)</span>
+                    </label>
+                    <Input
+                      value={routingTask}
+                      onChange={(e) => setRoutingTask(e.target.value)}
+                      maxLength={200}
+                      placeholder="e.g. code_generation"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           }
         />

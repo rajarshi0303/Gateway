@@ -26,6 +26,11 @@ const SELECT_COLUMNS = [
   "rate_limit",
   "retry_count",
   "retry_events",
+  // Intelligent-routing decision (backend migration 020). Null on non-"auto"
+  // requests. The resolved provider/model are the existing provider/model cols.
+  "requested_model",
+  "routing_goal",
+  "routing_reason",
 ].join(", ");
 
 // Columns the client may sort by. Whitelisted so an arbitrary `sort` param

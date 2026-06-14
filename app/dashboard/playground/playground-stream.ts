@@ -3,10 +3,11 @@
 // {t:"d"|"tc"|"u"} lines and invokes the supplied handlers. Extracted verbatim
 // from the chat client's inline loop so the compare client can reuse it.
 
-import type { PlaygroundStreamLine, ToolCallItem, Usage } from "./types";
+import type { PlaygroundStreamLine, RoutingInfo, ToolCallItem, Usage } from "./types";
 
-// Usage delivered to onUsage, with the finish reason surfaced from the route.
-export type StreamUsage = Usage & { finishReason?: string };
+// Usage delivered to onUsage, with the finish reason + routing decision (for
+// model "auto") surfaced from the route.
+export type StreamUsage = Usage & { finishReason?: string; routing?: RoutingInfo };
 
 export type PlaygroundStreamHandlers = {
   onDelta: (delta: string) => void;
@@ -37,6 +38,7 @@ export async function consumePlaygroundStream(
         ...(event.r !== undefined && event.r > 0 ? { reasoningTokens: event.r } : {}),
         ...(event.cost !== undefined ? { costUsd: event.cost } : {}),
         ...(event.fr !== undefined ? { finishReason: event.fr } : {}),
+        ...(event.routing !== undefined ? { routing: event.routing } : {}),
       };
       handlers.onUsage(usage);
     }
