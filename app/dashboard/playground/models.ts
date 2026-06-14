@@ -33,6 +33,16 @@ export const PLAYGROUND_MODELS = PLAYGROUND_MODEL_GROUPS.flatMap((g) => g.models
 
 export const DEFAULT_MODEL = "gpt-4o-mini";
 
+// Intelligent routing pseudo-model. Kept out of PLAYGROUND_MODEL_GROUPS so it
+// never leaks into the Compare selector or the fallback-target dropdown. It's
+// Chat-Completions-only and offered as its own group in the chat model selector.
+export const AUTO_MODEL = { id: "auto", label: "Auto (Intelligent Routing)" } as const;
+
+// Routing goals the gateway accepts (see Backend src/routing/extract-routing.ts).
+// "balanced" is the gateway default and listed first.
+export const ROUTING_GOALS = ["balanced", "cheapest", "fastest", "best_quality"] as const;
+export type RoutingGoal = (typeof ROUTING_GOALS)[number];
+
 // Whether a model accepts image content blocks. Unknown model IDs default to
 // false so the attach control stays hidden unless explicitly opted in.
 export function modelSupportsVision(modelId: string): boolean {

@@ -4,7 +4,7 @@
 
 // Re-export the wire types from the chat route as type-only (erased at build),
 // so consumers import them from here instead of reaching into the route file.
-export type { PlaygroundStreamLine, PlaygroundNonStreamResponse } from "@/app/api/playground/chat/route";
+export type { PlaygroundStreamLine, PlaygroundNonStreamResponse, RoutingInfo } from "@/app/api/playground/chat/route";
 
 export type ToolCallItem = { id: string; name: string; arguments: string };
 

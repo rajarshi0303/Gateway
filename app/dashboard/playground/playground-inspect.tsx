@@ -4,7 +4,7 @@ import { Eye } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { parseRateLimit } from "./rate-limit";
-import type { ToolCallItem, Usage } from "./types";
+import type { RoutingInfo, ToolCallItem, Usage } from "./types";
 
 // Presentational renderers for the inspector tabs, shared by the chat playground
 // side panel and the compare per-column dialog so both render identically. Each
@@ -31,7 +31,37 @@ export type ResponseInspectData = {
   toolCalls?: ToolCallItem[];
   usage: Usage;
   headers: Record<string, string>;
+  routing?: RoutingInfo;
 };
+
+// The routing decision surfaced for model "auto". Rendered above the response
+// JSON so the user sees what intelligent routing picked.
+function RoutingDecision({ routing }: { routing: RoutingInfo }) {
+  const rows: [string, string | undefined][] = [
+    ["Requested Model", routing.requested_model],
+    ["Resolved Provider", routing.resolved_provider],
+    ["Resolved Model", routing.resolved_model],
+    ["Routing Goal", routing.goal],
+    ["Routing Reason", routing.reason],
+  ];
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
+      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        Routing decision
+      </p>
+      <dl className="flex flex-col gap-1 text-xs">
+        {rows.map(([label, value]) =>
+          value ? (
+            <div key={label} className="flex items-start justify-between gap-3">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-mono text-foreground">{value}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </div>
+  );
+}
 
 export function ResponseInspect({ data }: { data: ResponseInspectData | null }) {
   if (data === null) {
@@ -44,6 +74,7 @@ export function ResponseInspect({ data }: { data: ResponseInspectData | null }) 
   }
   return (
     <div className="flex flex-col gap-3">
+      {data.routing && <RoutingDecision routing={data.routing} />}
       {(() => {
         const rl = parseRateLimit(data.headers);
         if (!rl || (rl.windows.length === 0 && rl.retryAfterSeconds === undefined)) return null;

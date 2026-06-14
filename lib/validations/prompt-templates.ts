@@ -37,6 +37,11 @@ const metadataTagSchema = z.object({
 export const playgroundSettingsSchema = z.object({
   // Core
   model: z.string().default("gpt-4o-mini"),
+  // Intelligent routing (Chat Completions, model "auto" only). Goal is a fixed
+  // set — kept in sync with playgroundChatSchema.routing.goal so a restored
+  // template can never produce a value the chat route would 400 on.
+  routingGoal: z.enum(["balanced", "cheapest", "fastest", "best_quality"]).default("balanced"),
+  routingTask: z.string().max(200).default(""),
   // Compare page: the set of models run side-by-side. Ignored by the
   // single-model playground; persisted so templates restore a comparison.
   compareModels: z.array(z.string()).default(["gpt-4o-mini", "claude-haiku-4-5-20251001"]),
