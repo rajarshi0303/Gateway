@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -47,8 +48,6 @@ const NUMERIC_OPERATORS: { value: RuleOperator; label: string }[] = [
   { value: "lte", label: "≤" },
 ];
 
-const inputClass =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring";
 
 export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
   const [open, setOpen] = useState(false);
@@ -121,7 +120,7 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
           New rule
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>New routing rule</DialogTitle>
           <DialogDescription>
@@ -170,16 +169,14 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
                 </Select>
               )}
 
-              <input
+              <Input
                 type={field === "prompt_tokens" ? "number" : "text"}
                 inputMode={field === "prompt_tokens" ? "numeric" : "text"}
                 min={field === "prompt_tokens" ? 0 : undefined}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={
-                  field === "task" ? "code_generation" : "100000"
-                }
-                className={`${inputClass} flex-1`}
+                placeholder={field === "task" ? "code_generation" : "100000"}
+                className="flex-1"
               />
             </div>
             <p className="text-xs text-muted-foreground">
@@ -212,22 +209,22 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
           </div>
 
           {/* Priority + enabled */}
-          <div className="flex items-end gap-6">
+          <div className="flex items-center gap-6">
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-foreground">
                 Priority
               </label>
-              <input
+              <Input
                 type="number"
                 min={0}
                 max={10000}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className={`${inputClass} w-28`}
+                className="w-28"
               />
               <p className="text-xs text-muted-foreground">Lower runs first.</p>
             </div>
-            <label className="flex cursor-pointer items-center gap-2 pb-7 text-sm font-medium text-foreground">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
               <input
                 type="checkbox"
                 checked={enabled}
