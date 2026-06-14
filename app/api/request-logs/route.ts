@@ -24,6 +24,8 @@ const SELECT_COLUMNS = [
   "provider_status_code",
   "error_type",
   "rate_limit",
+  "retry_count",
+  "retry_events",
 ].join(", ");
 
 // Columns the client may sort by. Whitelisted so an arbitrary `sort` param
