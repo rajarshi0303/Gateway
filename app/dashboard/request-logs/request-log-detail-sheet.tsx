@@ -13,6 +13,7 @@ import {
   Check,
   Activity,
   Gauge,
+  RefreshCw,
 } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
@@ -29,6 +30,7 @@ import type {
   RequestLog,
   RateLimitSnapshot,
   RateLimitWindow,
+  RetryEvent,
 } from "./columns";
 
 type PayloadResponse = {
@@ -227,6 +229,77 @@ function TokenBreakdown({
         ))}
       </div>
     </div>
+  );
+}
+
+// Retry events section (migration 018).
+function RetryEventsSection({
+  retryCount,
+  retryEvents,
+}: {
+  retryCount: number;
+  retryEvents: RetryEvent[] | null;
+}) {
+  if (retryCount === 0) return null;
+  return (
+    <Section title={`Retries (${retryCount})`} icon={RefreshCw}>
+      <div className="overflow-hidden rounded-lg border border-border/60">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-border/60 bg-muted/40">
+              <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                Attempt
+              </th>
+              <th className="px-3 py-2 text-left font-medium text-muted-foreground">
+                Status
+              </th>
+              <th className="px-3 py-2 text-right font-medium text-muted-foreground">
+                Delay
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/40">
+            {retryEvents && retryEvents.length > 0 ? (
+              retryEvents.map((evt) => (
+                <tr key={evt.attempt} className="bg-background/60">
+                  <td className="px-3 py-2 font-mono tabular-nums text-foreground/80">
+                    #{evt.attempt}
+                  </td>
+                  <td className="px-3 py-2">
+                    {evt.status != null ? (
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+                          evt.status === 429
+                            ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                            : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
+                        )}
+                      >
+                        {evt.status}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground/50">network error</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums text-muted-foreground">
+                    {numberFormatter.format(evt.delayMs)} ms
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={3}
+                  className="px-3 py-2 text-center text-muted-foreground/60"
+                >
+                  {retryCount} {retryCount === 1 ? "retry" : "retries"}, no detail recorded
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </Section>
   );
 }
 
@@ -485,6 +558,14 @@ export function RequestLogDetailSheet({
                     )}
                   </div>
                 </Section>
+              )}
+
+              {/* Retry events */}
+              {log.retry_count > 0 && (
+                <RetryEventsSection
+                  retryCount={log.retry_count}
+                  retryEvents={log.retry_events}
+                />
               )}
 
               {/* Rate limits */}
