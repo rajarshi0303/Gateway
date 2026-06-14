@@ -15,6 +15,7 @@ import {
   Sparkles,
   UserCog,
   Users,
+  Workflow,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -78,6 +79,12 @@ const NAV_SECTIONS: NavSection[] = [
         label: "API Keys",
         href: "/dashboard/api-keys",
         icon: Code,
+        adminOnly: true,
+      },
+      {
+        label: "Routing Rules",
+        href: "/dashboard/routing-rules",
+        icon: Workflow,
         adminOnly: true,
       },
       {

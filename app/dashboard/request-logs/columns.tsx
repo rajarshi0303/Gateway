@@ -63,6 +63,13 @@ export type RequestLog = {
   rate_limit: RateLimitSnapshot | null;
   retry_count: number;
   retry_events: RetryEvent[] | null;
+  // Intelligent-routing decision (backend migration 020). Populated only when
+  // the caller sent model: "auto". requested_model is what they asked for
+  // ("auto"); the resolved provider/model are the provider/model fields above.
+  // routing_goal is "rule" when an org rule matched, else the applied goal.
+  requested_model: string | null;
+  routing_goal: string | null;
+  routing_reason: string | null;
 };
 
 // Per-column layout hints consumed by the table renderer (right-align numerics,
@@ -215,6 +222,38 @@ function latencyTone(ms: number): string {
   return "text-muted-foreground";
 }
 
+// Routing decision for model: "auto" requests. A "rule" match is highlighted
+// (brand), a goal-based decision is neutral. The reason is shown on hover. Rows
+// where routing didn't run (non-"auto") render an em dash.
+function RoutingCell({
+  requestedModel,
+  goal,
+  reason,
+}: {
+  requestedModel: string | null;
+  goal: string | null;
+  reason: string | null;
+}) {
+  if (requestedModel !== "auto" || !goal) return <EmptyCell />;
+
+  const tone =
+    goal === "rule"
+      ? "border-brand-border bg-brand-subtle text-brand-strong dark:text-brand"
+      : "border-border bg-muted/40 text-foreground";
+
+  const chip = (
+    <Chip className={cn("capitalize", tone)}>{goal.replace(/_/g, " ")}</Chip>
+  );
+
+  if (!reason) return chip;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{chip}</TooltipTrigger>
+      <TooltipContent className="max-w-xs">{reason}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "started_at",
@@ -246,6 +285,18 @@ export const columns: ColumnDef<RequestLog>[] = [
           {row.original.model}
         </TooltipContent>
       </Tooltip>
+    ),
+  },
+  {
+    id: "routing",
+    header: "Routing",
+    enableSorting: false,
+    cell: ({ row }) => (
+      <RoutingCell
+        requestedModel={row.original.requested_model}
+        goal={row.original.routing_goal}
+        reason={row.original.routing_reason}
+      />
     ),
   },
   {

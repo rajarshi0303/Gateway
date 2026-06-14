@@ -540,6 +540,34 @@ export function RequestLogDetailSheet({
                 </Section>
               )}
 
+              {/* Routing decision (model: "auto" requests only) */}
+              {log.requested_model === "auto" && log.routing_goal && (
+                <Section title="Routing Decision" icon={Gauge}>
+                  <div className="rounded-lg border border-border/60">
+                    <div className="px-3.5">
+                      <Row label="Requested model" value={log.requested_model} />
+                      <Row
+                        label="Resolved"
+                        value={`${log.provider} / ${log.model}`}
+                      />
+                      <Row
+                        label="Goal"
+                        value={
+                          <span className="capitalize">
+                            {log.routing_goal.replace(/_/g, " ")}
+                          </span>
+                        }
+                      />
+                    </div>
+                    {log.routing_reason && (
+                      <p className="border-t border-border/60 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                        {log.routing_reason}
+                      </p>
+                    )}
+                  </div>
+                </Section>
+              )}
+
               {/* Error details */}
               {!isOk && (log.error_type || log.error_message) && (
                 <Section title="Error Details" icon={XCircle}>

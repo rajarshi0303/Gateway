@@ -220,6 +220,91 @@ const TIMEOUT_TS = `await openai.chat.completions.create({
   timeout: { perAttemptMs: 90_000, totalMs: 240_000 },
 });`;
 
+// Intelligent routing (model: "auto")
+const AUTO_GOAL_TS = `await openai.chat.completions.create({
+  model: "auto",
+  messages: [{ role: "user", content: "Summarize this thread." }],
+  // Gateway-only: let the gateway pick the best model for this goal.
+  routing: { goal: "cheapest" },
+});`;
+
+const AUTO_TASK_TS = `await openai.chat.completions.create({
+  model: "auto",
+  messages: [{ role: "user", content: "Refactor this function." }],
+  routing: {
+    goal: "cheapest",
+    // Optional caller-supplied label, matched against your org's routing rules.
+    task: "code_generation",
+  },
+});`;
+
+const AUTO_PRIORITY_FLOW = `model: "auto"
+↓
+1. Org routing rules     (first matching rule wins)
+↓
+2. routing.goal          (cheapest | fastest | best_quality | balanced)
+↓
+3. System default        (balanced)`;
+
+// Worked example — rules in action
+const AUTO_EX_PLAIN_REQ = `{
+  "model": "auto",
+  "routing": { "goal": "cheapest" }
+}`;
+
+const AUTO_EX_PLAIN_FLOW = `goal = cheapest
+↓
+pick cheapest model
+↓
+gpt-4o-mini`;
+
+const AUTO_EX_RULE = `IF task = code_generation
+↓
+use gpt-5.5`;
+
+const AUTO_EX_RULE_REQ = `{
+  "model": "auto",
+  "routing": {
+    "goal": "cheapest",
+    "task": "code_generation"
+  }
+}`;
+
+const AUTO_EX_RULE_FLOW = `check rules
+↓
+rule matches  (task = code_generation)
+↓
+gpt-5.5        ← goal "cheapest" is never consulted`;
+
+const AUTO_EX_MULTI = `priority 1:  IF task = code_generation  → gpt-5.5
+priority 2:  IF task = summarization    → claude-haiku`;
+
+const AUTO_EX_MULTI_FLOW = `task = code_generation
+↓
+rule 1 matches → stop
+↓
+gpt-5.5        ← rule 2 is never evaluated`;
+
+const AUTO_EX_NOMATCH_REQ = `{
+  "model": "auto",
+  "routing": { "goal": "fastest" }
+}`;
+
+const AUTO_EX_NOMATCH_FLOW = `check rules
+↓
+no match
+↓
+goal = fastest
+↓
+pick fastest model`;
+
+const AUTO_EX_LOG = `{
+  "requested_model": "auto",
+  "model": "gpt-5.5",
+  "routing_goal": "rule",
+  "routing_reason": "matched rule: task = code_generation"
+}`;
+
 // Circuit Breaker
 const CB_RETRY_FLOW = `OpenAI
 ↓
@@ -1479,6 +1564,229 @@ export function DocsView() {
           when a fallback is available, automatically recovers when the provider
           becomes healthy again, and helps reduce latency during provider
           outages.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="auto-routing"
+        title="Intelligent routing"
+        description={
+          <>
+            Send <code className="font-mono">model: &quot;auto&quot;</code> and
+            the gateway resolves it to a concrete provider and model for you
+            &mdash; driven by your organization&apos;s routing rules and a
+            routing goal, not a name you hardcode. The decision is recorded on
+            the request log so you can always see why a model was picked.
+          </>
+        }
+      >
+        <Callout tone="info" title="Gateway-only field">
+          <code className="font-mono">routing</code> is an AI Gate extension,
+          not part of the OpenAI SDK types &mdash; add it to your request body
+          as shown (TypeScript projects may need a type assertion). It&apos;s
+          stripped from the body before the request reaches any upstream. It
+          only takes effect when{" "}
+          <code className="font-mono">model</code> is{" "}
+          <code className="font-mono">&quot;auto&quot;</code>; any other model is
+          forwarded unchanged.
+        </Callout>
+
+        {/* How a model is chosen */}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            How a model is chosen
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Resolution runs in priority order &mdash; explicit business rules
+            win over a generic optimization goal, and a goal wins over the
+            system default. The first step that produces a model stops the chain.
+          </p>
+          <CodeBlock language="text" code={AUTO_PRIORITY_FLOW} />
+        </div>
+
+        {/* Routing goals */}
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Routing goals
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Set <code className="font-mono">routing.goal</code> to tell the
+            gateway what to optimize for. Each goal ranks the model catalog by a
+            different dimension.
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="cheapest">
+              Lowest cost per token, from the same pricing table used for
+              billing.
+            </FeatureItem>
+            <FeatureItem title="fastest">
+              Lowest average latency.
+            </FeatureItem>
+            <FeatureItem title="best_quality">
+              Highest quality score in the catalog.
+            </FeatureItem>
+            <FeatureItem title="balanced">
+              The best overall tradeoff of cost, speed, and quality. This is the
+              default when no goal (and no matching rule) applies.
+            </FeatureItem>
+          </ul>
+          <CodeBlock language="typescript" code={AUTO_GOAL_TS} />
+        </div>
+
+        {/* Routing rules */}
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Organization routing rules
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Rules are organization-wide{" "}
+            <span className="font-medium">IF condition → THEN model</span>{" "}
+            overrides, applied to every{" "}
+            <code className="font-mono">model: &quot;auto&quot;</code> request
+            before any goal. A rule can match on{" "}
+            <code className="font-mono">task</code> (a label you send on the
+            request) or on the estimated{" "}
+            <code className="font-mono">prompt_tokens</code>. Manage them in{" "}
+            <Link
+              href="/dashboard/routing-rules"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              Routing rules
+            </Link>
+            .
+          </p>
+          <CodeBlock language="typescript" code={AUTO_TASK_TS} />
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Rules beat goals">
+              If a rule matches, its model is used even when{" "}
+              <code className="font-mono">routing.goal</code> says otherwise
+              &mdash; explicit business rules are more specific than a generic
+              optimization goal.
+            </FeatureItem>
+            <FeatureItem title="Priority order">
+              Rules run lowest-<code className="font-mono">priority</code>-number
+              first; the first match wins. The rest are not evaluated.
+            </FeatureItem>
+            <FeatureItem title="Task is yours to set">
+              <code className="font-mono">task</code> is a free-form label you
+              attach to the request. The gateway never infers it, so a{" "}
+              <code className="font-mono">task</code> rule only fires when you
+              send one.
+            </FeatureItem>
+            <FeatureItem title="prompt_tokens is estimated">
+              Size-based rules compare against an approximate token count of your
+              messages &mdash; a coarse threshold for routing, not a billing
+              figure.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        {/* Worked example */}
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Worked example: a rule in action
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A routing rule is an organization-wide override &mdash; an{" "}
+            <span className="font-medium">IF something happens → FORCE a model</span>{" "}
+            instruction that runs before the normal routing logic. The contrast
+            below makes the difference concrete.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Without a rule
+              </span>
+              <CodeBlock language="json" code={AUTO_EX_PLAIN_REQ} />
+              <CodeBlock language="text" code={AUTO_EX_PLAIN_FLOW} />
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                The goal decides &mdash; the gateway ranks the catalog by cost
+                and picks the cheapest model.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                With a rule
+              </span>
+              <CodeBlock language="text" code={AUTO_EX_RULE} />
+              <CodeBlock language="json" code={AUTO_EX_RULE_REQ} />
+              <CodeBlock language="text" code={AUTO_EX_RULE_FLOW} />
+            </div>
+          </div>
+
+          <Callout tone="info" title="Why rules win">
+            A rule encodes business intent &mdash; &ldquo;all code-generation
+            requests must use <code className="font-mono">gpt-5.5</code>&rdquo;
+            &mdash; which is more specific than a generic &ldquo;try to save
+            money&rdquo; goal. So the order is always{" "}
+            <span className="font-medium">rules → goals → default</span>. When a
+            rule matches, the goal is never consulted.
+          </Callout>
+        </div>
+
+        {/* Multiple rules + no-match */}
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Multiple rules, and when none match
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            With several rules, they&apos;re checked in{" "}
+            <code className="font-mono">priority</code> order (lowest number
+            first) and the <span className="font-medium">first match wins</span>{" "}
+            &mdash; the remaining rules are never evaluated.
+          </p>
+          <CodeBlock language="text" code={AUTO_EX_MULTI} />
+          <CodeBlock language="text" code={AUTO_EX_MULTI_FLOW} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If no rule matches, resolution falls through to{" "}
+            <code className="font-mono">routing.goal</code>, and finally the{" "}
+            <code className="font-mono">balanced</code> default.
+          </p>
+          <CodeBlock language="json" code={AUTO_EX_NOMATCH_REQ} />
+          <CodeBlock language="text" code={AUTO_EX_NOMATCH_FLOW} />
+        </div>
+
+        {/* Visibility */}
+        <div className="flex flex-col gap-3">
+          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+            Seeing the decision
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every <code className="font-mono">auto</code> request records its
+            routing decision on the{" "}
+            <Link
+              href="/dashboard/request-logs"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              request log
+            </Link>{" "}
+            row: the requested model (<code className="font-mono">auto</code>),
+            the resolved provider and model, the goal that drove it (or{" "}
+            <code className="font-mono">rule</code> when a rule matched), and a
+            human-readable reason. The resolved model is also what the response
+            and cost are billed against.
+          </p>
+          <CodeBlock language="json" code={AUTO_EX_LOG} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            So &ldquo;why did <code className="font-mono">gpt-5.5</code> get
+            picked?&rdquo; is always answerable after the fact &mdash; the
+            decision is on the row.
+          </p>
+        </div>
+
+        <Callout tone="warning" title="Configure a provider key first">
+          The gateway only routes to providers you&apos;ve stored a{" "}
+          <Link
+            href="/dashboard/provider-keys"
+            className="font-medium underline underline-offset-2"
+          >
+            provider key
+          </Link>{" "}
+          for. With keys for multiple providers, <code className="font-mono">auto</code>{" "}
+          can pick the best across all of them; with none configured the request
+          surfaces the usual missing-key error.
         </Callout>
       </Section>
 
