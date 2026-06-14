@@ -11,6 +11,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
+import { buildProviderOptions, sanitizeToolChoice } from "./playground-helpers";
 
 type ToolCallItem = { id: string; name: string; arguments: string };
 
@@ -198,6 +200,80 @@ export function PlaygroundCode(props: PlaygroundCodeProps) {
       </CardContent>
     </Card>
   );
+}
+
+// Map a settings snapshot + conversation into the props the code generator
+// needs. Shared by the chat playground (single model) and compare (one call per
+// column, with a `model` override). Mirrors the request the BFF actually sends
+// — provider options, response format, tools, and tool_choice are derived the
+// same way `buildPlaygroundRequest` derives them.
+export function buildCodeProps(
+  settings: PlaygroundSettings,
+  opts: { model: string; gatewayUrl: string; messages: Message[]; apiMode?: "chat" | "responses" },
+): PlaygroundCodeProps {
+  const validTools = settings.tools.filter((t) => t.name.trim());
+  const tools: ToolDef[] | undefined =
+    validTools.length > 0
+      ? validTools.map((t) => {
+          let parameters: Record<string, unknown> = { type: "object", properties: {} };
+          try {
+            parameters = JSON.parse(t.parametersText || "{}") as Record<string, unknown>;
+          } catch {
+            /* use default */
+          }
+          return { name: t.name.trim(), description: t.description.trim(), parameters };
+        })
+      : undefined;
+
+  const metadataEntries = settings.metadataTags.filter((t) => t.key.trim().length > 0);
+
+  let responseFormat: ResponseFormat | undefined;
+  if (settings.responseFormatMode === "json_object") {
+    responseFormat = { type: "json_object" };
+  } else if (settings.responseFormatMode === "json_schema") {
+    try {
+      responseFormat = {
+        type: "json_schema",
+        json_schema: {
+          name: settings.jsonSchemaName.trim() || "response",
+          schema: JSON.parse(settings.jsonSchemaText || "{}"),
+          strict: true,
+        },
+      };
+    } catch {
+      responseFormat = undefined;
+    }
+  }
+
+  return {
+    model: opts.model,
+    system: settings.system,
+    messages: opts.messages,
+    apiMode: opts.apiMode ?? settings.apiMode,
+    temperature: settings.temperature,
+    maxTokens: settings.maxTokens,
+    topP: settings.topP,
+    gatewayUrl: opts.gatewayUrl,
+    streamMode: settings.streamMode,
+    retries: settings.retries,
+    totalTimeoutSec: settings.totalTimeoutSec,
+    perAttemptTimeoutSec: settings.perAttemptTimeoutSec,
+    fallbackTargets: settings.fallbackTargets,
+    providerOptions: buildProviderOptions(
+      opts.model,
+      settings.extendedThinking,
+      settings.thinkingBudget,
+      settings.topK,
+      settings.serviceTier,
+    ),
+    metadata:
+      metadataEntries.length > 0
+        ? Object.fromEntries(metadataEntries.map((t) => [t.key.trim(), t.value]))
+        : undefined,
+    responseFormat,
+    tools,
+    toolChoice: tools ? sanitizeToolChoice(settings.toolChoice, validTools) : undefined,
+  };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

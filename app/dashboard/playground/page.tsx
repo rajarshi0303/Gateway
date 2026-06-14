@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import Link from "next/link";
+import { GitCompare, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PlaygroundClient } from "./playground-client";
 import { listTemplates } from "./template-actions";
 
@@ -16,20 +18,28 @@ export default async function PlaygroundPage() {
       {/* ── Page header ── */}
       <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/5 blur-3xl dark:bg-fuchsia-400/8" />
-        <div className="relative flex items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
-            <Sparkles className="size-5" />
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
+              <Sparkles className="size-5" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                AI Playground
+              </h1>
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                Send a prompt through the gateway and watch the response stream in.
+                Every call runs the same routing, logging, and cost tracking your
+                own apps use &mdash; check Request Logs to see it.
+              </p>
+            </div>
           </div>
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              AI Playground
-            </h1>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Send a prompt through the gateway and watch the response stream in.
-              Every call runs the same routing, logging, and cost tracking your
-              own apps use &mdash; check Request Logs to see it.
-            </p>
-          </div>
+          <Button asChild variant="outline" size="sm" className="shrink-0">
+            <Link href="/dashboard/playground/compare">
+              <GitCompare className="size-3.5" />
+              Compare models
+            </Link>
+          </Button>
         </div>
       </header>
 
