@@ -5,8 +5,6 @@ import Link from "next/link";
 import {
   Code2,
   Eye,
-  Link2 as LinkIcon,
-  Paperclip,
   Send,
   Sparkles,
   Square,
@@ -23,7 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -34,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { cn, formatCostUsd } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import { PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "./models";
 import {
@@ -42,7 +39,6 @@ import {
   contentImages,
   contentText,
   EXAMPLE_PROMPTS,
-  formatArguments,
   modelProvider,
   readError,
   toApiMessages,
@@ -55,6 +51,14 @@ import { usePlaygroundSettings } from "./use-playground-settings";
 import { PlaygroundSettingsPanel } from "./playground-settings-panel";
 import { PlaygroundCode, buildCodeProps } from "./playground-code";
 import { RequestInspect, ResponseInspect } from "./playground-inspect";
+import { UsageBadges } from "./components/usage-badges";
+import { ToolCallList } from "./components/tool-call-list";
+import {
+  ImageButtons,
+  ImageUrlRow,
+  StagedThumbnails,
+} from "./components/image-attachment-bar";
+import { InspectTabs } from "./components/inspect-tabs";
 import type { PromptTemplate } from "./template-state";
 import type {
   Message,
@@ -631,22 +635,10 @@ export function PlaygroundClient({
                             )}
                             {/* Tool calls */}
                             {msg.role === "assistant" && msg.toolCalls && msg.toolCalls.length > 0 && (
-                              <div className={cn("flex flex-col gap-2", msg.content.length > 0 && "mt-2")}>
-                                {msg.toolCalls.map((tc, tci) => (
-                                  <div
-                                    key={tci}
-                                    className="rounded border border-border/70 bg-muted/40 p-2.5 font-mono text-xs"
-                                  >
-                                    <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-foreground">
-                                      <Wrench className="size-3 text-muted-foreground" />
-                                      {tc.name}()
-                                    </div>
-                                    <pre className="wrap-break-word whitespace-pre-wrap text-muted-foreground">
-                                      {formatArguments(tc.arguments)}
-                                    </pre>
-                                  </div>
-                                ))}
-                              </div>
+                              <ToolCallList
+                                calls={msg.toolCalls}
+                                className={cn(msg.content.length > 0 && "mt-2")}
+                              />
                             )}
                             {/* Streaming spinner when content and tool calls are both empty */}
                             {msg.role === "assistant" &&
@@ -690,22 +682,7 @@ export function PlaygroundClient({
             {usage && !isStreaming && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
-                    {usage.promptTokens.toLocaleString()} in
-                    {usage.cachedTokens ? ` · ${usage.cachedTokens.toLocaleString()} cached` : ""}
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
-                    {usage.completionTokens.toLocaleString()} out
-                    {usage.reasoningTokens ? ` · ${usage.reasoningTokens.toLocaleString()} reasoning` : ""}
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 font-medium text-muted-foreground">
-                    {(usage.promptTokens + usage.completionTokens).toLocaleString()} total
-                  </span>
-                  {usage.costUsd !== undefined && (
-                    <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-2 py-0.5 font-semibold text-brand-strong">
-                      {formatCostUsd(usage.costUsd)}
-                    </span>
-                  )}
+                  <UsageBadges usage={usage} />
                 </div>
                 <Link
                   href="/dashboard/request-logs"
@@ -726,28 +703,11 @@ export function PlaygroundClient({
             {/* ── Input area ── */}
             <div className="rounded-xl border border-border bg-background shadow-sm transition-colors focus-within:border-brand-border focus-within:ring-2 focus-within:ring-brand/20">
               {/* Staged image attachments */}
-              {attachments.length > 0 && (
-                <div className="flex flex-wrap gap-2 px-3 pt-3">
-                  {attachments.map((a) => (
-                    <div key={a.id} className="group relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={a.url}
-                        alt={a.name ?? "attachment"}
-                        className="size-16 rounded-md border border-border object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeAttachment(a.id)}
-                        className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground"
-                        aria-label="Remove attachment"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <StagedThumbnails
+                attachments={attachments}
+                onRemove={removeAttachment}
+                className="px-3 pt-3"
+              />
               <Textarea
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -766,60 +726,22 @@ export function PlaygroundClient({
               />
               {/* Image URL input */}
               {visionEnabled && showUrlInput && (
-                <div className="flex items-center gap-2 px-3 pb-2">
-                  <Input
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addUrlAttachment();
-                      }
-                    }}
-                    placeholder="https://example.com/image.png"
-                    className="h-8 text-xs"
-                  />
-                  <Button size="sm" variant="outline" onClick={addUrlAttachment}>
-                    Add
-                  </Button>
-                </div>
+                <ImageUrlRow
+                  urlInput={urlInput}
+                  setUrlInput={setUrlInput}
+                  onAdd={addUrlAttachment}
+                  className="px-3 pb-2"
+                />
               )}
               <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
                 <div className="flex items-center gap-1.5">
                   {visionEnabled && (
-                    <>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                          if (e.target.files) void addFiles(e.target.files);
-                          e.target.value = "";
-                        }}
-                      />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={isStreaming}
-                        aria-label="Attach image"
-                      >
-                        <Paperclip className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        onClick={() => setShowUrlInput((v) => !v)}
-                        disabled={isStreaming}
-                        aria-label="Add image URL"
-                      >
-                        <LinkIcon className="size-3.5" />
-                      </Button>
-                    </>
+                    <ImageButtons
+                      fileInputRef={fileInputRef}
+                      onFiles={addFiles}
+                      onToggleUrl={() => setShowUrlInput((v) => !v)}
+                      disabled={isStreaming}
+                    />
                   )}
                   <span className="text-[11px] text-muted-foreground">
                     ⌘↵ / Ctrl+↵ to send
@@ -850,23 +772,7 @@ export function PlaygroundClient({
           <Card className="lg:sticky lg:top-6 h-fit gap-0 overflow-hidden py-0">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <div className="flex rounded-lg bg-muted p-0.5 text-xs">
-                {(["request", "response", "code"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setSidePanel(tab)}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 font-medium capitalize transition-all",
-                      sidePanel === tab
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
+              <InspectTabs active={sidePanel} onChange={setSidePanel} />
               <button
                 type="button"
                 onClick={() => setSidePanel(null)}

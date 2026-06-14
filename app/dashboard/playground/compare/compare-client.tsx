@@ -9,13 +9,9 @@ import {
   Download,
   Eye,
   GitCompare,
-  Link2 as LinkIcon,
   Loader2,
-  Paperclip,
   Send,
   Square,
-  Wrench,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,12 +24,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import { PLAYGROUND_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "../models";
-import { buildUserContent, formatArguments, modelProvider, readError } from "../playground-helpers";
+import { buildUserContent, modelProvider, readError } from "../playground-helpers";
 import { buildPlaygroundRequest } from "../playground-request";
 import { consumePlaygroundStream } from "../playground-stream";
 import { PlaygroundCode, buildCodeProps } from "../playground-code";
@@ -41,6 +36,14 @@ import { RequestInspect, ResponseInspect } from "../playground-inspect";
 import { useImageAttachments } from "../use-image-attachments";
 import { usePlaygroundSettings } from "../use-playground-settings";
 import { PlaygroundSettingsPanel } from "../playground-settings-panel";
+import { UsageBadges, usageTokenParts } from "../components/usage-badges";
+import { ToolCallList } from "../components/tool-call-list";
+import {
+  ImageButtons,
+  ImageUrlRow,
+  StagedThumbnails,
+} from "../components/image-attachment-bar";
+import { InspectTabs, type InspectTab } from "../components/inspect-tabs";
 import type { PromptTemplate } from "../template-state";
 import type { Attachment, Message, PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
 import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
@@ -343,13 +346,7 @@ export function CompareClient({
     for (const c of cols) {
       lines.push(`## ${c.label} (${c.provider ?? "unknown"})`, "");
       if (c.usage) {
-        const parts = [
-          `${c.usage.promptTokens} in`,
-          `${c.usage.completionTokens} out`,
-        ];
-        if (c.usage.cachedTokens) parts.push(`${c.usage.cachedTokens} cached`);
-        if (c.usage.reasoningTokens) parts.push(`${c.usage.reasoningTokens} reasoning`);
-        lines.push(`- Tokens: ${parts.join(" · ")}`);
+        lines.push(`- Tokens: ${usageTokenParts(c.usage).join(" · ")}`);
         lines.push(`- Cost: ${formatCostUsd(c.usage.costUsd ?? null)}`);
       }
       if (c.latencyMs !== undefined) {
@@ -430,29 +427,11 @@ export function CompareClient({
         <Card className="gap-3 py-4">
           <CardContent className="flex flex-col gap-3">
             {/* Staged image attachments — shared across all selected models */}
-            {attachments.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {attachments.map((a) => (
-                  <div key={a.id} className="group relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={a.url}
-                      alt={a.name ?? "attachment"}
-                      className="size-16 rounded-md border border-border object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeAttachment(a.id)}
-                      disabled={isRunning}
-                      className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground shadow-sm hover:text-foreground disabled:opacity-40"
-                      aria-label="Remove attachment"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+            <StagedThumbnails
+              attachments={attachments}
+              onRemove={removeAttachment}
+              disabled={isRunning}
+            />
             {/* Warn when images are staged but no selected model can use them */}
             {attachments.length > 0 && !anyVisionSelected && (
               <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
@@ -476,58 +455,21 @@ export function CompareClient({
             />
             {/* Image URL input */}
             {showUrlInput && (
-              <div className="flex items-center gap-2">
-                <Input
-                  value={urlInput}
-                  onChange={(e) => setUrlInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addUrlAttachment();
-                    }
-                  }}
-                  placeholder="https://example.com/image.png"
-                  className="h-8 text-xs"
-                  disabled={isRunning}
-                />
-                <Button size="sm" variant="outline" onClick={addUrlAttachment} disabled={isRunning}>
-                  Add
-                </Button>
-              </div>
+              <ImageUrlRow
+                urlInput={urlInput}
+                setUrlInput={setUrlInput}
+                onAdd={addUrlAttachment}
+                disabled={isRunning}
+              />
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => {
-                    if (e.target.files) void addFiles(e.target.files);
-                    e.target.value = "";
-                  }}
+                <ImageButtons
+                  fileInputRef={fileInputRef}
+                  onFiles={addFiles}
+                  onToggleUrl={() => setShowUrlInput((v) => !v)}
+                  disabled={isRunning}
                 />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isRunning}
-                  aria-label="Attach image"
-                >
-                  <Paperclip className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  onClick={() => setShowUrlInput((v) => !v)}
-                  disabled={isRunning}
-                  aria-label="Add image URL"
-                >
-                  <LinkIcon className="size-3.5" />
-                </Button>
                 <span className="text-[11px] text-muted-foreground">
                   ⌘↵ / Ctrl+↵ to run · sends to {selectedModels.length} model
                   {selectedModels.length === 1 ? "" : "s"} simultaneously
@@ -660,8 +602,6 @@ function MultiModelSelect({
 
 // ── Single result column ──────────────────────────────────────────────────────
 
-type InspectTab = "request" | "response" | "code";
-
 function ResultColumn({
   col,
   settings,
@@ -679,10 +619,6 @@ function ResultColumn({
   onCopy: () => void;
   onStop: () => void;
 }) {
-  const totalTokens = col.usage
-    ? col.usage.promptTokens + col.usage.completionTokens
-    : undefined;
-
   const [inspectOpen, setInspectOpen] = useState(false);
   const [tab, setTab] = useState<InspectTab>("request");
 
@@ -794,19 +730,11 @@ function ResultColumn({
               </pre>
             )}
             {col.toolCalls && col.toolCalls.length > 0 && (
-              <div className={cn("flex flex-col gap-2", col.content.length > 0 && "mt-2")}>
-                {col.toolCalls.map((tc, i) => (
-                  <div key={i} className="rounded border border-border/70 bg-muted/40 p-2 font-mono text-xs">
-                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
-                      <Wrench className="size-3 text-muted-foreground" />
-                      {tc.name}()
-                    </div>
-                    <pre className="wrap-break-word whitespace-pre-wrap text-muted-foreground">
-                      {formatArguments(tc.arguments)}
-                    </pre>
-                  </div>
-                ))}
-              </div>
+              <ToolCallList
+                calls={col.toolCalls}
+                size="sm"
+                className={cn(col.content.length > 0 && "mt-2")}
+              />
             )}
             {col.content.length === 0 &&
               (!col.toolCalls || col.toolCalls.length === 0) &&
@@ -832,26 +760,7 @@ function ResultColumn({
             {col.ttftMs !== undefined ? ` · TTFT ${Math.round(col.ttftMs)} ms` : ""}
           </span>
         )}
-        {col.usage && (
-          <>
-            <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
-              {col.usage.promptTokens.toLocaleString()} in
-              {col.usage.cachedTokens ? ` · ${col.usage.cachedTokens.toLocaleString()} cached` : ""}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
-              {col.usage.completionTokens.toLocaleString()} out
-              {col.usage.reasoningTokens ? ` · ${col.usage.reasoningTokens.toLocaleString()} reasoning` : ""}
-            </span>
-            {totalTokens !== undefined && (
-              <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
-                {totalTokens.toLocaleString()} total
-              </span>
-            )}
-            <span className="inline-flex items-center rounded-full border border-brand-border bg-brand-subtle px-1.5 py-0.5 font-semibold text-brand-strong">
-              {formatCostUsd(col.usage.costUsd ?? null)}
-            </span>
-          </>
-        )}
+        {col.usage && <UsageBadges usage={col.usage} size="sm" showCostWhenMissing />}
         {col.finishReason && (
           <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
             {col.finishReason}
@@ -871,23 +780,7 @@ function ResultColumn({
               </Badge>
             </DialogTitle>
           </DialogHeader>
-          <div className="flex rounded-lg bg-muted p-0.5 text-xs">
-            {(["request", "response", "code"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTab(t)}
-                className={cn(
-                  "rounded-md px-2.5 py-1 font-medium capitalize transition-all",
-                  tab === t
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+          <InspectTabs active={tab} onChange={setTab} />
           <div className="max-h-[70vh] overflow-auto">
             {tab === "request" && <RequestInspect body={dialogBody} />}
             {tab === "response" && (
