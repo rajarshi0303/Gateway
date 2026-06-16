@@ -76,5 +76,6 @@ async function request(
 export const backend = {
   get: (path: string) => request(path, { method: "GET" }),
   post: (path: string, json: unknown) => request(path, { method: "POST", json }),
+  put: (path: string, json: unknown) => request(path, { method: "PUT", json }),
   delete: (path: string) => request(path, { method: "DELETE" }),
 };

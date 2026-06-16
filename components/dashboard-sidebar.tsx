@@ -12,6 +12,7 @@ import {
   LogOut,
   ScrollText,
   Settings,
+  ShieldCheck,
   Sparkles,
   UserCog,
   Users,
@@ -85,6 +86,12 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Routing Rules",
         href: "/dashboard/routing-rules",
         icon: Workflow,
+        adminOnly: true,
+      },
+      {
+        label: "Guardrails",
+        href: "/dashboard/guardrails",
+        icon: ShieldCheck,
         adminOnly: true,
       },
       {

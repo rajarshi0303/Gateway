@@ -16,6 +16,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   { id: "reliability", label: "Reliability & timeouts", group: "Providers & routing" },
   { id: "circuit-breaker", label: "Circuit Breaker", group: "Providers & routing" },
   { id: "auto-routing", label: "Intelligent routing", group: "Providers & routing" },
+  { id: "guardrails", label: "Guardrails", group: "Safety & limits" },
   { id: "vision", label: "Vision", group: "Capabilities" },
   { id: "tools", label: "Tool calling", group: "Capabilities" },
   { id: "structured", label: "Structured outputs", group: "Capabilities" },
