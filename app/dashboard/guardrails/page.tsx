@@ -1,0 +1,83 @@
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
+
+import { backend } from "@/lib/backend/client";
+import {
+  guardrailSettingsSchema,
+  type GuardrailSettings,
+  type GuardrailViolation,
+} from "@/lib/validations/guardrails";
+import { GuardrailsForm } from "./guardrails-form";
+import { GuardrailViolationsTable } from "./violations-table";
+
+const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
+
+async function fetchSettings(): Promise<{
+  settings: GuardrailSettings;
+  error: string | null;
+}> {
+  try {
+    const res = (await backend.get("/guardrails")) as { data?: unknown };
+    const parsed = guardrailSettingsSchema.safeParse(res?.data);
+    return { settings: parsed.success ? parsed.data : EMPTY_SETTINGS, error: null };
+  } catch {
+    return { settings: EMPTY_SETTINGS, error: "Failed to load guardrail settings." };
+  }
+}
+
+async function fetchViolations(): Promise<GuardrailViolation[]> {
+  try {
+    const res = (await backend.get("/guardrails/violations?limit=50")) as {
+      data?: GuardrailViolation[];
+    };
+    return res?.data ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export default async function GuardrailsPage() {
+  const { userId, orgId, orgRole } = await auth();
+  if (!userId || !orgId) redirect("/dashboard");
+  if (orgRole !== "org:admin") redirect("/dashboard");
+
+  const [{ settings, error }, violations] = await Promise.all([
+    fetchSettings(),
+    fetchViolations(),
+  ]);
+
+  return (
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
+          Guardrails
+        </h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Configure safety, privacy, and usage controls enforced automatically on
+          every request made with your organization&apos;s API keys.
+        </p>
+      </div>
+
+      {error ? (
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          {error}
+        </div>
+      ) : (
+        <GuardrailsForm initialSettings={settings} />
+      )}
+
+      <section className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-base font-semibold text-black dark:text-zinc-50">
+            Recent violations
+          </h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            The 50 most recent guardrail actions (detect, warn, mask, block).
+            Reasons are redacted — they never contain the matched content.
+          </p>
+        </div>
+        <GuardrailViolationsTable rows={violations} />
+      </section>
+    </main>
+  );
+}

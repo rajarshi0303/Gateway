@@ -2398,6 +2398,158 @@ cost = (2,500 / 1,000) × $0.003000
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="guardrails"
+        title="Guardrails"
+        description="Organization-wide safety, privacy, and cost controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Guardrails are <strong>off by default</strong> and fully opt-in. An admin
+          enables them once in the dashboard; from then on they run on every call made
+          with your organization&apos;s gateway keys — for both{" "}
+          <code className="font-mono">chat/completions</code> and{" "}
+          <code className="font-mono">responses</code>. While disabled, requests behave
+          exactly as before.
+        </p>
+
+        <div className="flex flex-col gap-6">
+          <Step n={1} title="Open Guardrails (admins only)">
+            Go to{" "}
+            <Link
+              href="/dashboard/guardrails"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              Guardrails
+            </Link>
+            . Turn on the <span className="font-medium">Enable guardrails</span> master
+            switch at the top. While it&apos;s off, every setting below is ignored.
+          </Step>
+          <Step n={2} title="Configure each control">
+            Each guardrail has its own card. Pick an{" "}
+            <span className="font-medium">action</span> (and any options it needs, like a
+            keyword list or a numeric limit). Leaving a control on{" "}
+            <code className="font-mono">Disabled</code> simply skips it.
+          </Step>
+          <Step n={3} title="Save">
+            Click <span className="font-medium">Save guardrails</span>. Changes take
+            effect within about a minute (often immediately). The{" "}
+            <span className="font-medium">Recent violations</span> table on the same page
+            shows what fired.
+          </Step>
+        </div>
+
+        <Callout tone="info" title="When each control runs">
+          Safety checks (PII, prompt injection, keywords, max input tokens) run{" "}
+          <em>before</em> the model is chosen, so a blocked request costs nothing. The
+          cost limit runs <em>after</em> routing, so the estimate uses the model actually
+          selected. Response checks run on the way back.
+        </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          What each setting does
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="PII detection">
+            Finds personal data in the prompt &mdash; <strong>email, phone, SSN, credit
+            card</strong> (validated), and <strong>IP address</strong>. Choose which types
+            to scan. Actions: <code className="font-mono">Detect</code> (log only),{" "}
+            <code className="font-mono">Mask</code> (redact before sending upstream), or{" "}
+            <code className="font-mono">Block</code>. Also scans the model&apos;s response.
+          </FeatureItem>
+          <FeatureItem title="Prompt injection protection">
+            Flags jailbreak / instruction-override attempts such as &ldquo;ignore previous
+            instructions&rdquo; or &ldquo;reveal the system prompt&rdquo;. Actions:{" "}
+            <code className="font-mono">Warn</code> (log only) or{" "}
+            <code className="font-mono">Block</code>.
+          </FeatureItem>
+          <FeatureItem title="Keyword blocking">
+            Match requests against your own list of blocked terms (case-insensitive). Add
+            keywords as chips in the dashboard. Actions:{" "}
+            <code className="font-mono">Warn</code> or{" "}
+            <code className="font-mono">Block</code>.
+          </FeatureItem>
+          <FeatureItem title="Max input tokens">
+            Reject a request whose estimated prompt size exceeds your limit &mdash; before
+            any provider call, so oversized prompts cost nothing. Set the token limit and
+            toggle it on.
+          </FeatureItem>
+          <FeatureItem title="Max cost per request">
+            Estimate the request&apos;s cost (using the selected model&apos;s pricing) and
+            reject it if it would exceed your USD threshold. Set the dollar limit and
+            toggle it on.
+          </FeatureItem>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          The actions, explained
+        </h3>
+        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
+          <li>
+            <strong>Disabled</strong> &mdash; the control doesn&apos;t run.
+          </li>
+          <li>
+            <strong>Detect / Warn</strong> &mdash; allow the request through unchanged, but
+            record a violation so you can review what&apos;s happening before enforcing.
+          </li>
+          <li>
+            <strong>Mask</strong> (PII only) &mdash; redact the matches and continue, so the
+            provider never sees the sensitive value.
+          </li>
+          <li>
+            <strong>Block</strong> &mdash; reject the request. Your caller gets an error and
+            the provider is never called.
+          </li>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          What masking looks like
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          With PII set to <code className="font-mono">Mask</code>, matches are replaced
+          before the request leaves the gateway:
+        </p>
+        <CodeBlock
+          language="text"
+          code={`You send:      "Email me at jane@acme.com or call 415-555-0199"
+Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
+        />
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          What your callers see when blocked
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          A blocked request returns a standard OpenAI-style error. Safety/policy blocks use{" "}
+          <code className="font-mono">403</code>; usage-limit blocks use{" "}
+          <code className="font-mono">400</code>:
+        </p>
+        <CodeBlock
+          language="json"
+          code={`// PII, prompt injection, or keyword block:
+HTTP 403
+{ "error": { "message": "Request blocked by organization guardrail: pii",
+             "type": "guardrail_blocked", "code": "pii" } }
+
+// Max input tokens or max cost exceeded:
+HTTP 400
+{ "error": { "message": "Request exceeds organization guardrail limit (max_cost_per_request): ...",
+             "type": "guardrail_limit_exceeded", "code": "max_cost_per_request" } }`}
+        />
+        <Callout tone="info" title="Streaming responses">
+          On <strong>streamed</strong> responses, output PII checks are{" "}
+          <strong>detect-only</strong> &mdash; they log a violation but can&apos;t mask or
+          block, because the text has already been sent to your app. Request-side checks
+          (PII, injection, keywords, limits) and non-streaming response masking work fully.
+        </Callout>
+        <Callout tone="info" title="Violations are logged with privacy in mind">
+          Every detect / warn / mask / block is recorded under{" "}
+          <span className="font-medium">Recent violations</span> on the Guardrails page.
+          Reasons are <strong>redacted</strong> &mdash; a PII violation reads like
+          &ldquo;2 email, 1 ssn&rdquo;, never the actual values &mdash; so the audit log
+          never becomes a place sensitive data leaks.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="vision"
         title="Vision"
         description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."
