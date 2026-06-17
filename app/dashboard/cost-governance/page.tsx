@@ -9,6 +9,7 @@ import {
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { CostGovernanceForm } from "./cost-governance-form";
 import { BudgetStatusPanel } from "./budget-status";
+import { BillingHistory } from "./billing-history";
 
 const EMPTY: BudgetResponse = {
   settings: {
@@ -91,6 +92,7 @@ export default async function CostGovernancePage() {
                 status={data.status}
                 recentActions={data.recentActions}
               />
+              <BillingHistory />
             </section>
           )}
           <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />

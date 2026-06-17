@@ -84,3 +84,16 @@ export const budgetResponseSchema = z.object({
   recentActions: z.array(budgetActionSchema),
 });
 export type BudgetResponse = z.infer<typeof budgetResponseSchema>;
+
+// Billing history rows, served by the Next API route GET /api/budgets/periods
+// (queries Supabase directly, mirroring the request-logs read path).
+export const budgetPeriodSchema = z.object({
+  period_start: z.string(),
+  spend_usd: z.number(),
+  over_budget: z.boolean(),
+});
+export type BudgetPeriod = z.infer<typeof budgetPeriodSchema>;
+
+export const budgetPeriodsResponseSchema = z.object({
+  data: z.array(budgetPeriodSchema),
+});
