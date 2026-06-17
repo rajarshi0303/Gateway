@@ -8,6 +8,7 @@ import {
   type GuardrailViolation,
 } from "@/lib/validations/guardrails";
 import { GuardrailsForm } from "./guardrails-form";
+import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { GuardrailViolationsTable } from "./violations-table";
 
 const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
@@ -22,6 +23,20 @@ async function fetchSettings(): Promise<{
     return { settings: parsed.success ? parsed.data : EMPTY_SETTINGS, error: null };
   } catch {
     return { settings: EMPTY_SETTINGS, error: "Failed to load guardrail settings." };
+  }
+}
+
+// Model catalog for the Cost-aware routing candidate picker. Same endpoint the
+// routing-rules page uses. Failure is non-fatal — the picker just falls back to
+// "use all configured models" (an empty candidate list), so guardrails still load.
+async function fetchCatalog(): Promise<CatalogModel[]> {
+  try {
+    const res = (await backend.get("/routing-rules/catalog")) as {
+      data?: CatalogModel[];
+    };
+    return res?.data ?? [];
+  } catch {
+    return [];
   }
 }
 
@@ -41,9 +56,10 @@ export default async function GuardrailsPage() {
   if (!userId || !orgId) redirect("/dashboard");
   if (orgRole !== "org:admin") redirect("/dashboard");
 
-  const [{ settings, error }, violations] = await Promise.all([
+  const [{ settings, error }, violations, catalog] = await Promise.all([
     fetchSettings(),
     fetchViolations(),
+    fetchCatalog(),
   ]);
 
   return (
@@ -63,7 +79,7 @@ export default async function GuardrailsPage() {
           {error}
         </div>
       ) : (
-        <GuardrailsForm initialSettings={settings} />
+        <GuardrailsForm initialSettings={settings} catalog={catalog} />
       )}
 
       <section className="flex flex-col gap-4">

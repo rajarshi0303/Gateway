@@ -30,6 +30,11 @@ const maxInputTokensConfigSchema = z.object({
 
 const maxCostPerRequestConfigSchema = z.object({
   limit_usd: z.number().positive(),
+  // Cost-Aware Routing (opt-in). When true, an over-limit `model: "auto"` request
+  // tries cheaper candidate models instead of being blocked. Backend validates
+  // `candidates` against the routing catalog on PUT /guardrails.
+  cost_aware_routing: z.boolean().optional(),
+  candidates: z.array(z.string().min(1)).nonempty().optional(),
 });
 
 export const guardrailConfigSchema = z
