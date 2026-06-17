@@ -33,12 +33,15 @@ import {
   type PiiType,
   type WarnAction,
 } from "@/lib/validations/guardrails";
+import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { saveGuardrails } from "./actions";
 
 export function GuardrailsForm({
   initialSettings,
+  catalog,
 }: {
   initialSettings: GuardrailSettings;
+  catalog: CatalogModel[];
 }) {
   const cfg = initialSettings.config;
   const [isPending, startTransition] = useTransition();
@@ -68,6 +71,20 @@ export function GuardrailsForm({
   const [maxCostLimit, setMaxCostLimit] = useState(
     cfg.max_cost_per_request?.limit_usd?.toString() ?? "0.50",
   );
+  // Cost-aware routing — opt-in sub-setting of max cost per request. Candidates
+  // empty = let the gateway use all configured models (catalog default).
+  const [costAwareEnabled, setCostAwareEnabled] = useState(
+    !!cfg.max_cost_per_request?.cost_aware_routing,
+  );
+  const [candidates, setCandidates] = useState<string[]>(
+    cfg.max_cost_per_request?.candidates ?? [],
+  );
+
+  function toggleCandidate(model: string, checked: boolean) {
+    setCandidates((prev) =>
+      checked ? [...prev, model] : prev.filter((m) => m !== model),
+    );
+  }
 
   function togglePiiType(type: PiiType, checked: boolean) {
     setPiiTypes((prev) =>
@@ -116,6 +133,17 @@ export function GuardrailsForm({
         return;
       }
       config.max_cost_per_request = { limit_usd: n };
+      if (costAwareEnabled) {
+        config.max_cost_per_request.cost_aware_routing = true;
+        // Only send a candidate list when the user narrowed it; an empty list
+        // means "use all configured models" — the backend's catalog default.
+        if (candidates.length > 0) {
+          config.max_cost_per_request.candidates = candidates as [
+            string,
+            ...string[],
+          ];
+        }
+      }
     }
 
     startTransition(async () => {
@@ -350,22 +378,89 @@ export function GuardrailsForm({
             </div>
           </CardHeader>
           {maxCostEnabled && (
-            <CardContent className="flex flex-col gap-1.5">
-              <label
-                htmlFor="guardrail-max-cost"
-                className="text-sm font-medium text-foreground"
-              >
-                Cost limit (USD)
-              </label>
-              <Input
-                id="guardrail-max-cost"
-                type="number"
-                min={0}
-                step="0.01"
-                value={maxCostLimit}
-                onChange={(e) => setMaxCostLimit(e.target.value)}
-                className="max-w-40"
-              />
+            <CardContent className="flex flex-col gap-5">
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="guardrail-max-cost"
+                  className="text-sm font-medium text-foreground"
+                >
+                  Cost limit (USD)
+                </label>
+                <Input
+                  id="guardrail-max-cost"
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={maxCostLimit}
+                  onChange={(e) => setMaxCostLimit(e.target.value)}
+                  className="max-w-40"
+                />
+              </div>
+
+              {/* Cost-aware routing — only applies to model: "auto" requests. */}
+              <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/30 p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      Cost-aware routing
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Instead of blocking an over-limit{" "}
+                      <code className="font-mono text-xs">
+                        model: &quot;auto&quot;
+                      </code>{" "}
+                      request, automatically pick the best model that fits under
+                      the limit (and can still serve the request) &mdash; ranked by
+                      quality, cost, and latency. Blocks only when none qualifies.
+                      Explicitly-named models are never swapped.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={costAwareEnabled}
+                    onCheckedChange={setCostAwareEnabled}
+                    aria-label="Enable cost-aware routing"
+                  />
+                </div>
+
+                {costAwareEnabled && (
+                  <div className="flex flex-col gap-2">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Candidate models
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Which models the gateway may fall back to. Leave all
+                      unchecked to consider every model from your configured
+                      providers (ranked by best value).
+                    </p>
+                    {catalog.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-4 gap-y-2.5 pt-1">
+                        {catalog.map((m) => (
+                          <label
+                            key={`${m.provider}/${m.model}`}
+                            className="flex cursor-pointer items-center gap-2 text-sm text-foreground"
+                          >
+                            <Checkbox
+                              checked={candidates.includes(m.model)}
+                              onCheckedChange={(c) =>
+                                toggleCandidate(m.model, c === true)
+                              }
+                            />
+                            <span className="font-mono text-xs">{m.model}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {m.provider}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Model catalog unavailable — the gateway will use all
+                        configured models.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </CardContent>
           )}
         </Card>
