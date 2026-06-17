@@ -2610,6 +2610,180 @@ HTTP 400
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="cost-governance"
+        title="Cost Governance"
+        description="Cap and monitor your organization's AI spend with a monthly budget. Set a dollar limit, choose what happens when you hit it, and get email alerts as you approach it — all configured in the dashboard, with nothing to add to your request body."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Budgets are <strong>off by default</strong> and fully opt-in. An admin sets a
+          monthly limit once in the dashboard; from then on the gateway tracks your
+          organization&apos;s spend for the current calendar month and enforces the limit on
+          every call made with your gateway keys. While disabled, requests behave exactly as
+          before, with zero added latency.
+        </p>
+
+        <div className="flex flex-col gap-6">
+          <Step n={1} title="Open Cost Governance (admins only)">
+            Go to{" "}
+            <Link
+              href="/dashboard/cost-governance"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              Cost Governance
+            </Link>
+            . Turn on the <span className="font-medium">Enable budget</span> master switch.
+            While it&apos;s off, none of the settings below apply.
+          </Step>
+          <Step n={2} title="Set a monthly budget">
+            Enter your <span className="font-medium">monthly limit</span> in USD. Spend is
+            tracked per calendar month (UTC) and resets automatically when a new month
+            begins &mdash; past months are kept for reporting.
+          </Step>
+          <Step n={3} title="Choose an enforcement policy">
+            Pick what happens once you&apos;re over budget: <strong>Notify Only</strong>,{" "}
+            <strong>Hard Stop</strong>, or <strong>Fallback Model</strong> (explained below).
+          </Step>
+          <Step n={4} title="Set alert thresholds and save">
+            Choose the usage percentages that trigger an email to your admins (default{" "}
+            <code className="font-mono">80</code>, <code className="font-mono">90</code>,{" "}
+            <code className="font-mono">100</code>). Click{" "}
+            <span className="font-medium">Save budget settings</span>. Changes take effect
+            within about a minute (often immediately).
+          </Step>
+        </div>
+
+        <Callout tone="info" title="How enforcement decides — before the model runs">
+          The budget check runs <em>before</em> the provider is called, using your{" "}
+          <strong>already-recorded</strong> spend. So the request that <em>tips</em> you over
+          the limit is always allowed (its cost isn&apos;t known until the provider responds)
+          &mdash; it&apos;s the <em>next</em> requests that are blocked or rerouted. Example:
+          budget <code className="font-mono">$100</code>, recorded spend{" "}
+          <code className="font-mono">$99.90</code> &rarr; the request is allowed because
+          you&apos;re still under budget. After it completes, your spend is updated and
+          subsequent requests follow your policy.
+        </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          The three enforcement policies
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Notify Only">
+            Requests always continue. You still get threshold alert emails &mdash; useful for
+            visibility without ever interrupting traffic.
+          </FeatureItem>
+          <FeatureItem title="Hard Stop">
+            Once over budget, further requests are rejected with{" "}
+            <code className="font-mono">403 budget_exceeded</code> before reaching any
+            provider, so they cost nothing.
+          </FeatureItem>
+          <FeatureItem title="Fallback Model">
+            Once over budget, requests are automatically rerouted to a cheaper model you
+            configure &mdash; so traffic keeps flowing at lower cost instead of being blocked.
+          </FeatureItem>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          What your callers see when blocked
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Under <strong>Hard Stop</strong>, an over-budget request returns a standard
+          OpenAI-style error and never reaches the provider:
+        </p>
+        <CodeBlock
+          language="json"
+          code={`HTTP 403
+{ "error": { "message": "Organization monthly budget exceeded.",
+             "type": "budget_exceeded", "code": "budget_exceeded" } }`}
+        />
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          Fallback Model — safe by design
+        </h3>
+        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
+          <li>
+            Pick the fallback from the model list on the Cost Governance page. The gateway
+            only ever reroutes to a provider your organization has{" "}
+            <Link
+              href="/dashboard/provider-keys"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              configured a key
+            </Link>{" "}
+            for &mdash; it never calls a provider you haven&apos;t set up.
+          </li>
+          <li>
+            If the configured fallback isn&apos;t available (no key, or an unknown model),
+            the request is <strong>allowed through</strong> to its original model rather than
+            failed &mdash; budget control never takes your app down.
+          </li>
+          <li>
+            Reroutes are recorded as a <code className="font-mono">fallback_applied</code>{" "}
+            action and shown under <span className="font-medium">Recent alerts &amp; actions</span>.
+          </li>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          Spend alerts
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          When your spend crosses an alert threshold, the gateway emails your{" "}
+          <strong>organization admins</strong>. Each threshold fires{" "}
+          <strong>once per billing period</strong>, so you won&apos;t be spammed &mdash;
+          crossing 80%, then 90%, then 100% sends three emails total for the month.
+        </p>
+        <Callout tone="info" title="Enforcement never depends on email">
+          Alerts are best-effort. If email delivery isn&apos;t configured or fails, budget
+          tracking and enforcement still work exactly the same &mdash; you simply don&apos;t
+          get the notification.
+        </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          Budget status &amp; dashboard
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          The Cost Governance page shows your monthly budget, current spend, remaining
+          budget, usage percentage, the active enforcement policy, and recent alerts. A
+          summary also appears on your main dashboard. The status reads at a glance:
+        </p>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Healthy">
+            Under 80% of the monthly budget used.
+          </FeatureItem>
+          <FeatureItem title="Near budget limit">
+            80% or more used &mdash; a heads-up before you hit the cap.
+          </FeatureItem>
+          <FeatureItem title="Budget exceeded">
+            Over 100%. A prominent warning shows the amount exceeded, the active policy, and
+            whether requests are currently <strong>Allowed</strong>,{" "}
+            <strong>Blocked</strong>, or <strong>Routed to a fallback model</strong>.
+          </FeatureItem>
+          <FeatureItem title="Raise the limit to recover">
+            Increasing the monthly limit takes effect right away &mdash; if you raise it
+            above your current spend, requests resume immediately under any policy.
+          </FeatureItem>
+        </ul>
+
+        <Callout tone="info" title="In your request logs">
+          Requests from a budget-enabled org carry budget context for reporting:{" "}
+          <code className="font-mono">budget_limit_usd</code>,{" "}
+          <code className="font-mono">budget_usage_percent</code>,{" "}
+          <code className="font-mono">budget_policy</code>, and{" "}
+          <code className="font-mono">budget_action</code> (one of{" "}
+          <code className="font-mono">none</code>,{" "}
+          <code className="font-mono">alert_sent</code>,{" "}
+          <code className="font-mono">fallback_applied</code>,{" "}
+          <code className="font-mono">request_blocked</code>). Your full request history
+          remains the source of truth for spend reconciliation.
+        </Callout>
+
+        <Callout tone="info" title="V1 scope">
+          Budgets are <strong>organization-level</strong> for now. Per-project and per-API-key
+          budgets aren&apos;t available yet.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="vision"
         title="Vision"
         description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."

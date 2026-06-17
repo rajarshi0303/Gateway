@@ -10,6 +10,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  PiggyBank,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -92,6 +93,12 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Guardrails",
         href: "/dashboard/guardrails",
         icon: ShieldCheck,
+        adminOnly: true,
+      },
+      {
+        label: "Cost Governance",
+        href: "/dashboard/cost-governance",
+        icon: PiggyBank,
         adminOnly: true,
       },
       {

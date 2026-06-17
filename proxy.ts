@@ -9,6 +9,7 @@ const isCreateOrgRoute = createRouteMatcher([
 const isAdminRoute = createRouteMatcher([
   "/dashboard/team(.*)",
   "/dashboard/settings(.*)",
+  "/dashboard/cost-governance(.*)",
 ]);
 const isInviteRoute = createRouteMatcher(["/invite(.*)"]);
 
