@@ -2199,6 +2199,117 @@ export function DocsView() {
         </ul>
       </Section>
 
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="cost-forecast"
+        title="Cost forecast"
+        description="A daily projection of your organization's month-end AI spend — overall and by provider/model — compared against your Cost Governance budget target, with proactive alerts when you're on track to cross a threshold before the month ends."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Budgets tell you what you&apos;ve <em>already</em> spent; the forecast
+          tells you where you&apos;re <em>headed</em>. Once a day a background sweep
+          reads your request history, projects your total spend for the current
+          billing month, and stores a snapshot. The result appears on the dedicated{" "}
+          <Link
+            href="/dashboard/forecast"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Cost Forecast
+          </Link>{" "}
+          page as a &ldquo;Spend forecast&rdquo; panel: projected month-end spend,
+          percentage of your budget target, projected overage or headroom, and
+          per-provider and per-model breakdowns. The budget target and alert
+          thresholds are shared with Cost Governance — configure them on the{" "}
+          <Link
+            href="/dashboard/cost-governance"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Cost Governance
+          </Link>{" "}
+          page.
+        </p>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            How the projection is calculated
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Two methods are computed from your spend so far this month; the more
+            trustworthy one is shown (the label on the panel tells you which).
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Run-rate (the floor)">
+              Spend so far ÷ days elapsed, extended across the full month. Simple
+              and dependable &mdash; used when there isn&apos;t enough history for a
+              trend.
+            </FeatureItem>
+            <FeatureItem title="Trend">
+              A regression over your recent daily spend (default trailing 30 days,
+              quiet days counted as $0), extrapolated across the remaining days.
+              Captures ramping or declining usage.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Confidence
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every forecast carries a confidence label so you know how much to trust
+            it &mdash; thin history is surfaced honestly rather than presented as
+            precise.
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FeatureItem title="High">
+              ≥ 14 days of usage this window and a good regression fit. Uses the
+              trend projection.
+            </FeatureItem>
+            <FeatureItem title="Medium">
+              ≥ 7 days of usage. Uses the trend projection.
+            </FeatureItem>
+            <FeatureItem title="Low">
+              Sparse history (or the first day of the month). Falls back to the
+              run-rate projection.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            Proactive alerts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When your Cost Governance budget is enabled, the sweep also warns you{" "}
+            <em>before</em> you overspend. The first time you&apos;re projected to
+            cross one of your budget&apos;s alert thresholds (e.g. 80% / 90% / 100%)
+            this month, org admins get an email and a{" "}
+            <code className="font-mono">forecast_alert</code> entry is added to the
+            &ldquo;Recent alerts &amp; actions&rdquo; list on the Cost Governance
+            page. Each threshold alerts at most once per billing period, separate from
+            the actual-spend alerts your budget already sends.
+          </p>
+        </div>
+
+        <Callout tone="info" title="What you need for a forecast">
+          The forecast needs some request history in the current month to project
+          from &mdash; a brand-new month or org shows nothing until usage
+          accumulates, and the panel shows an empty state until the first daily
+          snapshot exists. Target comparison (percentage, overage, cross-date, and
+          proactive alerts) requires a Cost Governance budget to be configured.
+          Without a budget, the spend projection is still shown, just without target
+          context.
+        </Callout>
+
+        <Callout tone="warning" title="Updated once a day">
+          The forecast is a projection, not live spend, and refreshes on a daily
+          schedule &mdash; the spend-to-date it&apos;s based on can be up to a day
+          old. For your authoritative current spend, use the Cost Governance budget
+          status. Forecasting is enabled by your gateway operator; if no forecast
+          appears, the daily sweep may not be turned on for your deployment.
+        </Callout>
+      </Section>
+
       {active === "best-practices" ? (
         <footer className="rounded-lg border border-border bg-muted/30 px-5 py-4">
           <p className="text-xs leading-relaxed text-muted-foreground">
