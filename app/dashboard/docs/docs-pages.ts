@@ -27,6 +27,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   { id: "endpoints", label: "Endpoints", group: "Reference" },
   { id: "errors", label: "Errors", group: "Reference" },
   { id: "best-practices", label: "Best practices", group: "Reference" },
+  { id: "cost-forecast", label: "Cost forecast", group: "Cost management" },
 ];
 
 export const PAGE_IDS = new Set(DOC_PAGES.map((p) => p.id));

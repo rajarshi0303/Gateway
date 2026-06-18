@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   UserCog,
   Users,
   Workflow,
@@ -99,6 +100,12 @@ const NAV_SECTIONS: NavSection[] = [
         label: "Cost Governance",
         href: "/dashboard/cost-governance",
         icon: PiggyBank,
+        adminOnly: true,
+      },
+      {
+        label: "Cost Forecast",
+        href: "/dashboard/forecast",
+        icon: TrendingUp,
         adminOnly: true,
       },
       {
