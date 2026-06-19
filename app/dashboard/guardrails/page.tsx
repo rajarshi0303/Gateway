@@ -82,9 +82,9 @@ export default async function GuardrailsPage() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-8">
+      <div className="flex w-full flex-1 flex-col gap-10 px-6 py-8 sm:px-8">
         {error ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         ) : (
@@ -92,14 +92,15 @@ export default async function GuardrailsPage() {
         )}
 
         <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-base font-semibold text-black dark:text-zinc-50">
-              Recent violations
-            </h2>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-              The 50 most recent guardrail actions (detect, warn, mask, block).
-              Reasons are redacted — they never contain the matched content.
-            </p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">
+                Recent violations
+              </h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                The 50 most recent guardrail actions across all API requests.
+              </p>
+            </div>
           </div>
           <GuardrailViolationsTable rows={violations} />
         </section>
