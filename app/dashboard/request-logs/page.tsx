@@ -28,7 +28,15 @@ export default async function RequestLogsPage() {
         </div>
       </div>
 
-      <div className="flex w-full flex-1 flex-col gap-4 px-4 py-6">
+      {/* Content area — subtle dot grid gives the monitoring page a technical, instrument-like feel */}
+      <div
+        className="flex w-full flex-1 flex-col gap-4 px-4 py-6"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle, oklch(0.87 0.012 60 / 0.55) 1px, transparent 1px)",
+          backgroundSize: "20px 20px",
+        }}
+      >
         {/* Suspense is required by Next.js App Router when a client component
             uses useSearchParams — without it the page would deopt to full
             client-side rendering. The fallback shows only during SSR hydration. */}

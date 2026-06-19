@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Inbox,
   RotateCw,
+  Search,
   X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -193,20 +194,37 @@ function TableShell({ children }: { children: React.ReactNode }) {
 
 function LoadingState() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-end">
-        <div className="h-7 w-28 animate-pulse rounded-lg bg-muted" />
+    <div className="flex flex-col gap-3">
+      {/* Toolbar skeleton */}
+      <div className="flex items-center gap-2">
+        <div className="h-8 w-72 animate-pulse rounded-lg bg-muted" />
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-muted" />
+        <div className="ml-auto h-8 w-20 animate-pulse rounded-lg bg-muted" />
       </div>
       <TableShell>
-        <div className="h-10 border-b border-border bg-muted/40" />
-        <div className="divide-y divide-border">
-          {Array.from({ length: 8 }).map((_, i) => (
+        {/* Header skeleton */}
+        <div className="h-10 border-b border-border bg-muted/50" />
+        {/* Row skeletons — varying widths so it feels like real data loading */}
+        <div className="divide-y divide-border/60">
+          {[
+            [32, 20, 44, 16, 24],
+            [32, 20, 36, 16, 24],
+            [32, 20, 52, 16, 24],
+            [32, 20, 40, 16, 24],
+            [32, 20, 44, 16, 24],
+            [32, 20, 36, 16, 24],
+            [32, 20, 48, 16, 24],
+            [32, 20, 44, 16, 24],
+          ].map((widths, i) => (
             <div key={i} className="flex items-center gap-4 px-4 py-3">
-              <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-20 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-              <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-16 animate-pulse rounded bg-muted" />
+              {widths.map((w, j) => (
+                <div
+                  key={j}
+                  className="h-3.5 animate-pulse rounded bg-muted"
+                  style={{ width: `${w * 4}px` }}
+                />
+              ))}
+              <div className="ml-auto h-3.5 w-16 animate-pulse rounded bg-muted" />
             </div>
           ))}
         </div>
@@ -218,39 +236,69 @@ function LoadingState() {
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <TableShell>
-      <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-        <div className="flex size-11 items-center justify-center rounded-full border border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400">
+      <div className="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+        <div className="flex size-12 items-center justify-center rounded-xl border border-red-500/20 bg-red-500/8 text-red-600 dark:text-red-400">
           <AlertCircle className="size-5" />
         </div>
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium text-foreground">
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-semibold text-foreground">
             Couldn&apos;t load request logs
           </p>
           <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RotateCw /> Try again
+        <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
+          <RotateCw className="size-3.5" />
+          Try again
         </Button>
       </div>
     </TableShell>
   );
 }
 
-function EmptyState() {
+function EmptyState({ filtered }: { filtered: boolean }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-20 text-center">
-      <div className="flex size-11 items-center justify-center rounded-full border border-border bg-muted/50 text-muted-foreground">
+    <div className="flex flex-col items-center justify-center gap-4 px-6 py-20 text-center">
+      <div className="flex size-12 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-subtle text-brand-strong">
         <Inbox className="size-5" />
       </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-foreground">
-          No requests logged yet
+      <div className="flex flex-col gap-1.5">
+        <p className="text-sm font-semibold text-foreground">
+          {filtered ? "No matching requests" : "No requests logged yet"}
         </p>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Make a call through the gateway and it will appear here within seconds.
+        <p className="max-w-xs text-sm text-muted-foreground">
+          {filtered
+            ? "Try adjusting your filters to broaden the search."
+            : "Make a call through the gateway and it will appear here within seconds."}
         </p>
       </div>
     </div>
+  );
+}
+
+// ── Filter chip — removable pill for active filters ───────────────────────────
+
+function FilterChip({
+  label,
+  value,
+  onRemove,
+}: {
+  label: string;
+  value: string;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md border border-brand-border/70 bg-brand-subtle px-2 py-0.5 text-[11px] font-medium text-brand-strong">
+      <span className="text-brand-foreground/50">{label}:</span>
+      <span className="capitalize">{value}</span>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="ml-0.5 rounded-sm opacity-70 transition-opacity hover:opacity-100"
+        aria-label={`Remove ${label} filter`}
+      >
+        <X className="size-2.5" />
+      </button>
+    </span>
   );
 }
 
@@ -338,6 +386,16 @@ export function RequestLogsTable() {
   // Convert sentinel "all" back to "" for the API (empty string = no filter).
   const activeProvider = filters.provider === ALL ? "" : filters.provider;
   const activeStatus   = filters.status   === ALL ? "" : filters.status;
+
+  const hasActiveFilters =
+    filters.provider !== ALL ||
+    filters.status !== ALL ||
+    !!filters.model ||
+    !!filters.env ||
+    !!filters.feature;
+
+  const clearFilters = () =>
+    setFilters({ provider: ALL, status: ALL, model: "", env: "", feature: "" });
 
   // Sync active filters to the URL so the view is bookmarkable/shareable.
   // Uses replace (not push) to avoid polluting browser history on every keystroke.
@@ -473,130 +531,187 @@ export function RequestLogsTable() {
 
   return (
     <>
-      <div className="flex flex-col gap-4">
-        {/* Toolbar: filters (left) + refresh (right) */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Provider filter */}
-          <Select
-            value={filters.provider}
-            onValueChange={(v) =>
-              setFilters((prev) => ({ ...prev, provider: v }))
-            }
-          >
-            <SelectTrigger size="sm" className="h-8 w-36">
-              <SelectValue placeholder="All providers" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All providers</SelectItem>
-              <SelectItem value="openai">OpenAI</SelectItem>
-              <SelectItem value="anthropic">Anthropic</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Status filter */}
-          <Select
-            value={filters.status}
-            onValueChange={(v) =>
-              setFilters((prev) => ({ ...prev, status: v }))
-            }
-          >
-            <SelectTrigger size="sm" className="h-8 w-32">
-              <SelectValue placeholder="All statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All statuses</SelectItem>
-              <SelectItem value="ok">OK</SelectItem>
-              <SelectItem value="error">Error</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Model filter — substring match */}
-          <Input
-            className="h-8 w-40 text-sm"
-            placeholder="Model…"
-            value={filters.model}
-            onChange={(e) =>
-              setFilters((prev) => ({ ...prev, model: e.target.value }))
-            }
-          />
-
-          {/* Env filter — Select populated from the org's distinct env values */}
-          <Select
-            value={filters.env || ALL}
-            onValueChange={(v) =>
-              setFilters((prev) => ({ ...prev, env: v === ALL ? "" : v }))
-            }
-          >
-            <SelectTrigger size="sm" className="h-8 w-28">
-              <SelectValue placeholder="All envs" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All envs</SelectItem>
-              {envOptions.map((env) => (
-                <SelectItem key={env} value={env}>
-                  {env}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Feature filter — exact match against metadata.feature */}
-          <Input
-            className="h-8 w-36 text-sm"
-            placeholder="Feature…"
-            value={filters.feature}
-            onChange={(e) =>
-              setFilters((prev) => ({ ...prev, feature: e.target.value }))
-            }
-          />
-
-          {/* Clear all filters — only visible when at least one is active */}
-          {(filters.provider !== ALL ||
-            filters.status   !== ALL ||
-            filters.model               ||
-            filters.env                 ||
-            filters.feature) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1 text-muted-foreground"
-              onClick={() =>
-                setFilters({
-                  provider: ALL,
-                  status:   ALL,
-                  model:    "",
-                  env:      "",
-                  feature:  "",
-                })
+      <div className="flex flex-col gap-3">
+        {/* ── Toolbar ── */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Categorical filters */}
+            <Select
+              value={filters.provider}
+              onValueChange={(v) =>
+                setFilters((prev) => ({ ...prev, provider: v }))
               }
             >
-              <X className="size-3" />
-              Clear
-            </Button>
-          )}
+              <SelectTrigger size="sm" className="h-8 w-36">
+                <SelectValue placeholder="All providers" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All providers</SelectItem>
+                <SelectItem value="openai">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                    OpenAI
+                  </span>
+                </SelectItem>
+                <SelectItem value="anthropic">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 shrink-0 rounded-full bg-orange-500" />
+                    Anthropic
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
 
-          {/* Refresh — pushed to the far right */}
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto h-8"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            aria-label="Refresh"
-          >
-            <RotateCw className={cn(isFetching && "animate-spin")} />
-            Refresh
-          </Button>
+            <Select
+              value={filters.status}
+              onValueChange={(v) =>
+                setFilters((prev) => ({ ...prev, status: v }))
+              }
+            >
+              <SelectTrigger size="sm" className="h-8 w-32">
+                <SelectValue placeholder="All statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All statuses</SelectItem>
+                <SelectItem value="ok">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                    OK
+                  </span>
+                </SelectItem>
+                <SelectItem value="error">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-red-500" />
+                    Error
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Env filter — Select populated from the org's distinct env values */}
+            <Select
+              value={filters.env || ALL}
+              onValueChange={(v) =>
+                setFilters((prev) => ({ ...prev, env: v === ALL ? "" : v }))
+              }
+            >
+              <SelectTrigger size="sm" className="h-8 w-28">
+                <SelectValue placeholder="All envs" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All envs</SelectItem>
+                {envOptions.map((env) => (
+                  <SelectItem key={env} value={env}>
+                    {env}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Visual separator between categorical and text filters */}
+            <div className="mx-0.5 h-5 w-px shrink-0 bg-border/70" aria-hidden="true" />
+
+            {/* Model filter — with search icon */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/40" />
+              <Input
+                className="h-8 w-44 pl-8 text-sm"
+                placeholder="Filter model…"
+                value={filters.model}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, model: e.target.value }))
+                }
+              />
+            </div>
+
+            {/* Feature filter */}
+            <Input
+              className="h-8 w-36 text-sm"
+              placeholder="Feature…"
+              value={filters.feature}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, feature: e.target.value }))
+              }
+            />
+
+            {/* Clear all — only when at least one filter is active */}
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1 text-muted-foreground hover:text-foreground"
+                onClick={clearFilters}
+              >
+                <X className="size-3" />
+                Clear
+              </Button>
+            )}
+
+            {/* Refresh — pushed to the far right */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto h-8"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              aria-label="Refresh"
+            >
+              <RotateCw className={cn(isFetching && "animate-spin")} />
+              Refresh
+            </Button>
+          </div>
+
+          {/* Active filter chips — appear below the toolbar when any filter is active */}
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground/55 mr-0.5">Filtering by</span>
+              {activeProvider && (
+                <FilterChip
+                  label="Provider"
+                  value={activeProvider}
+                  onRemove={() => setFilters((p) => ({ ...p, provider: ALL }))}
+                />
+              )}
+              {activeStatus && (
+                <FilterChip
+                  label="Status"
+                  value={activeStatus}
+                  onRemove={() => setFilters((p) => ({ ...p, status: ALL }))}
+                />
+              )}
+              {debouncedModel && (
+                <FilterChip
+                  label="Model"
+                  value={debouncedModel}
+                  onRemove={() => setFilters((p) => ({ ...p, model: "" }))}
+                />
+              )}
+              {filters.env && (
+                <FilterChip
+                  label="Env"
+                  value={filters.env}
+                  onRemove={() => setFilters((p) => ({ ...p, env: "" }))}
+                />
+              )}
+              {debouncedFeature && (
+                <FilterChip
+                  label="Feature"
+                  value={debouncedFeature}
+                  onRemove={() => setFilters((p) => ({ ...p, feature: "" }))}
+                />
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Table */}
+        {/* ── Table ── */}
         <TableShell>
           <div
             className={cn(
               "overflow-x-auto transition-opacity duration-150",
               // Dim while a page/sort fetch is in flight, but keep the old rows
               // visible (keepPreviousData) so the UI doesn't flash.
-              isFetching && "opacity-60 pointer-events-none",
+              isFetching && "pointer-events-none opacity-60",
             )}
           >
             <table className="w-full border-separate border-spacing-0 text-sm">
@@ -612,8 +727,8 @@ export function RequestLogsTable() {
                           key={header.id}
                           className={cn(
                             "h-10 border-b border-border bg-muted/60 px-3 align-middle text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase first:pl-4 last:pr-4",
-                            // Active sort column gets a subtle amber underline + foreground text
-                            // so it's immediately obvious which column is driving the order.
+                            // Active sort column gets amber text so it's immediately
+                            // obvious which column is driving the current order.
                             sortDir
                               ? "text-brand-strong"
                               : "text-muted-foreground",
@@ -657,48 +772,60 @@ export function RequestLogsTable() {
                 {rows.length === 0 ? (
                   <tr>
                     <td colSpan={columns.length}>
-                      <EmptyState />
+                      <EmptyState filtered={hasActiveFilters} />
                     </td>
                   </tr>
                 ) : (
-                  table.getRowModel().rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      tabIndex={0}
-                      onClick={() => setSelected(row.original)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSelected(row.original);
-                        }
-                      }}
-                      className="group cursor-pointer outline-none transition-colors odd:bg-transparent even:bg-muted/30 hover:bg-brand-subtle focus-visible:bg-brand-subtle focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand"
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        const align = cell.column.columnDef.meta?.align;
-                        return (
-                          <td
-                            key={cell.id}
-                            className={cn(
-                              "border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap first:pl-4 last:pr-4",
-                              align === "right" && "text-right",
-                            )}
-                          >
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))
+                  table.getRowModel().rows.map((row) => {
+                    const isError = row.original.status === "error";
+                    return (
+                      <tr
+                        key={row.id}
+                        tabIndex={0}
+                        onClick={() => setSelected(row.original)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelected(row.original);
+                          }
+                        }}
+                        className={cn(
+                          "group cursor-pointer outline-none transition-all duration-100",
+                          "odd:bg-transparent even:bg-muted/30",
+                          "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand",
+                          // Error rows: persistent red left border so they're
+                          // immediately scannable without reading every cell.
+                          isError
+                            ? "[box-shadow:inset_3px_0_0_var(--destructive)] hover:bg-red-50/50 hover:[box-shadow:inset_3px_0_0_var(--destructive)] dark:hover:bg-red-950/20"
+                            : "hover:bg-brand-subtle/70 hover:[box-shadow:inset_3px_0_0_var(--brand-strong)] focus-visible:bg-brand-subtle focus-visible:[box-shadow:inset_3px_0_0_var(--brand)]",
+                        )}
+                      >
+                        {row.getVisibleCells().map((cell) => {
+                          const align = cell.column.columnDef.meta?.align;
+                          return (
+                            <td
+                              key={cell.id}
+                              className={cn(
+                                "border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap first:pl-4 last:pr-4",
+                                align === "right" && "text-right",
+                              )}
+                            >
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
 
-          {/* Footer: rows (left) · pagination (center) · range summary (right) */}
+          {/* Footer: rows-per-page (left) · pagination (center) · range summary (right) */}
           <div className="grid grid-cols-3 items-center border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
             {/* Left: rows-per-page */}
             <div className="flex items-center gap-2">
@@ -722,7 +849,7 @@ export function RequestLogsTable() {
               </Select>
             </div>
 
-            {/* Center: pagination */}
+            {/* Center: pagination controls */}
             <div className="flex items-center justify-center gap-1">
               <Button
                 variant="ghost"

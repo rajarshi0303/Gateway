@@ -122,7 +122,8 @@ function CopyButton({ value }: { value: string }) {
   );
 }
 
-// Stat card used in the 2×2/4-up grid at the top of the panel.
+// Stat card — the colored top-border accent encodes semantic meaning at a glance,
+// complementing the icon and tone without repeating the label.
 function StatCard({
   icon: Icon,
   label,
@@ -145,8 +146,24 @@ function StatCard({
           ? "text-red-500"
           : "text-muted-foreground";
 
+  // Top accent bar color matches the semantic tone so the grid reads at a glance.
+  const accentBorder =
+    tone === "success"
+      ? "border-t-emerald-500"
+      : tone === "warning"
+        ? "border-t-amber-500"
+        : tone === "danger"
+          ? "border-t-destructive"
+          : "border-t-brand/70";
+
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/30 px-3.5 py-3">
+    <div
+      className={cn(
+        "flex flex-col gap-1 rounded-lg border border-border/60 bg-muted/30 px-3.5 py-3",
+        "border-t-2",
+        accentBorder,
+      )}
+    >
       <div className="flex items-center gap-1.5">
         <Icon className={cn("size-3.5 shrink-0", iconTone)} />
         <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -232,7 +249,8 @@ function TokenBreakdown({
   );
 }
 
-// Retry events section (migration 018).
+// Timeline-style retry events — each attempt is a node in a vertical list,
+// making the back-pressure sequence easy to read at a glance.
 function RetryEventsSection({
   retryCount,
   retryEvents,
@@ -241,64 +259,66 @@ function RetryEventsSection({
   retryEvents: RetryEvent[] | null;
 }) {
   if (retryCount === 0) return null;
+
   return (
     <Section title={`Retries (${retryCount})`} icon={RefreshCw}>
-      <div className="overflow-hidden rounded-lg border border-border/60">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-border/60 bg-muted/40">
-              <th className="px-3 py-2 text-left font-medium text-muted-foreground">
-                Attempt
-              </th>
-              <th className="px-3 py-2 text-left font-medium text-muted-foreground">
-                Status
-              </th>
-              <th className="px-3 py-2 text-right font-medium text-muted-foreground">
-                Delay
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/40">
-            {retryEvents && retryEvents.length > 0 ? (
-              retryEvents.map((evt) => (
-                <tr key={evt.attempt} className="bg-background/60">
-                  <td className="px-3 py-2 font-mono tabular-nums text-foreground/80">
-                    #{evt.attempt}
-                  </td>
-                  <td className="px-3 py-2">
-                    {evt.status != null ? (
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums",
-                          evt.status === 429
-                            ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-                            : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
-                        )}
-                      >
-                        {evt.status}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground/50">network error</span>
+      {retryEvents && retryEvents.length > 0 ? (
+        <div className="flex flex-col">
+          {retryEvents.map((evt, i) => {
+            const isLast = i === retryEvents.length - 1;
+            const isFailed =
+              evt.status == null || evt.status === 429 || evt.status >= 400;
+            return (
+              <div key={evt.attempt} className="flex items-start gap-3">
+                {/* Timeline spine */}
+                <div className="flex w-4 shrink-0 flex-col items-center">
+                  <div
+                    className={cn(
+                      "mt-1.5 size-2 shrink-0 rounded-full ring-2 ring-background",
+                      isFailed ? "bg-amber-500" : "bg-emerald-500",
                     )}
-                  </td>
-                  <td className="px-3 py-2 text-right font-mono tabular-nums text-muted-foreground">
-                    {numberFormatter.format(evt.delayMs)} ms
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td
-                  colSpan={3}
-                  className="px-3 py-2 text-center text-muted-foreground/60"
-                >
-                  {retryCount} {retryCount === 1 ? "retry" : "retries"}, no detail recorded
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  />
+                  {!isLast && (
+                    <div className="mt-1 w-px flex-1 bg-border/60" style={{ minHeight: "20px" }} />
+                  )}
+                </div>
+
+                {/* Attempt details */}
+                <div className={cn("flex-1 pb-3", isLast && "pb-0")}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground">
+                      Attempt #{evt.attempt}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                      {numberFormatter.format(evt.delayMs)} ms delay
+                    </span>
+                  </div>
+                  {evt.status != null ? (
+                    <span
+                      className={cn(
+                        "mt-1 inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums",
+                        evt.status === 429
+                          ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                          : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400",
+                      )}
+                    >
+                      HTTP {evt.status}
+                    </span>
+                  ) : (
+                    <span className="mt-1 inline-block text-[11px] text-muted-foreground/60">
+                      Network error
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground/60">
+          {retryCount} {retryCount === 1 ? "retry" : "retries"}, no detail recorded
+        </p>
+      )}
     </Section>
   );
 }
@@ -333,7 +353,7 @@ function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
   );
 }
 
-// Titled section wrapper with a subtle left-accent style.
+// Titled section wrapper.
 function Section({
   title,
   icon: Icon,
@@ -414,8 +434,8 @@ export function RequestLogDetailSheet({
       <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
         {log ? (
           <>
-            {/* ── Header ── */}
-            <div className="flex flex-col gap-3 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
+            {/* ── Header — model name is the visual hero ── */}
+            <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
               {/* Visually hidden accessible title */}
               <SheetTitle className="sr-only">
                 Request log — {log.model}
@@ -425,21 +445,9 @@ export function RequestLogDetailSheet({
                 {dateFormatter.format(new Date(log.started_at))}
               </SheetDescription>
 
-              {/* Provider + status row */}
+              {/* Eyebrow: status pill + provider badge */}
               <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      PROVIDER_COLORS[log.provider] ?? "bg-zinc-400",
-                    )}
-                  />
-                  <span className="text-xs font-medium capitalize text-muted-foreground">
-                    {log.provider}
-                  </span>
-                </div>
-
-                {/* Status pill */}
+                {/* Status — first thing the eye finds */}
                 <div
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
@@ -460,18 +468,29 @@ export function RequestLogDetailSheet({
                   {isOk
                     ? "Success"
                     : isRateLimited
-                      ? `Rate Limited ${log.provider_status_code != null ? `· ${log.provider_status_code}` : ""}`
+                      ? `Rate limited${log.provider_status_code != null ? ` · ${log.provider_status_code}` : ""}`
                       : log.provider_status_code != null
                         ? `Error · ${log.provider_status_code}`
                         : "Error"}
                 </div>
+
+                {/* Provider badge — pushed right, secondary information */}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "size-2 rounded-full",
+                      PROVIDER_COLORS[log.provider] ?? "bg-zinc-400",
+                    )}
+                  />
+                  <span className="text-xs font-medium capitalize text-muted-foreground">
+                    {log.provider}
+                  </span>
+                </div>
               </div>
 
-              {/* Model name */}
-              <div>
-                <span className="font-mono text-base font-semibold tracking-tight text-foreground">
-                  {log.model}
-                </span>
+              {/* Model name — the visual anchor of the header */}
+              <div className="font-mono text-xl font-bold leading-tight tracking-tight text-foreground">
+                {log.model}
               </div>
 
               {/* Timestamp + request ID */}
@@ -482,7 +501,7 @@ export function RequestLogDetailSheet({
                 </span>
                 {log.provider_request_id && (
                   <span className="flex items-center gap-0.5 font-mono">
-                    <span className="text-muted-foreground/60">#</span>
+                    <span className="text-muted-foreground/50">#</span>
                     <span className="text-foreground/70">
                       {log.provider_request_id.slice(0, 18)}
                       {log.provider_request_id.length > 18 ? "…" : ""}
@@ -495,18 +514,20 @@ export function RequestLogDetailSheet({
 
             {/* ── Scrollable body ── */}
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
-              {/* Stat cards grid */}
+              {/* Stat cards — accent border color encodes the semantic tone */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <StatCard
                   icon={Activity}
                   label="Tokens"
                   value={numberFormatter.format(log.total_tokens)}
                   sub={`${numberFormatter.format(log.input_tokens)} in · ${numberFormatter.format(log.output_tokens)} out`}
+                  tone="default"
                 />
                 <StatCard
                   icon={DollarSign}
                   label="Cost"
                   value={formatCost(log.cost_usd)}
+                  tone="success"
                 />
                 <StatCard
                   icon={Zap}
@@ -588,7 +609,7 @@ export function RequestLogDetailSheet({
                 </Section>
               )}
 
-              {/* Retry events */}
+              {/* Retry events — timeline layout */}
               {log.retry_count > 0 && (
                 <RetryEventsSection
                   retryCount={log.retry_count}
