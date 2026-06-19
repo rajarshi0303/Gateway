@@ -10,6 +10,7 @@ import {
   Eye,
   GitCompare,
   Loader2,
+  Search,
   Send,
   Square,
 } from "lucide-react";
@@ -24,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
@@ -560,12 +562,35 @@ function MultiModelSelect({
   modelGroups: PlaygroundModelGroup[];
   modelsLoading: boolean;
 }) {
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+
+  const visibleGroups = q
+    ? modelGroups
+        .map((g) => ({
+          ...g,
+          models: g.models.filter((m) => m.id.toLowerCase().includes(q)),
+        }))
+        .filter((g) => g.models.length > 0)
+    : modelGroups;
+
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         Models <span className="normal-case text-muted-foreground/70">(min 2)</span>
       </label>
       <div className="flex flex-col overflow-hidden rounded-lg border border-border">
+        {/* Search input */}
+        <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
+          <Search className="size-3.5 shrink-0 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search models…"
+            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </div>
+
         {modelsLoading && (
           <div className="px-3 py-2 text-xs text-muted-foreground">Loading models…</div>
         )}
@@ -574,39 +599,46 @@ function MultiModelSelect({
             No models available — connect a provider key first.
           </div>
         )}
-        {modelGroups.map((group) => (
-          <div key={group.key}>
-            <div className="bg-muted/40 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {group.provider}
-            </div>
-            {group.models.map((m) => {
-              const checked = selected.includes(m.id);
-              const atCap = !checked && selected.length >= max;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={disabled || atCap}
-                  onClick={() => onToggle(m.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40",
-                    checked && "bg-brand-subtle/40",
-                  )}
-                >
-                  <span className="text-foreground">{m.id}</span>
-                  <span
+        {!modelsLoading && modelGroups.length > 0 && visibleGroups.length === 0 && (
+          <div className="px-3 py-3 text-center text-xs text-muted-foreground">
+            No models match your search.
+          </div>
+        )}
+        <div className="max-h-64 overflow-y-auto">
+          {visibleGroups.map((group) => (
+            <div key={group.key}>
+              <div className="bg-muted/40 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {group.provider}
+              </div>
+              {group.models.map((m) => {
+                const checked = selected.includes(m.id);
+                const atCap = !checked && selected.length >= max;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={disabled || atCap}
+                    onClick={() => onToggle(m.id)}
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded border",
-                      checked ? "border-brand bg-brand text-background" : "border-border",
+                      "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40",
+                      checked && "bg-brand-subtle/40",
                     )}
                   >
-                    {checked && <Check className="size-3" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                    <span className="text-foreground">{m.id}</span>
+                    <span
+                      className={cn(
+                        "flex size-4 shrink-0 items-center justify-center rounded border",
+                        checked ? "border-brand bg-brand text-background" : "border-border",
+                      )}
+                    >
+                      {checked && <Check className="size-3" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
         {selected.length} selected · up to {max}

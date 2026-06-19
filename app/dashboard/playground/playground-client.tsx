@@ -32,13 +32,12 @@ import {
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import { ModelCombobox } from "@/components/model-combobox";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
@@ -780,7 +779,7 @@ export function PlaygroundClient({
               <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Model
               </label>
-              <Select
+              <ModelCombobox
                 value={model}
                 onValueChange={(newModel) => {
                   setModel(newModel);
@@ -792,37 +791,10 @@ export function PlaygroundClient({
                     setShowProviderOptions(false);
                   }
                 }}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={modelsLoading ? "Loading models…" : "Select a model"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {/* Intelligent routing — Chat Completions only. */}
-                  {!isResponsesMode && (
-                    <SelectGroup>
-                      <SelectLabel>Intelligent Routing</SelectLabel>
-                      <SelectItem value={AUTO_MODEL.id}>{AUTO_MODEL.label}</SelectItem>
-                    </SelectGroup>
-                  )}
-                  {modelGroups
-                    .filter((group) => !isResponsesMode || group.key === "openai")
-                    .map((group) => (
-                      <SelectGroup key={group.key}>
-                        <SelectLabel>{group.provider}</SelectLabel>
-                        {group.models.map((m) => (
-                          <SelectItem key={m.id} value={m.id}>
-                            {m.id}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                  {!modelsLoading && modelGroups.length === 0 && (
-                    <div className="px-3 py-2 text-xs text-muted-foreground">
-                      No models available — connect a provider key first.
-                    </div>
-                  )}
-                </SelectContent>
-              </Select>
+                modelGroups={modelGroups}
+                modelsLoading={modelsLoading}
+                isResponsesMode={isResponsesMode}
+              />
 
               {/* Routing controls — shown only for the "auto" pseudo-model in
                   Chat mode (matches the dropdown, which hides "auto" in Responses). */}
