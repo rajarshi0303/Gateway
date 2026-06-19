@@ -24,20 +24,9 @@ import {
 import type { RuleField, RuleOperator } from "@/lib/validations/routing-rules";
 import { createRoutingRule } from "./actions";
 
-// Mirrors the backend catalog endpoint (GET /routing-rules/catalog) shape.
 export type CatalogModel = {
   provider: "openai" | "anthropic";
   model: string;
-  avgLatencyMs: number;
-  qualityScore: number;
-  contextWindow: number;
-  capabilities: {
-    reasoning: boolean;
-    coding: boolean;
-    vision: boolean;
-    tools: boolean;
-  };
-  costScorePer1K: number | null;
 };
 
 const NUMERIC_OPERATORS: { value: RuleOperator; label: string }[] = [
@@ -199,9 +188,7 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
                 {catalog.map((m) => (
                   <SelectItem key={`${m.provider}/${m.model}`} value={m.model}>
                     <span className="font-mono text-xs">{m.model}</span>
-                    <span className="ml-2 text-muted-foreground">
-                      {m.provider} · q{m.qualityScore}
-                    </span>
+                    <span className="ml-2 text-muted-foreground">{m.provider}</span>
                   </SelectItem>
                 ))}
               </SelectContent>

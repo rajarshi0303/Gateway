@@ -2,11 +2,12 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Workflow } from "lucide-react";
 import { backend, BackendError } from "@/lib/backend/client";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { CreateRuleDialog, type CatalogModel } from "./create-rule-dialog";
 import { RoutingRulesTable, type RoutingRuleRow } from "./routing-rules-table";
 
 type RulesResponse = { data: RoutingRuleRow[] };
-type CatalogResponse = { data: CatalogModel[] };
+type ProviderKeysResponse = { data: Array<{ provider: string }> };
 
 async function fetchRoutingData(): Promise<{
   rows: RoutingRuleRow[];
@@ -14,16 +15,35 @@ async function fetchRoutingData(): Promise<{
   error: string | null;
 }> {
   try {
-    // Two independent backend reads — run them concurrently.
-    const [rulesRes, catalogRes] = await Promise.all([
-      backend.get("/routing-rules") as Promise<RulesResponse>,
-      backend.get("/routing-rules/catalog") as Promise<CatalogResponse>,
-    ]);
-    return {
-      rows: rulesRes.data ?? [],
-      catalog: catalogRes.data ?? [],
-      error: null,
-    };
+    const supabase = getSupabaseAdmin();
+
+    const [rulesRes, providerKeysRes, { data: models, error: dbError }] =
+      await Promise.all([
+        backend.get("/routing-rules") as Promise<RulesResponse>,
+        (backend.get("/provider-keys") as Promise<ProviderKeysResponse>).catch(
+          () => ({ data: [] as Array<{ provider: string }> }),
+        ),
+        supabase
+          .from("model_pricing")
+          .select("model_name, provider")
+          .in("provider", ["openai", "anthropic"])
+          .order("provider")
+          .order("model_name"),
+      ]);
+
+    if (dbError) throw new Error("Failed to load model catalog.");
+
+    const connectedProviders = new Set(
+      (providerKeysRes.data ?? []).map((k) => k.provider),
+    );
+    const catalog: CatalogModel[] = (models ?? [])
+      .filter((m) => connectedProviders.has(m.provider))
+      .map((m) => ({
+        model: m.model_name,
+        provider: m.provider as "openai" | "anthropic",
+      }));
+
+    return { rows: rulesRes.data ?? [], catalog, error: null };
   } catch (err) {
     const message =
       err instanceof BackendError
