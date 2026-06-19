@@ -521,26 +521,38 @@ export function GuardrailsForm({
                         </p>
                       </div>
                       {catalog.length > 0 ? (
-                        <div className="flex flex-wrap gap-2">
-                          {catalog.map((m) => (
-                            <label
-                              key={`${m.provider}/${m.model}`}
-                              className={cn(
-                                "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all",
-                                candidates.includes(m.model)
-                                  ? "border-brand-border/60 bg-brand-subtle/40"
-                                  : "border-border bg-background hover:border-brand-border/30",
-                              )}
-                            >
-                              <Checkbox
-                                checked={candidates.includes(m.model)}
-                                onCheckedChange={(c) => toggleCandidate(m.model, c === true)}
-                                className="size-3.5"
-                              />
-                              <span className="font-mono font-medium text-foreground">{m.model}</span>
-                              <span className="text-muted-foreground">{m.provider}</span>
-                            </label>
-                          ))}
+                        <div className="max-h-56 overflow-y-auto rounded-lg border border-border/60">
+                          {(["openai", "anthropic"] as const)
+                            .filter((p) => catalog.some((m) => m.provider === p))
+                            .map((provider) => (
+                              <div key={provider}>
+                                <div className="sticky top-0 border-b border-border/40 bg-muted/60 px-3 py-1.5 backdrop-blur-sm">
+                                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                    {provider}
+                                  </span>
+                                </div>
+                                {catalog
+                                  .filter((m) => m.provider === provider)
+                                  .map((m) => (
+                                    <label
+                                      key={`${m.provider}/${m.model}`}
+                                      className={cn(
+                                        "flex cursor-pointer items-center gap-2.5 border-b border-border/30 px-3 py-2 text-xs last:border-0 transition-colors hover:bg-muted/40",
+                                        candidates.includes(m.model) && "bg-brand-subtle/20",
+                                      )}
+                                    >
+                                      <Checkbox
+                                        checked={candidates.includes(m.model)}
+                                        onCheckedChange={(c) => toggleCandidate(m.model, c === true)}
+                                        className="size-3.5 shrink-0"
+                                      />
+                                      <span className="min-w-0 flex-1 truncate font-mono font-medium text-foreground">
+                                        {m.model}
+                                      </span>
+                                    </label>
+                                  ))}
+                              </div>
+                            ))}
                         </div>
                       ) : (
                         <p className="text-xs text-muted-foreground">

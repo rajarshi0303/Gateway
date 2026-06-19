@@ -14,6 +14,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
@@ -392,28 +401,35 @@ export function CostGovernanceForm({
                     </p>
                   </div>
                   {catalog.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {catalog.map((m) => {
-                        const key = `${m.provider}/${m.model}`;
-                        const isSelected = fallbackKey === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setFallbackKey(isSelected ? "" : key)}
-                            className={cn(
-                              "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all",
-                              isSelected
-                                ? "border-brand-border/60 bg-brand-subtle/40"
-                                : "border-border bg-background hover:border-brand-border/30",
-                            )}
-                          >
-                            <span className="font-mono font-medium text-foreground">{m.model}</span>
-                            <span className="text-muted-foreground">{m.provider}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <Select
+                      value={fallbackKey}
+                      onValueChange={(v) => setFallbackKey(v === fallbackKey ? "" : v)}
+                    >
+                      <SelectTrigger className="h-9 text-xs">
+                        <SelectValue placeholder="Select a fallback model…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(["openai", "anthropic"] as const)
+                          .filter((p) => catalog.some((m) => m.provider === p))
+                          .map((provider) => (
+                            <SelectGroup key={provider}>
+                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                {provider}
+                              </SelectLabel>
+                              {catalog
+                                .filter((m) => m.provider === provider)
+                                .map((m) => {
+                                  const key = `${m.provider}/${m.model}`;
+                                  return (
+                                    <SelectItem key={key} value={key} className="text-xs">
+                                      <span className="font-mono">{m.model}</span>
+                                    </SelectItem>
+                                  );
+                                })}
+                            </SelectGroup>
+                          ))}
+                      </SelectContent>
+                    </Select>
                   ) : (
                     <p className="text-xs text-muted-foreground">Model catalog unavailable.</p>
                   )}
