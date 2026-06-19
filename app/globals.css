@@ -78,10 +78,12 @@
   --chart-3: oklch(0.444 0.011 73.639);
   --chart-4: oklch(0.374 0.01 67.558);
   --chart-5: oklch(0.268 0.007 34.298);
-  /* Requests-over-time stack: light stone → deeper stone → soft amber */
-  --chart-success: oklch(0.84 0.025 56);
-  --chart-error: oklch(0.62 0.045 52);
-  --chart-warning: oklch(0.74 0.11 62);
+  /* Dashboard chart palette — warm amber identity */
+  --chart-success: #C4A88C;
+  --chart-error: #DC3545;
+  --chart-warning: #F59E0B;
+  --chart-line: #D4883B;
+  --chart-bar: #8B7355;
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0.001 106.423);
   --sidebar-foreground: oklch(0.147 0.004 49.25);
@@ -123,9 +125,11 @@
   --chart-3: oklch(0.444 0.011 73.639);
   --chart-4: oklch(0.374 0.01 67.558);
   --chart-5: oklch(0.268 0.007 34.298);
-  --chart-success: oklch(0.42 0.02 56);
-  --chart-error: oklch(0.34 0.025 50);
-  --chart-warning: oklch(0.72 0.12 68);
+  --chart-success: oklch(0.55 0.035 62);
+  --chart-error: oklch(0.62 0.20 25);
+  --chart-warning: oklch(0.72 0.14 75);
+  --chart-line: oklch(0.67 0.14 58);
+  --chart-bar: oklch(0.55 0.04 62);
   --sidebar: oklch(0.216 0.006 56.043);
   --sidebar-foreground: oklch(0.985 0.001 106.423);
   --sidebar-primary: oklch(0.769 0.188 70.08);

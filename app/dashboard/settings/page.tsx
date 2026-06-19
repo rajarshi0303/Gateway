@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
+import { Settings, TriangleAlert } from "lucide-react";
 
 import { getOrgLogPayloads } from "@/lib/org-settings";
 import { LogPayloadsToggle } from "./log-payloads-toggle";
@@ -23,17 +23,25 @@ export default async function SettingsPage() {
   const { value, error } = await fetchLogPayloads(orgId);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-          Organization settings
-        </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Manage organization-wide gateway behavior. These settings apply to
-          every request made with your organization&apos;s API keys.
-        </p>
+    <main className="flex w-full flex-1 flex-col">
+      {/* Branded page header */}
+      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
+            <Settings className="size-5 text-brand-strong" />
+          </div>
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-foreground">
+              Organization settings
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Gateway-wide behavior · Applies to every request
+            </p>
+          </div>
+        </div>
       </div>
 
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-8">
       {error ? (
         <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
           {error}
@@ -64,6 +72,7 @@ export default async function SettingsPage() {
           <LogPayloadsToggle initialEnabled={value} />
         </section>
       )}
+      </div>
     </main>
   );
 }

@@ -399,29 +399,7 @@ export function CompareClient({
   const showHero = selectedModels.length < 2 && columnList.length === 0;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[2fr_5fr]">
-      {/* ── Shared settings ── */}
-      <PlaygroundSettingsPanel
-        controller={settings}
-        templatesProps={{
-          templates,
-          setTemplates,
-          selectedId: selectedTemplateId,
-          onSelect: setSelectedTemplateId,
-        }}
-        disabled={isRunning}
-        anthropicOptionsVisible={anthropicSelected}
-        showApiMode={false}
-        modelSelector={
-          <MultiModelSelect
-            selected={selectedModels}
-            onToggle={toggleModel}
-            disabled={isRunning}
-            max={MAX_COMPARE_MODELS}
-          />
-        }
-      />
-
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_480px]">
       {/* ── Prompt + results ── */}
       <div className="flex flex-col gap-4">
         <Card className="gap-3 py-4">
@@ -536,6 +514,28 @@ export function CompareClient({
           </Card>
         )}
       </div>
+
+      {/* ── Shared settings ── */}
+      <PlaygroundSettingsPanel
+        controller={settings}
+        templatesProps={{
+          templates,
+          setTemplates,
+          selectedId: selectedTemplateId,
+          onSelect: setSelectedTemplateId,
+        }}
+        disabled={isRunning}
+        anthropicOptionsVisible={anthropicSelected}
+        showApiMode={false}
+        modelSelector={
+          <MultiModelSelect
+            selected={selectedModels}
+            onToggle={toggleModel}
+            disabled={isRunning}
+            max={MAX_COMPARE_MODELS}
+          />
+        }
+      />
     </div>
   );
 }

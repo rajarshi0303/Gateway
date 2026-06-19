@@ -14,39 +14,38 @@ export default async function PlaygroundPage() {
   const initialTemplates = templatesResult.ok ? templatesResult.templates : [];
 
   return (
-    <main className="flex w-full flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-      {/* ── Page header ── */}
-      <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-fuchsia-500/5 blur-3xl dark:bg-fuchsia-400/8" />
-        <div className="relative flex items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
-              <Sparkles className="size-5" />
+    <main className="flex w-full flex-1 flex-col">
+      {/* Branded page header */}
+      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
+              <Sparkles className="size-5 text-brand-strong" />
             </div>
-            <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                AI Playground
+            <div>
+              <h1 className="text-base font-semibold tracking-tight text-foreground">
+                Playground
               </h1>
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                Send a prompt through the gateway and watch the response stream in.
-                Every call runs the same routing, logging, and cost tracking your
-                own apps use &mdash; check Request Logs to see it.
+              <p className="text-xs text-muted-foreground">
+                Send prompts · Inspect requests · Generate client code
               </p>
             </div>
           </div>
-          <Button asChild variant="outline" size="sm" className="shrink-0">
+          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5 border-border/70 shadow-sm hover:border-brand-border hover:bg-brand-subtle/40">
             <Link href="/dashboard/playground/compare">
               <GitCompare className="size-3.5" />
               Compare models
             </Link>
           </Button>
         </div>
-      </header>
+      </div>
 
-      <PlaygroundClient
-        gatewayUrl={(process.env.BACKEND_URL ?? "").replace(/\/$/, "")}
-        initialTemplates={initialTemplates}
-      />
+      <div className="flex w-full flex-1 flex-col gap-5 px-6 py-6 sm:px-8">
+        <PlaygroundClient
+          gatewayUrl={(process.env.BACKEND_URL ?? "").replace(/\/$/, "")}
+          initialTemplates={initialTemplates}
+        />
+      </div>
     </main>
   );
 }

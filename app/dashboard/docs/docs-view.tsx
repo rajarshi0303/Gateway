@@ -2209,12 +2209,12 @@ export function DocsView() {
           Budgets tell you what you&apos;ve <em>already</em> spent; the forecast
           tells you where you&apos;re <em>headed</em>. Once a day a background sweep
           reads your request history, projects your total spend for the current
-          billing month, and stores a snapshot. The result appears on the dedicated{" "}
+          billing month, and stores a snapshot. The result appears in the{" "}
           <Link
-            href="/dashboard/forecast"
+            href="/dashboard/cost-governance"
             className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
           >
-            Cost Forecast
+            Cost Governance
           </Link>{" "}
           page as a &ldquo;Spend forecast&rdquo; panel: projected month-end spend,
           percentage of your budget target, projected overage or headroom, and
