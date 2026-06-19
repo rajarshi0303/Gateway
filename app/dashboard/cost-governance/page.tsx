@@ -10,6 +10,7 @@ import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { CostGovernanceForm } from "./cost-governance-form";
 import { BudgetStatusPanel } from "./budget-status";
 import { BillingHistory } from "./billing-history";
+import { ForecastPanel } from "./forecast-panel";
 
 const EMPTY: BudgetResponse = {
   settings: {
@@ -95,6 +96,14 @@ export default async function CostGovernancePage() {
               <BillingHistory />
             </section>
           )}
+
+          <section className="flex flex-col gap-4">
+            <h2 className="text-base font-semibold text-black dark:text-zinc-50">
+              Spend forecast
+            </h2>
+            <ForecastPanel />
+          </section>
+
           <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
         </>
       )}
