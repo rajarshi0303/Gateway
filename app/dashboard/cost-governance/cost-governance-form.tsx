@@ -1,36 +1,48 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X } from "lucide-react";
+import {
+  X,
+  CircleDollarSign,
+  DollarSign,
+  Bell,
+  ShieldAlert,
+  CheckCircle2,
+} from "lucide-react";
 import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
-  ENFORCEMENT_POLICIES,
-  ENFORCEMENT_POLICY_LABELS,
   type BudgetSettings,
   type EnforcementPolicy,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { saveBudget } from "./actions";
+
+// ─── option configs ────────────────────────────────────────────────────────
+
+type ActionOption = { value: string; label: string; activeStyle?: string };
+
+const POLICY_OPTIONS: ActionOption[] = [
+  { value: "notify_only",    label: "Notify only" },
+  { value: "hard_stop",      label: "Hard stop",     activeStyle: "bg-destructive text-white" },
+  { value: "fallback_model", label: "Fallback model", activeStyle: "bg-amber-500 text-white dark:bg-amber-600" },
+];
+
+const POLICY_HELP: Record<EnforcementPolicy, string> = {
+  notify_only:
+    "Requests continue normally — alerts are sent but nothing is blocked or rerouted.",
+  hard_stop:
+    "Over-budget requests are rejected with a 403 budget_exceeded response. The request that tips the budget over is always allowed.",
+  fallback_model:
+    "Over-budget requests are rerouted to a cheaper fallback model. Falls back to notify-only if the fallback model is unavailable.",
+};
+
+// ─── main component ────────────────────────────────────────────────────────
 
 export function CostGovernanceForm({
   initialSettings,
@@ -40,27 +52,38 @@ export function CostGovernanceForm({
   catalog: CatalogModel[];
 }) {
   const [isPending, startTransition] = useTransition();
+  const [hasChanges, setHasChanges] = useState(false);
 
-  const [enabled, setEnabled] = useState(initialSettings.enabled);
-  const [limit, setLimit] = useState(
-    initialSettings.monthly_limit_usd?.toString() ?? "100",
-  );
-  const [policy, setPolicy] = useState<EnforcementPolicy>(
-    initialSettings.enforcement_policy,
-  );
-  const [thresholds, setThresholds] = useState<number[]>(
+  // ── state ─────────────────────────────────────────────────────────────────
+  const [enabled,        _setEnabled]      = useState(initialSettings.enabled);
+  const [limit,          _setLimit]        = useState(initialSettings.monthly_limit_usd?.toString() ?? "100");
+  const [policy,         _setPolicy]       = useState<EnforcementPolicy>(initialSettings.enforcement_policy);
+  const [thresholds,     _setThresholds]   = useState<number[]>(
     initialSettings.alert_thresholds.length > 0
       ? [...initialSettings.alert_thresholds]
       : [80, 90, 100],
   );
   const [thresholdDraft, setThresholdDraft] = useState("");
-  // Fallback model identified as "provider/model" so a single Select carries both.
-  const [fallbackKey, setFallbackKey] = useState<string>(
+  const [fallbackKey,    _setFallbackKey]  = useState<string>(
     initialSettings.fallback_provider && initialSettings.fallback_model
       ? `${initialSettings.fallback_provider}/${initialSettings.fallback_model}`
       : "",
   );
 
+  // ── dirty-tracking wrappers ───────────────────────────────────────────────
+  function mark<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
+    return (v: T | ((prev: T) => T)) => {
+      (setter as (v: T | ((prev: T) => T)) => void)(v);
+      setHasChanges(true);
+    };
+  }
+  const setEnabled     = mark(_setEnabled);
+  const setLimit       = mark(_setLimit);
+  const setPolicy      = mark(_setPolicy);
+  const setThresholds  = mark(_setThresholds);
+  const setFallbackKey = mark(_setFallbackKey);
+
+  // ── helpers ───────────────────────────────────────────────────────────────
   function addThreshold() {
     const n = Number(thresholdDraft);
     if (!Number.isInteger(n) || n < 1 || n > 100) {
@@ -74,7 +97,8 @@ export function CostGovernanceForm({
   }
 
   function removeThreshold(value: number) {
-    setThresholds((prev) => prev.filter((t) => t !== value));
+    _setThresholds((prev) => prev.filter((t) => t !== value));
+    setHasChanges(true);
   }
 
   function handleSave() {
@@ -100,7 +124,7 @@ export function CostGovernanceForm({
     let fallbackModel: string | null = null;
     if (policy === "fallback_model") {
       if (!fallbackKey) {
-        toast.error("Pick a fallback model for the Fallback Model policy.");
+        toast.error("Select a fallback model for the Fallback Model policy.");
         return;
       }
       const slash = fallbackKey.indexOf("/");
@@ -117,202 +141,408 @@ export function CostGovernanceForm({
         fallback_provider: fallbackProvider,
         fallback_model: fallbackModel,
       });
-      if (result.ok) toast.success("Budget settings saved.");
-      else toast.error(result.error);
+      if (result.ok) {
+        toast.success("Budget settings saved.");
+        setHasChanges(false);
+      } else {
+        toast.error(result.error);
+      }
     });
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Master toggle */}
-      <Card>
-        <CardContent className="flex items-center justify-between gap-4 py-1">
-          <div>
-            <p className="text-sm font-semibold text-foreground">Enable budget</p>
-            <p className="text-sm text-muted-foreground">
-              Master switch. When off, the gateway skips budget enforcement
-              entirely — no blocking, rerouting, or alerts.
-            </p>
+    <div className="flex w-full flex-col gap-8">
+
+      {/* ── Master toggle ──────────────────────────────────────────────────── */}
+      <Card className={cn(
+        "border transition-all duration-200",
+        enabled
+          ? "border-brand-border/70 bg-linear-to-br from-brand-subtle/40 via-background to-background shadow-sm shadow-brand-border/20"
+          : "border-border",
+      )}>
+        <CardContent className="flex items-center justify-between gap-6 py-5">
+          <div className="flex items-center gap-4">
+            <div className={cn(
+              "flex size-10 items-center justify-center rounded-xl border transition-all",
+              enabled
+                ? "border-brand-border/60 bg-brand-subtle/60 shadow-sm shadow-brand-border/20"
+                : "border-border bg-muted",
+            )}>
+              <CircleDollarSign className={cn(
+                "size-5 transition-colors",
+                enabled ? "text-brand-strong" : "text-muted-foreground",
+              )} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Budget enforcement</p>
+              <p className="text-xs text-muted-foreground">
+                {enabled
+                  ? "Active — monthly spend limits and alerts are enforced"
+                  : "Disabled — gateway skips all budget checks and alerts"}
+              </p>
+            </div>
           </div>
-          <Switch
-            checked={enabled}
-            onCheckedChange={setEnabled}
-            aria-label="Enable budget"
-          />
+          <div className="flex items-center gap-3">
+            <span className={cn(
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all",
+              enabled
+                ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                : "border-border bg-muted/50 text-muted-foreground",
+            )}>
+              <span className={cn(
+                "size-1.5 rounded-full",
+                enabled ? "animate-pulse bg-emerald-500" : "bg-muted-foreground",
+              )} />
+              {enabled ? "Active" : "Inactive"}
+            </span>
+            <Switch
+              checked={enabled}
+              onCheckedChange={setEnabled}
+              aria-label="Enable budget enforcement"
+            />
+          </div>
         </CardContent>
       </Card>
 
-      <div className={cn("flex flex-col gap-6", !enabled && "opacity-60")}>
-        <Card>
-          <CardHeader>
-            <CardTitle>Monthly budget</CardTitle>
-            <CardDescription>
-              Maximum AI spend per calendar month (USD). Spend resets at the start
-              of each month; historical usage is preserved.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1.5">
-            <label
-              htmlFor="budget-limit"
-              className="text-sm font-medium text-foreground"
-            >
-              Limit (USD)
-            </label>
-            <Input
-              id="budget-limit"
-              type="number"
-              min={0}
-              step="1"
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
-              className="max-w-40"
-            />
-          </CardContent>
-        </Card>
+      {/* ── Config sections ────────────────────────────────────────────────── */}
+      <div className={cn(
+        "flex flex-col gap-8 transition-opacity duration-300",
+        !enabled && "pointer-events-none opacity-50",
+      )}>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Enforcement policy</CardTitle>
-            <CardDescription>
-              What the gateway does once the organization is over budget. The
-              request that tips the budget over is always allowed; subsequent
-              requests follow this policy.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <Select
-              value={policy}
-              onValueChange={(v) => setPolicy(v as EnforcementPolicy)}
-            >
-              <SelectTrigger className="w-56">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ENFORCEMENT_POLICIES.map((p) => (
-                  <SelectItem key={p} value={p}>
-                    {ENFORCEMENT_POLICY_LABELS[p]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-sm text-muted-foreground">{POLICY_HELP[policy]}</p>
+        {/* ── Budget limits — 2-column grid ──────────────────────────────────── */}
+        <div className="flex flex-col gap-4">
+          <SectionHeader
+            icon={DollarSign}
+            title="Budget limits"
+            subtitle="Monthly spend cap · resets at the start of each calendar month"
+            tag="Monthly"
+            tagVariant="blue"
+          />
 
-            {policy === "fallback_model" && (
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="budget-fallback"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Fallback model
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  Over-budget requests are routed here. Only models from providers
-                  your organization has configured will be used.
-                </p>
-                {catalog.length > 0 ? (
-                  <Select value={fallbackKey} onValueChange={setFallbackKey}>
-                    <SelectTrigger className="mt-1 w-72">
-                      <SelectValue placeholder="Select a model" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {catalog.map((m) => (
-                        <SelectItem
-                          key={`${m.provider}/${m.model}`}
-                          value={`${m.provider}/${m.model}`}
-                        >
-                          <span className="font-mono text-xs">{m.model}</span>
-                          <span className="ml-2 text-xs text-muted-foreground">
-                            {m.provider}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Model catalog unavailable.
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
+            {/* Monthly budget */}
+            <Card className="flex flex-col border border-border">
+              <CardHeader className="pb-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground">
+                    <DollarSign className="size-[18px]" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-foreground">Monthly budget</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Maximum AI spend per calendar month (USD). Spend resets on the 1st; historical
+                    usage is preserved.
                   </p>
+                </div>
+              </CardHeader>
+              <CardContent className="border-t border-border/40 pt-4">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="budget-limit" className="text-xs font-medium text-muted-foreground">
+                    Limit (USD)
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                      $
+                    </span>
+                    <Input
+                      id="budget-limit"
+                      type="number"
+                      min={0}
+                      step="1"
+                      value={limit}
+                      onChange={(e) => setLimit(e.target.value)}
+                      className="h-9 pl-6 font-mono text-sm"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Alert thresholds */}
+            <Card className="flex flex-col border border-border">
+              <CardHeader className="pb-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground">
+                    <Bell className="size-[18px]" />
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-foreground">Alert thresholds</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    Email org admins when spend crosses these percentages of the monthly budget.
+                    Each threshold fires once per billing period.
+                  </p>
+                </div>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 border-t border-border/40 pt-4">
+                <div className="flex gap-2">
+                  <Input
+                    value={thresholdDraft}
+                    onChange={(e) => setThresholdDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); addThreshold(); }
+                    }}
+                    placeholder="Percentage (1–100)…"
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="h-8 flex-1 text-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addThreshold}
+                    disabled={thresholdDraft.trim().length === 0}
+                    className="h-8 px-3 text-xs"
+                  >
+                    Add
+                  </Button>
+                </div>
+                {thresholds.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {thresholds.map((t) => (
+                      <span
+                        key={t}
+                        className="flex items-center gap-1 rounded-md border border-border/60 bg-muted/50 px-2 py-1 text-xs font-medium text-foreground"
+                      >
+                        {t}%
+                        <button
+                          type="button"
+                          onClick={() => removeThreshold(t)}
+                          aria-label={`Remove ${t}%`}
+                          className="ml-0.5 rounded-sm text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No thresholds yet — add at least one.</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* ── Enforcement policy — full width ───────────────────────────────── */}
+        <div className="flex flex-col gap-4">
+          <SectionHeader
+            icon={ShieldAlert}
+            title="Enforcement policy"
+            subtitle="What the gateway does once the organization is over budget"
+            tag="On exceed"
+            tagVariant="brand"
+          />
+
+          <Card className={cn(
+            "flex flex-col overflow-hidden border transition-all duration-200",
+            policy !== "notify_only"
+              ? "border-l-[3px] border-l-brand shadow-sm shadow-brand-border/15"
+              : "border-border",
+          )}>
+            <CardHeader className="pb-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className={cn(
+                  "flex size-9 items-center justify-center rounded-xl border transition-all",
+                  policy !== "notify_only"
+                    ? "border-brand-border/50 bg-brand-subtle/50 text-brand-strong"
+                    : "border-border/60 bg-muted/60 text-muted-foreground",
+                )}>
+                  <ShieldAlert className="size-[18px]" />
+                </div>
+                {policy !== "notify_only" && (
+                  <span className="mt-1 size-2 shrink-0 rounded-full bg-emerald-500" />
                 )}
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Alert thresholds</CardTitle>
-            <CardDescription>
-              Email organization admins when spend crosses these percentages of
-              the monthly budget. Each threshold alerts once per billing period.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2.5">
-            <div className="flex gap-2">
-              <Input
-                value={thresholdDraft}
-                onChange={(e) => setThresholdDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addThreshold();
-                  }
-                }}
-                placeholder="Add a percentage (1–100)"
-                type="number"
-                min={1}
-                max={100}
-                className="max-w-56"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={addThreshold}
-                disabled={thresholdDraft.trim().length === 0}
-              >
-                Add
-              </Button>
-            </div>
-            {thresholds.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {thresholds.map((t) => (
-                  <Badge
-                    key={t}
-                    variant="secondary"
-                    className="gap-1 pr-1 font-normal"
-                  >
-                    {t}%
-                    <button
-                      type="button"
-                      onClick={() => removeThreshold(t)}
-                      aria-label={`Remove ${t}%`}
-                      className="rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </Badge>
-                ))}
+              <div className="mt-3">
+                <h3 className="text-sm font-semibold text-foreground">Over-budget behavior</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  The request that tips the budget over is always allowed. All subsequent requests
+                  in the period follow this policy.
+                </p>
               </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                No thresholds — add at least one.
+              <div className="mt-4">
+                <ActionGroup
+                  value={policy}
+                  onChange={(v) => setPolicy(v as EnforcementPolicy)}
+                  options={POLICY_OPTIONS}
+                />
+              </div>
+            </CardHeader>
+
+            <CardContent className="flex flex-col gap-4 border-t border-border/40 pt-4">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {POLICY_HELP[policy]}
               </p>
-            )}
-          </CardContent>
-        </Card>
+
+              {policy === "fallback_model" && (
+                <div className="flex flex-col gap-3 border-t border-border/40 pt-4">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Fallback model
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Over-budget requests are rerouted here. Only models from providers your
+                      organization has configured will appear.
+                    </p>
+                  </div>
+                  {catalog.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {catalog.map((m) => {
+                        const key = `${m.provider}/${m.model}`;
+                        const isSelected = fallbackKey === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setFallbackKey(isSelected ? "" : key)}
+                            className={cn(
+                              "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all",
+                              isSelected
+                                ? "border-brand-border/60 bg-brand-subtle/40"
+                                : "border-border bg-background hover:border-brand-border/30",
+                            )}
+                          >
+                            <span className="font-mono font-medium text-foreground">{m.model}</span>
+                            <span className="text-muted-foreground">{m.provider}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Model catalog unavailable.</p>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? "Saving…" : "Save budget settings"}
-        </Button>
+      {/* ── Sticky save footer ─────────────────────────────────────────────── */}
+      <div className={cn(
+        "sticky bottom-4 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-sm transition-all duration-300",
+        hasChanges
+          ? "border-brand-border/60 shadow-brand-border/20"
+          : "border-border/60 shadow-black/5",
+      )}>
+        <div className="flex items-center gap-2.5">
+          {hasChanges ? (
+            <>
+              <span className="size-2 animate-pulse rounded-full bg-brand" />
+              <span className="text-xs text-muted-foreground">Unsaved changes</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="size-4 text-emerald-500" />
+              <span className="text-xs text-muted-foreground">Settings saved</span>
+            </>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isPending || !hasChanges}
+            className="h-8 text-xs"
+            onClick={() => window.location.reload()}
+          >
+            Reset
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSave}
+            disabled={isPending || !hasChanges}
+            className="h-8 min-w-36 text-xs"
+          >
+            {isPending ? (
+              <span className="flex items-center gap-2">
+                <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Saving…
+              </span>
+            ) : (
+              "Save budget settings"
+            )}
+          </Button>
+        </div>
       </div>
     </div>
   );
 }
 
-const POLICY_HELP: Record<EnforcementPolicy, string> = {
-  notify_only: "Requests continue normally. Alerts are still sent.",
-  hard_stop: "Over-budget requests are blocked with 403 budget_exceeded.",
-  fallback_model:
-    "Over-budget requests are routed to the configured cheaper model. If it isn't available, the request is allowed (notify only).",
-};
+// ─── sub-components ────────────────────────────────────────────────────────
+
+function SectionHeader({
+  icon: Icon,
+  title,
+  subtitle,
+  tag,
+  tagVariant,
+}: {
+  icon: React.ElementType;
+  title: string;
+  subtitle: string;
+  tag: string;
+  tagVariant: "blue" | "brand";
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50">
+        <Icon className="size-4 text-muted-foreground" />
+      </div>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+          <span className={cn(
+            "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+            tagVariant === "blue"
+              ? "border-blue-200/60 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-400"
+              : "border-brand-border/50 bg-brand-subtle/60 text-brand-strong",
+          )}>
+            {tag}
+          </span>
+        </div>
+        <p className="text-xs text-muted-foreground">{subtitle}</p>
+      </div>
+      <div className="h-px flex-1 bg-border/60" />
+    </div>
+  );
+}
+
+function ActionGroup({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: ActionOption[];
+}) {
+  return (
+    <div className="flex w-full overflow-hidden rounded-lg border border-border">
+      {options.map((opt, i) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={cn(
+            "flex-1 py-2 text-xs font-medium transition-all whitespace-nowrap",
+            i !== 0 && "border-l border-border",
+            value === opt.value
+              ? (opt.activeStyle ?? "bg-foreground text-background")
+              : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}

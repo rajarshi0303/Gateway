@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { CircleDollarSign } from "lucide-react";
+import { CircleDollarSign, BarChart3, TrendingUp } from "lucide-react";
 
 import { backend } from "@/lib/backend/client";
 import {
@@ -44,8 +44,6 @@ async function fetchBudget(): Promise<{ data: BudgetResponse; error: string | nu
   }
 }
 
-// Model catalog for the fallback-model picker — same endpoint the routing-rules
-// page uses. Failure is non-fatal; the picker just shows "catalog unavailable".
 async function fetchCatalog(): Promise<CatalogModel[]> {
   try {
     const res = (await backend.get("/routing-rules/catalog")) as {
@@ -86,18 +84,36 @@ export default async function CostGovernancePage() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-6 py-8 sm:px-8">
         {error ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         ) : (
           <>
+            {/* Budget settings/config — always at the top */}
+            <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
+
+            {/* Budget status — only when enforcement is enabled */}
             {data.settings.enabled && (
               <section className="flex flex-col gap-4">
-                <h2 className="text-base font-semibold text-black dark:text-zinc-50">
-                  Budget status
-                </h2>
+                <div className="flex items-center gap-3">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50">
+                    <BarChart3 className="size-4 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-semibold text-foreground">Budget status</h2>
+                      <span className="rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400">
+                        Live
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Current period spend, enforcement status, and billing history.
+                    </p>
+                  </div>
+                  <div className="h-px flex-1 bg-border/60" />
+                </div>
                 <BudgetStatusPanel
                   status={data.status}
                   recentActions={data.recentActions}
@@ -106,14 +122,27 @@ export default async function CostGovernancePage() {
               </section>
             )}
 
+            {/* Spend forecast */}
             <section className="flex flex-col gap-4">
-              <h2 className="text-base font-semibold text-black dark:text-zinc-50">
-                Spend forecast
-              </h2>
+              <div className="flex items-center gap-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50">
+                  <TrendingUp className="size-4 text-muted-foreground" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-semibold text-foreground">Spend forecast</h2>
+                    <span className="rounded-full border border-brand-border/50 bg-brand-subtle/60 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+                      Daily
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Projected month-end cost · updated daily based on usage trends.
+                  </p>
+                </div>
+                <div className="h-px flex-1 bg-border/60" />
+              </div>
               <ForecastPanel />
             </section>
-
-            <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
           </>
         )}
       </div>
