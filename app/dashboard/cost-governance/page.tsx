@@ -3,11 +3,14 @@ import { redirect } from "next/navigation";
 import { CircleDollarSign, BarChart3, TrendingUp } from "lucide-react";
 
 import { backend } from "@/lib/backend/client";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   budgetResponseSchema,
   type BudgetResponse,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
+
+type ProviderKeysResponse = { data: Array<{ provider: string }> };
 import { CostGovernanceForm } from "./cost-governance-form";
 import { BudgetStatusPanel } from "./budget-status";
 import { BillingHistory } from "./billing-history";
@@ -46,10 +49,28 @@ async function fetchBudget(): Promise<{ data: BudgetResponse; error: string | nu
 
 async function fetchCatalog(): Promise<CatalogModel[]> {
   try {
-    const res = (await backend.get("/routing-rules/catalog")) as {
-      data?: CatalogModel[];
-    };
-    return res?.data ?? [];
+    const supabase = getSupabaseAdmin();
+    const [providerKeysRes, { data: models, error: dbError }] = await Promise.all([
+      (backend.get("/provider-keys") as Promise<ProviderKeysResponse>).catch(
+        () => ({ data: [] as Array<{ provider: string }> }),
+      ),
+      supabase
+        .from("model_pricing")
+        .select("model_name, provider")
+        .in("provider", ["openai", "anthropic"])
+        .order("provider")
+        .order("model_name"),
+    ]);
+    if (dbError) return [];
+    const connectedProviders = new Set(
+      (providerKeysRes.data ?? []).map((k) => k.provider),
+    );
+    return (models ?? [])
+      .filter((m) => connectedProviders.has(m.provider))
+      .map((m) => ({
+        model: m.model_name,
+        provider: m.provider as "openai" | "anthropic",
+      }));
   } catch {
     return [];
   }
