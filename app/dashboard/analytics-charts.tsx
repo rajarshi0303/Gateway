@@ -175,7 +175,7 @@ const axisProps = {
 function AreaGradient({
   id,
   color,
-  opacity = 0.25,
+  opacity = 0.40,
 }: {
   id: string;
   color: string;
@@ -185,7 +185,7 @@ function AreaGradient({
     <defs>
       <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor={color} stopOpacity={opacity} />
-        <stop offset="85%" stopColor={color} stopOpacity={0.04} />
+        <stop offset="55%" stopColor={color} stopOpacity={opacity * 0.25} />
         <stop offset="100%" stopColor={color} stopOpacity={0} />
       </linearGradient>
     </defs>
@@ -228,15 +228,16 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight">
+            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
               {title}
             </CardTitle>
-            <CardDescription className="text-xs">{description}</CardDescription>
+            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">{description}</CardDescription>
           </div>
           {headerRight}
         </div>
@@ -274,7 +275,7 @@ export function CostOverTimeChart({
         data={data}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
-        <AreaGradient id="costFill" color="var(--primary)" opacity={0.32} />
+        <AreaGradient id="costFill" color="var(--chart-line)" opacity={0.45} />
         <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="bucket"
@@ -290,16 +291,16 @@ export function CostOverTimeChart({
           contentStyle={tooltipStyle}
           labelFormatter={(v) => formatBucket(String(v), bucket)}
           formatter={(value) => [formatCostUsd(Number(value)), "Cost"]}
-          cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeOpacity: 0.5 }}
+          cursor={{ stroke: "var(--chart-line)", strokeWidth: 1, strokeOpacity: 0.5 }}
         />
         <Area
           type="monotone"
           dataKey="cost"
-          stroke="var(--primary)"
+          stroke="var(--chart-line)"
           strokeWidth={2.5}
           fill="url(#costFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--primary)" }}
+          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-line)" }}
         />
       </AreaChart>
     </ChartCard>
@@ -419,7 +420,7 @@ export function LatencyTrendChart({
         data={data}
         margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
       >
-        <AreaGradient id="latencyFill" color="var(--primary)" opacity={0.22} />
+        <AreaGradient id="latencyFill" color="var(--chart-line)" opacity={0.30} />
         <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
         <XAxis
           dataKey="bucket"
@@ -440,16 +441,16 @@ export function LatencyTrendChart({
             `${numberFormatter.format(Math.round(Number(value)))} ms`,
             "Avg latency",
           ]}
-          cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeOpacity: 0.4 }}
+          cursor={{ stroke: "var(--chart-line)", strokeWidth: 1, strokeOpacity: 0.4 }}
         />
         <Area
           type="monotone"
           dataKey="avg_latency"
-          stroke="var(--primary)"
+          stroke="var(--chart-line)"
           strokeWidth={2.5}
           fill="url(#latencyFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--primary)" }}
+          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-line)" }}
           connectNulls
         />
       </AreaChart>
@@ -518,15 +519,16 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
   })();
 
   return (
-    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight">
+            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
               Failures
             </CardTitle>
-            <CardDescription className="text-xs">
+            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">
               {FAILURE_DESCRIPTIONS[mode]}
             </CardDescription>
           </div>
@@ -672,15 +674,16 @@ export function DimensionBreakdownChart({
     .slice(0, 10);
 
   return (
-    <Card className="relative overflow-hidden transition-shadow duration-200 hover:shadow-md">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-primary/50 to-transparent" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight">
+            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
               {MEASURE_LABELS[measure]} by {DIMENSION_LABELS[dimension]}
             </CardTitle>
-            <CardDescription className="text-xs">
+            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">
               {isCost
                 ? "Spend attributed by dimension (USD)."
                 : "Request volume attributed by dimension."}
@@ -765,7 +768,7 @@ export function DimensionBreakdownChart({
               />
               <Bar
                 dataKey="value"
-                fill="var(--primary)"
+                fill="var(--chart-bar)"
                 radius={[0, 4, 4, 0]}
               />
             </BarChart>

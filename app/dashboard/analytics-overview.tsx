@@ -169,7 +169,7 @@ export function AnalyticsOverview() {
   return (
     <div className="flex flex-col gap-8">
       {/* ── Toolbar ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-sm ring-1 ring-primary/8 dark:ring-primary/12">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E0D4C4] bg-[#FEFDFB] px-4 py-3 shadow-sm dark:border-border/60 dark:bg-card/80">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
             <SlidersHorizontal className="size-3.5" />
@@ -290,11 +290,11 @@ function LoadingSkeleton() {
 
 function SectionLabel() {
   return (
-    <div className="flex items-start gap-3 border-b border-border/40 pb-4">
-      <div className="mt-[3px] h-[18px] w-0.5 shrink-0 animate-pulse rounded-full bg-muted" />
+    <div className="flex items-start gap-3 border-b border-[#E0D4C4] pb-4 dark:border-border/40">
+      <div className="mt-[3px] h-5 w-1 shrink-0 animate-pulse rounded-sm bg-[#D4C4B0] dark:bg-muted" />
       <div className="flex flex-col gap-1.5">
-        <div className="h-3.5 w-28 animate-pulse rounded bg-muted" />
-        <div className="h-2.5 w-44 animate-pulse rounded bg-muted" />
+        <div className="h-3.5 w-28 animate-pulse rounded bg-[#EDE5DA] dark:bg-muted" />
+        <div className="h-2.5 w-44 animate-pulse rounded bg-[#EDE5DA] dark:bg-muted" />
       </div>
     </div>
   );
@@ -313,14 +313,14 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex items-start gap-3 border-b border-border/50 pb-4">
-        <div className="mt-[2px] h-5 w-[3px] shrink-0 rounded-sm bg-primary" />
+      <div className="flex items-start gap-3.5 border-b border-[#E0D4C4] pb-4 dark:border-border/40">
+        <div className="mt-[3px] h-5 w-1 shrink-0 rounded-sm bg-[#8B7355] dark:bg-primary" />
         <div className="flex flex-col gap-0.5">
-          <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+          <h2 className="text-[15px] font-semibold tracking-tight text-[#2C2C2C] dark:text-foreground">
             {title}
           </h2>
           {description && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-xs leading-relaxed text-[#999999] dark:text-muted-foreground">
               {description}
             </p>
           )}
