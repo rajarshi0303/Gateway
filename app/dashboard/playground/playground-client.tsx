@@ -3,14 +3,16 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  BookOpen,
   Code2,
   Eye,
+  FileText,
+  Lightbulb,
   Send,
   Sparkles,
   Square,
   Trash2,
   Wrench,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +23,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -60,7 +68,7 @@ import {
   ImageUrlRow,
   StagedThumbnails,
 } from "./components/image-attachment-bar";
-import { InspectTabs } from "./components/inspect-tabs";
+import { InspectTabs, type InspectTab } from "./components/inspect-tabs";
 import type { PromptTemplate } from "./template-state";
 import type {
   Message,
@@ -186,8 +194,9 @@ export function PlaygroundClient({
     clearAttachments,
   } = useImageAttachments();
 
-  // ── Inspector / code side panel ───────────────────────────────────────────
-  const [sidePanel, setSidePanel] = useState<"request" | "response" | "code" | null>(null);
+  // ── Inspector / code dialog ───────────────────────────────────────────────
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [inspectTab, setInspectTab] = useState<InspectTab>("request");
   const [lastRequestBody, setLastRequestBody] = useState<Record<string, unknown> | null>(null);
   const [lastResponseData, setLastResponseData] = useState<{
     content: string;
@@ -431,8 +440,309 @@ export function PlaygroundClient({
     lastMsg?.role === "assistant" && lastMsg.toolCalls?.length ? lastMsg.toolCalls : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className={cn("grid items-start gap-6", sidePanel ? "lg:grid-cols-[2fr_3fr_2fr]" : "lg:grid-cols-[2fr_5fr]")}>
+    <div className="flex flex-col gap-0">
+      <div className="grid items-start gap-5 lg:grid-cols-[1fr_480px]">
+        {/* ── Conversation panel ── */}
+        <Card className="flex min-h-[calc(100vh-280px)] flex-col overflow-hidden border-border/60 shadow-sm">
+          <CardHeader className="flex-none border-b border-border/60 bg-linear-to-r from-brand-subtle/30 to-transparent py-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <div className="flex size-6 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle shadow-sm">
+                  <Sparkles className="size-3 text-brand-strong" />
+                </div>
+                Conversation
+              </CardTitle>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setInspectTab("request"); setInspectOpen(true); }}
+                  className={cn(
+                    "h-7 gap-1.5 rounded-md px-2.5 text-xs transition-all",
+                    inspectOpen && inspectTab !== "code"
+                      ? "bg-brand-subtle text-brand-strong"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Eye className="size-3.5" />
+                  Inspect
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { setInspectTab("code"); setInspectOpen(true); }}
+                  className={cn(
+                    "h-7 gap-1.5 rounded-md px-2.5 text-xs transition-all",
+                    inspectOpen && inspectTab === "code"
+                      ? "bg-brand-subtle text-brand-strong"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  <Code2 className="size-3.5" />
+                  Code
+                </Button>
+                {messages.length > 0 && !isStreaming && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClear}
+                    className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <Trash2 className="size-3.5" />
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
+            {/* ── Transcript ── */}
+            <div className="flex-1 overflow-y-auto rounded-lg bg-muted/15 p-4 ring-1 ring-inset ring-border/40">
+              {messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+                  <div className="relative flex size-16 items-center justify-center rounded-2xl border border-brand-border/80 bg-linear-to-br from-brand-subtle to-brand-subtle/40 shadow-md shadow-brand-border/40">
+                    <Sparkles className="size-7 text-brand-strong" />
+                    <div className="absolute inset-0 rounded-2xl bg-linear-to-br from-white/40 to-transparent" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <p className="text-base font-semibold text-foreground">
+                      Start a conversation
+                    </p>
+                    <p className="mx-auto max-w-xs text-sm text-muted-foreground">
+                      Send any prompt through the gateway. Inspect latency, token cost, and routing in the side panel.
+                    </p>
+                  </div>
+                  <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+                    {EXAMPLE_PROMPTS.map((ex, idx) => {
+                      const icons = [BookOpen, Code2, FileText, Lightbulb];
+                      const Icon = icons[idx % icons.length];
+                      return (
+                        <button
+                          key={ex.label}
+                          type="button"
+                          onClick={() => setInput(ex.prompt)}
+                          disabled={isStreaming}
+                          className="group flex flex-col items-start gap-2 rounded-xl border border-border/70 bg-background px-4 py-3.5 text-left shadow-sm transition-all hover:border-brand-border hover:bg-linear-to-br hover:from-brand-subtle/50 hover:to-brand-subtle/10 hover:shadow-md disabled:opacity-50"
+                        >
+                          <Icon className="size-4 text-muted-foreground/60 transition-colors group-hover:text-brand-strong" />
+                          <div>
+                            <span className="block text-sm font-medium text-foreground transition-colors group-hover:text-brand-strong">
+                              {ex.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {ex.description}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {messages.map((msg, i) => {
+                    const isLast = i === messages.length - 1;
+
+                    // Tool result message
+                    if (msg.role === "tool") {
+                      return (
+                        <div key={i} className="flex gap-2.5 justify-start">
+                          <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px]">
+                            <Wrench className="size-3 text-muted-foreground" />
+                          </div>
+                          <div className="max-w-[80%] rounded-xl border border-border/50 bg-muted/30 px-3.5 py-2.5 text-xs">
+                            <p className="mb-1 font-mono font-semibold text-foreground">
+                              {msg.toolName ?? msg.tool_call_id} result
+                            </p>
+                            <pre className="wrap-break-word whitespace-pre-wrap font-sans text-muted-foreground">
+                              {msg.content || "(empty)"}
+                            </pre>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    const textContent = contentText(msg.content);
+                    const userImages = msg.role === "user" ? contentImages(msg.content) : [];
+
+                    return (
+                      <Fragment key={i}>
+                        <div
+                          className={cn(
+                            "flex gap-2.5",
+                            msg.role === "user" ? "justify-end" : "justify-start",
+                          )}
+                        >
+                          {msg.role === "assistant" && (
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm">
+                              <Sparkles className="size-3.5 text-brand-strong" />
+                            </div>
+                          )}
+                          <div
+                            className={cn(
+                              "max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm",
+                              msg.role === "user"
+                                ? "rounded-tr-sm border border-brand-border/80 bg-linear-to-br from-brand-subtle to-brand-subtle/60 text-foreground"
+                                : "rounded-tl-sm border border-border/60 bg-linear-to-br from-brand-subtle/20 via-background to-background text-foreground",
+                            )}
+                          >
+                            {/* Text content */}
+                            {textContent.length > 0 && (
+                              <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
+                                {textContent}
+                                {isLast && msg.role === "assistant" && isStreaming && (
+                                  <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
+                                )}
+                              </pre>
+                            )}
+                            {/* Image attachments (user messages) */}
+                            {userImages.length > 0 && (
+                              <div className={cn("flex flex-wrap gap-2", textContent.length > 0 && "mt-2")}>
+                                {userImages.map((src, ii) => (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img
+                                    key={ii}
+                                    src={src}
+                                    alt="attachment"
+                                    className="max-h-48 rounded-lg border border-border object-contain"
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            {/* Tool calls */}
+                            {msg.role === "assistant" && msg.toolCalls && msg.toolCalls.length > 0 && (
+                              <ToolCallList
+                                calls={msg.toolCalls}
+                                className={cn(msg.content.length > 0 && "mt-2")}
+                              />
+                            )}
+                            {/* Streaming spinner when content and tool calls are both empty */}
+                            {msg.role === "assistant" &&
+                              msg.content.length === 0 &&
+                              (!msg.toolCalls || msg.toolCalls.length === 0) && (
+                                <div className="flex items-center gap-1.5 py-1.5">
+                                  <span className="size-2 animate-bounce rounded-full bg-brand/70 [animation-delay:-0.3s]" />
+                                  <span className="size-2 animate-bounce rounded-full bg-brand/70 [animation-delay:-0.15s]" />
+                                  <span className="size-2 animate-bounce rounded-full bg-brand/70" />
+                                </div>
+                              )}
+                          </div>
+                          {msg.role === "user" && (
+                            <div className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted text-[10px] font-semibold text-muted-foreground shadow-sm">
+                              You
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Tool result inputs — shown below the last assistant message with tool calls */}
+                        {isLast &&
+                          msg.role === "assistant" &&
+                          pendingToolCalls &&
+                          !isStreaming && (
+                            <ToolResultInputs
+                              toolCalls={pendingToolCalls}
+                              onSubmit={submitToolResults}
+                              disabled={isStreaming}
+                            />
+                          )}
+                      </Fragment>
+                    );
+                  })}
+                  {/* Anchor for auto-scroll */}
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+
+            {/* ── Usage stats + logs link ── */}
+            {usage && !isStreaming && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <UsageBadges usage={usage} />
+                </div>
+                <Link
+                  href="/dashboard/request-logs"
+                  className="text-xs font-medium text-brand-strong hover:underline"
+                >
+                  View in Request Logs →
+                </Link>
+              </div>
+            )}
+
+            {/* ── Error ── */}
+            {error && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
+            {/* ── Input area ── */}
+            <div className="rounded-xl border border-border/70 bg-background shadow-sm transition-all duration-200 focus-within:border-brand-border focus-within:shadow-md focus-within:shadow-brand/10 focus-within:ring-2 focus-within:ring-brand/15">
+              {/* Staged image attachments */}
+              <StagedThumbnails
+                attachments={attachments}
+                onRemove={removeAttachment}
+                className="px-3 pt-3"
+              />
+              <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onPaste={(e) => {
+                  if (visionEnabled) handlePaste(e);
+                }}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    void handleSend();
+                  }
+                }}
+                placeholder="Type a message…"
+                className="min-h-20 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+                disabled={isStreaming}
+              />
+              {/* Image URL input */}
+              {visionEnabled && showUrlInput && (
+                <ImageUrlRow
+                  urlInput={urlInput}
+                  setUrlInput={setUrlInput}
+                  onAdd={addUrlAttachment}
+                  className="px-3 pb-2"
+                />
+              )}
+              <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+                <div className="flex items-center gap-1.5">
+                  {visionEnabled && (
+                    <ImageButtons
+                      fileInputRef={fileInputRef}
+                      onFiles={addFiles}
+                      onToggleUrl={() => setShowUrlInput((v) => !v)}
+                      disabled={isStreaming}
+                    />
+                  )}
+                  <span className="text-[11px] text-muted-foreground">
+                    ⌘↵ / Ctrl+↵ to send
+                  </span>
+                </div>
+                {isStreaming ? (
+                  <Button variant="outline" size="sm" onClick={handleStop}>
+                    <Square className="size-3.5" />
+                    Stop
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={handleSend}
+                    disabled={input.trim().length === 0 && attachments.length === 0}
+                  >
+                    <Send className="size-3.5" />
+                    Send
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* ── Settings panel ── */}
         <PlaygroundSettingsPanel
           controller={settings}
@@ -527,329 +837,27 @@ export function PlaygroundClient({
             </div>
           }
         />
-
-        {/* ── Conversation panel ── */}
-        <Card className="flex min-h-[600px] flex-col">
-          <CardHeader className="flex-none">
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="size-4 text-brand-strong" />
-                Conversation
-              </CardTitle>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSidePanel((v) => (v === "request" || v === "response") ? null : "request")}
-                  className={cn(
-                    "h-7 gap-1.5 text-xs",
-                    (sidePanel === "request" || sidePanel === "response")
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Eye className="size-3.5" />
-                  Inspect
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSidePanel((v) => v === "code" ? null : "code")}
-                  className={cn(
-                    "h-7 gap-1.5 text-xs",
-                    sidePanel === "code"
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Code2 className="size-3.5" />
-                  Code
-                </Button>
-                {messages.length > 0 && !isStreaming && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleClear}
-                    className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <Trash2 className="size-3.5" />
-                    Clear
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
-            {/* ── Transcript ── */}
-            <div className="flex-1 overflow-y-auto rounded-lg border border-border/50 bg-muted/20 p-4">
-              {messages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-                  <div className="flex size-14 items-center justify-center rounded-2xl border border-brand-border bg-brand-subtle text-brand-strong shadow-sm">
-                    <Sparkles className="size-6" />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <p className="text-base font-semibold text-foreground">
-                      Start a conversation
-                    </p>
-                    <p className="mx-auto max-w-xs text-sm text-muted-foreground">
-                      Send a prompt through the gateway, or pick an example below to get going.
-                    </p>
-                  </div>
-                  <div className="grid w-full max-w-md grid-cols-1 gap-2 sm:grid-cols-2">
-                    {EXAMPLE_PROMPTS.map((ex) => (
-                      <button
-                        key={ex.label}
-                        type="button"
-                        onClick={() => setInput(ex.prompt)}
-                        disabled={isStreaming}
-                        className="group flex flex-col items-start gap-0.5 rounded-lg border border-border bg-background px-3.5 py-2.5 text-left transition-colors hover:border-brand-border hover:bg-brand-subtle/50 disabled:opacity-50"
-                      >
-                        <span className="text-sm font-medium text-foreground group-hover:text-brand-strong">
-                          {ex.label}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {ex.description}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {messages.map((msg, i) => {
-                    const isLast = i === messages.length - 1;
-
-                    // Tool result message
-                    if (msg.role === "tool") {
-                      return (
-                        <div key={i} className="flex gap-2.5 justify-start">
-                          <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-background text-[10px]">
-                            <Wrench className="size-3 text-muted-foreground" />
-                          </div>
-                          <div className="max-w-[80%] rounded-xl border border-border/50 bg-muted/30 px-3.5 py-2.5 text-xs">
-                            <p className="mb-1 font-mono font-semibold text-foreground">
-                              {msg.toolName ?? msg.tool_call_id} result
-                            </p>
-                            <pre className="wrap-break-word whitespace-pre-wrap font-sans text-muted-foreground">
-                              {msg.content || "(empty)"}
-                            </pre>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    const textContent = contentText(msg.content);
-                    const userImages = msg.role === "user" ? contentImages(msg.content) : [];
-
-                    return (
-                      <Fragment key={i}>
-                        <div
-                          className={cn(
-                            "flex gap-2.5",
-                            msg.role === "user" ? "justify-end" : "justify-start",
-                          )}
-                        >
-                          {msg.role === "assistant" && (
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-subtle text-brand-strong">
-                              <Sparkles className="size-3.5" />
-                            </div>
-                          )}
-                          <div
-                            className={cn(
-                              "max-w-[80%] rounded-2xl px-4 py-2.5 text-sm shadow-sm",
-                              msg.role === "user"
-                                ? "rounded-tr-sm border border-brand-border bg-brand-subtle text-foreground"
-                                : "rounded-tl-sm border border-border bg-background text-foreground",
-                            )}
-                          >
-                            {/* Text content */}
-                            {textContent.length > 0 && (
-                              <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
-                                {textContent}
-                                {isLast && msg.role === "assistant" && isStreaming && (
-                                  <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
-                                )}
-                              </pre>
-                            )}
-                            {/* Image attachments (user messages) */}
-                            {userImages.length > 0 && (
-                              <div className={cn("flex flex-wrap gap-2", textContent.length > 0 && "mt-2")}>
-                                {userImages.map((src, ii) => (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    key={ii}
-                                    src={src}
-                                    alt="attachment"
-                                    className="max-h-48 rounded-lg border border-border object-contain"
-                                  />
-                                ))}
-                              </div>
-                            )}
-                            {/* Tool calls */}
-                            {msg.role === "assistant" && msg.toolCalls && msg.toolCalls.length > 0 && (
-                              <ToolCallList
-                                calls={msg.toolCalls}
-                                className={cn(msg.content.length > 0 && "mt-2")}
-                              />
-                            )}
-                            {/* Streaming spinner when content and tool calls are both empty */}
-                            {msg.role === "assistant" &&
-                              msg.content.length === 0 &&
-                              (!msg.toolCalls || msg.toolCalls.length === 0) && (
-                                <div className="flex items-center gap-1 py-1">
-                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]" />
-                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]" />
-                                  <span className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60" />
-                                </div>
-                              )}
-                          </div>
-                          {msg.role === "user" && (
-                            <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-semibold text-muted-foreground">
-                              You
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Tool result inputs — shown below the last assistant message with tool calls */}
-                        {isLast &&
-                          msg.role === "assistant" &&
-                          pendingToolCalls &&
-                          !isStreaming && (
-                            <ToolResultInputs
-                              toolCalls={pendingToolCalls}
-                              onSubmit={submitToolResults}
-                              disabled={isStreaming}
-                            />
-                          )}
-                      </Fragment>
-                    );
-                  })}
-                  {/* Anchor for auto-scroll */}
-                  <div ref={bottomRef} />
-                </div>
-              )}
-            </div>
-
-            {/* ── Usage stats + logs link ── */}
-            {usage && !isStreaming && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <UsageBadges usage={usage} />
-                </div>
-                <Link
-                  href="/dashboard/request-logs"
-                  className="text-xs font-medium text-brand-strong hover:underline"
-                >
-                  View in Request Logs →
-                </Link>
-              </div>
-            )}
-
-            {/* ── Error ── */}
-            {error && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                {error}
-              </div>
-            )}
-
-            {/* ── Input area ── */}
-            <div className="rounded-xl border border-border bg-background shadow-sm transition-colors focus-within:border-brand-border focus-within:ring-2 focus-within:ring-brand/20">
-              {/* Staged image attachments */}
-              <StagedThumbnails
-                attachments={attachments}
-                onRemove={removeAttachment}
-                className="px-3 pt-3"
-              />
-              <Textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onPaste={(e) => {
-                  if (visionEnabled) handlePaste(e);
-                }}
-                onKeyDown={(e) => {
-                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                    e.preventDefault();
-                    void handleSend();
-                  }
-                }}
-                placeholder="Type a message…"
-                className="min-h-20 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
-                disabled={isStreaming}
-              />
-              {/* Image URL input */}
-              {visionEnabled && showUrlInput && (
-                <ImageUrlRow
-                  urlInput={urlInput}
-                  setUrlInput={setUrlInput}
-                  onAdd={addUrlAttachment}
-                  className="px-3 pb-2"
-                />
-              )}
-              <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
-                <div className="flex items-center gap-1.5">
-                  {visionEnabled && (
-                    <ImageButtons
-                      fileInputRef={fileInputRef}
-                      onFiles={addFiles}
-                      onToggleUrl={() => setShowUrlInput((v) => !v)}
-                      disabled={isStreaming}
-                    />
-                  )}
-                  <span className="text-[11px] text-muted-foreground">
-                    ⌘↵ / Ctrl+↵ to send
-                  </span>
-                </div>
-                {isStreaming ? (
-                  <Button variant="outline" size="sm" onClick={handleStop}>
-                    <Square className="size-3.5" />
-                    Stop
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={handleSend}
-                    disabled={input.trim().length === 0 && attachments.length === 0}
-                  >
-                    <Send className="size-3.5" />
-                    Send
-                  </Button>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ── Side panel (Inspector + Code) ── */}
-        {sidePanel && (
-          <Card className="lg:sticky lg:top-6 h-fit gap-0 overflow-hidden py-0">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <InspectTabs active={sidePanel} onChange={setSidePanel} />
-              <button
-                type="button"
-                onClick={() => setSidePanel(null)}
-                className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="p-4">
-              {sidePanel === "request" && <RequestInspect body={lastRequestBody} />}
-
-              {sidePanel === "response" && <ResponseInspect data={lastResponseData} />}
-
-              {sidePanel === "code" && (
-                <PlaygroundCode
-                  headless
-                  {...buildCodeProps(currentSettings, { model, gatewayUrl, messages: codeMessages })}
-                />
-              )}
-            </div>
-          </Card>
-        )}
       </div>
+
+      {/* ── Inspect / Code dialog ── */}
+      <Dialog open={inspectOpen} onOpenChange={setInspectOpen}>
+        <DialogContent className="sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="text-base">Inspector</DialogTitle>
+          </DialogHeader>
+          <InspectTabs active={inspectTab} onChange={setInspectTab} />
+          <div className="max-h-[70vh] overflow-auto">
+            {inspectTab === "request" && <RequestInspect body={lastRequestBody} />}
+            {inspectTab === "response" && <ResponseInspect data={lastResponseData} />}
+            {inspectTab === "code" && (
+              <PlaygroundCode
+                headless
+                {...buildCodeProps(currentSettings, { model, gatewayUrl, messages: codeMessages })}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

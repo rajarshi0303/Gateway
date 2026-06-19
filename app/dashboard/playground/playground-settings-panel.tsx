@@ -93,14 +93,16 @@ export function PlaygroundSettingsPanel({
   const isStreaming = disabled;
 
   return (
-    <Card className="lg:sticky lg:top-6 h-fit gap-4 py-5">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <SlidersHorizontal className="size-4 text-muted-foreground" />
+    <Card className="lg:sticky lg:top-6 h-fit gap-0 overflow-hidden border-border/60 py-0 shadow-sm">
+      <CardHeader className="border-b border-border/60 bg-linear-to-r from-muted/60 to-transparent py-3">
+        <CardTitle className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <div className="flex size-6 items-center justify-center rounded-lg border border-border/60 bg-background shadow-sm">
+            <SlidersHorizontal className="size-3 text-muted-foreground" />
+          </div>
           Settings
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+      <CardContent className="flex flex-col gap-4 p-4">
         {/* ── Templates ── */}
         <PlaygroundTemplates
           templates={templatesProps.templates}
