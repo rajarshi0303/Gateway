@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { CircleDollarSign } from "lucide-react";
 
 import { backend } from "@/lib/backend/client";
 import {
@@ -67,46 +68,55 @@ export default async function CostGovernancePage() {
   ]);
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-12">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-black dark:text-zinc-50">
-          Cost Governance
-        </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Control AI spending with a monthly budget, enforcement policy, and spend
-          alerts — enforced automatically on every request.
-        </p>
+    <main className="flex w-full flex-1 flex-col">
+      {/* Branded page header */}
+      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
+            <CircleDollarSign className="size-5 text-brand-strong" />
+          </div>
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-foreground">
+              Cost governance
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Monthly budgets · Spend alerts · Enforcement policies
+            </p>
+          </div>
+        </div>
       </div>
 
-      {error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          {error}
-        </div>
-      ) : (
-        <>
-          {data.settings.enabled && (
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-8">
+        {error ? (
+          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {error}
+          </div>
+        ) : (
+          <>
+            {data.settings.enabled && (
+              <section className="flex flex-col gap-4">
+                <h2 className="text-base font-semibold text-black dark:text-zinc-50">
+                  Budget status
+                </h2>
+                <BudgetStatusPanel
+                  status={data.status}
+                  recentActions={data.recentActions}
+                />
+                <BillingHistory />
+              </section>
+            )}
+
             <section className="flex flex-col gap-4">
               <h2 className="text-base font-semibold text-black dark:text-zinc-50">
-                Budget status
+                Spend forecast
               </h2>
-              <BudgetStatusPanel
-                status={data.status}
-                recentActions={data.recentActions}
-              />
-              <BillingHistory />
+              <ForecastPanel />
             </section>
-          )}
 
-          <section className="flex flex-col gap-4">
-            <h2 className="text-base font-semibold text-black dark:text-zinc-50">
-              Spend forecast
-            </h2>
-            <ForecastPanel />
-          </section>
-
-          <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
-        </>
-      )}
+            <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
+          </>
+        )}
+      </div>
     </main>
   );
 }

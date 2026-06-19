@@ -60,39 +60,25 @@ export default async function TeamPage() {
   const adminCount = members.filter((m) => m.role === "admin").length;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-      {/* ── Page header ── */}
-      <header className="relative overflow-hidden rounded-xl border border-border/60 bg-card px-6 py-7 shadow-sm">
-        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-amber-500/5 blur-3xl dark:bg-amber-400/8" />
-        <div className="relative flex items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border bg-brand-subtle text-brand-strong">
-            <Users className="size-5" />
+    <main className="flex w-full flex-1 flex-col">
+      {/* Branded page header */}
+      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
+            <Users className="size-5 text-brand-strong" />
           </div>
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                Team
-              </h1>
-              <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {members.length} {members.length === 1 ? "member" : "members"}
-              </span>
-              {adminCount > 0 ? (
-                <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  {adminCount} {adminCount === 1 ? "admin" : "admins"}
-                </span>
-              ) : null}
-              {pending.length > 0 ? (
-                <span className="rounded-full border border-brand-border bg-brand-subtle px-2 py-0.5 text-[11px] font-medium text-brand-strong">
-                  {pending.length} pending
-                </span>
-              ) : null}
-            </div>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Manage members and invitations for your organization.
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-foreground">
+              Team
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Manage members and invitations · {members.length} {members.length === 1 ? "member" : "members"}{pending.length > 0 ? ` · ${pending.length} pending` : ""}
             </p>
           </div>
         </div>
-      </header>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-6 sm:px-8">
 
       {/* ── Invite a user ── */}
       <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
@@ -143,6 +129,7 @@ export default async function TeamPage() {
         </div>
         <MembersTable members={members} currentUserId={userId} />
       </section>
+      </div>
     </main>
   );
 }
