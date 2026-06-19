@@ -1,7 +1,6 @@
 // Pure helpers + constants shared across the playground (chat) and compare
 // clients and the extracted settings/request modules. No React, no JSX.
 
-import { PLAYGROUND_MODEL_GROUPS } from "./models";
 import type {
   ApiMessage,
   Attachment,
@@ -86,10 +85,16 @@ export function toApiMessages(msgs: Message[]): ApiMessage[] {
   });
 }
 
-export function modelProvider(modelId: string): "openai" | "anthropic" | "google" | null {
-  for (const g of PLAYGROUND_MODEL_GROUPS) {
-    if (g.models.some((m) => m.id === modelId)) return g.key;
-  }
+export function modelProvider(modelId: string): "openai" | "anthropic" | null {
+  if (modelId.startsWith("claude-")) return "anthropic";
+  if (
+    modelId.startsWith("gpt-") ||
+    modelId.startsWith("o1") ||
+    modelId.startsWith("o3") ||
+    modelId.startsWith("o4") ||
+    modelId === "auto"
+  )
+    return "openai";
   return null;
 }
 

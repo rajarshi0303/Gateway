@@ -6,8 +6,7 @@
 // client so both render an identical settings panel from one source of truth.
 
 import { useEffect, useState } from "react";
-import { DEFAULT_MODEL, PLAYGROUND_MODEL_GROUPS } from "./models";
-import type { RoutingGoal } from "./models";
+import type { PlaygroundModelGroup, RoutingGoal } from "./models";
 import { modelProvider } from "./playground-helpers";
 import type { FallbackTarget, ToolChoice, ToolDef } from "./types";
 import type { PromptTemplate } from "./template-state";
@@ -103,15 +102,16 @@ export type PlaygroundSettingsController = {
 };
 
 export function usePlaygroundSettings(opts: {
+  modelGroups: PlaygroundModelGroup[];
   initialTemplates: PromptTemplate[];
   // Invoked when API mode switches to "responses" (chat client clears staged
   // images, which is conversation-specific and stays in that component).
   onApiModeChangeToResponses?: () => void;
 }): PlaygroundSettingsController {
-  const { initialTemplates, onApiModeChangeToResponses } = opts;
+  const { modelGroups, initialTemplates, onApiModeChangeToResponses } = opts;
 
   // ── Core ──
-  const [model, setModel] = useState<string>(DEFAULT_MODEL);
+  const [model, setModel] = useState<string>(playgroundSettingsSchema.parse({}).model);
   // ── Intelligent routing (model "auto") ──
   const [routingGoal, setRoutingGoal] = useState(DEFAULT_PLAYGROUND_SETTINGS.routingGoal);
   const [routingTask, setRoutingTask] = useState(DEFAULT_PLAYGROUND_SETTINGS.routingTask);
@@ -158,7 +158,7 @@ export function usePlaygroundSettings(opts: {
   // model. Handled in the handler (not an effect) to avoid cascading renders.
   function handleApiModeChange(newMode: "chat" | "responses") {
     if (newMode === "responses" && modelProvider(model) !== "openai") {
-      const firstOpenAI = PLAYGROUND_MODEL_GROUPS.find((g) => g.key === "openai")?.models[0]?.id;
+      const firstOpenAI = modelGroups.find((g) => g.key === "openai")?.models[0]?.id;
       if (firstOpenAI) setModel(firstOpenAI);
     }
     if (newMode === "responses") onApiModeChangeToResponses?.();

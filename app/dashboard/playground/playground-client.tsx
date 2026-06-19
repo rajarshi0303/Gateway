@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
@@ -42,8 +42,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
-import { AUTO_MODEL, PLAYGROUND_MODEL_GROUPS, ROUTING_GOALS, modelSupportsVision } from "./models";
-import type { RoutingGoal } from "./models";
+import { AUTO_MODEL, ROUTING_GOALS } from "./models";
+import type { PlaygroundModelGroup, RoutingGoal } from "./models";
 import {
   buildUserContent,
   contentImages,
@@ -171,6 +171,25 @@ export function PlaygroundClient({
   gatewayUrl: string;
   initialTemplates: PromptTemplate[];
 }) {
+  // ── Model groups (fetched from /api/models, filtered to connected providers) ──
+  const [modelGroups, setModelGroups] = useState<PlaygroundModelGroup[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+
+  const fetchModels = useCallback(async () => {
+    try {
+      const res = await fetch("/api/models");
+      if (res.ok) {
+        const json = (await res.json()) as { groups: PlaygroundModelGroup[]; defaultModel: string | null };
+        setModelGroups(json.groups);
+      }
+    } catch {
+      // Non-fatal — model selector stays empty; user sees "no models" notice.
+    } finally {
+      setModelsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void fetchModels(); }, [fetchModels]);
   // ── Conversation state ──────────────────────────────────────────────────────
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -213,6 +232,7 @@ export function PlaygroundClient({
 
   // ── Shared settings (model, params, tools, reliability, templates, …) ───────
   const settings = usePlaygroundSettings({
+    modelGroups,
     initialTemplates,
     onApiModeChangeToResponses: clearAttachments,
   });
@@ -236,9 +256,9 @@ export function PlaygroundClient({
     setShowProviderOptions,
   } = settings;
 
-  // Images are supported only for vision-capable models in Chat mode (the
-  // Responses route uses a different input shape and is out of scope).
-  const visionEnabled = !isResponsesMode && modelSupportsVision(model);
+  // Images are supported in Chat mode. The gateway rejects images on text-only
+  // models with a clear error, so we show the attach button for all chat models.
+  const visionEnabled = !isResponsesMode && model !== "";
 
   // Auto-scroll to bottom whenever the transcript grows.
   useEffect(() => {
@@ -754,6 +774,7 @@ export function PlaygroundClient({
           }}
           disabled={isStreaming}
           anthropicOptionsVisible={modelProvider(model) === "anthropic"}
+          modelGroups={modelGroups}
           modelSelector={
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -770,12 +791,10 @@ export function PlaygroundClient({
                     setServiceTier("");
                     setShowProviderOptions(false);
                   }
-                  // Drop staged images when switching to a non-vision model.
-                  if (!modelSupportsVision(newModel)) clearAttachments();
                 }}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue />
+                  <SelectValue placeholder={modelsLoading ? "Loading models…" : "Select a model"} />
                 </SelectTrigger>
                 <SelectContent>
                   {/* Intelligent routing — Chat Completions only. */}
@@ -785,18 +804,23 @@ export function PlaygroundClient({
                       <SelectItem value={AUTO_MODEL.id}>{AUTO_MODEL.label}</SelectItem>
                     </SelectGroup>
                   )}
-                  {PLAYGROUND_MODEL_GROUPS
+                  {modelGroups
                     .filter((group) => !isResponsesMode || group.key === "openai")
                     .map((group) => (
                       <SelectGroup key={group.key}>
                         <SelectLabel>{group.provider}</SelectLabel>
                         {group.models.map((m) => (
                           <SelectItem key={m.id} value={m.id}>
-                            {m.label}
+                            {m.id}
                           </SelectItem>
                         ))}
                       </SelectGroup>
                     ))}
+                  {!modelsLoading && modelGroups.length === 0 && (
+                    <div className="px-3 py-2 text-xs text-muted-foreground">
+                      No models available — connect a provider key first.
+                    </div>
+                  )}
                 </SelectContent>
               </Select>
 
