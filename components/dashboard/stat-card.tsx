@@ -23,7 +23,7 @@ type StatCardProps = {
   icon: LucideIcon;
   hint?: string;
   delta?: StatDelta;
-  size?: "default" | "hero";
+  size?: "default" | "hero" | "compact";
   status?: StatStatus;
   accent?: StatAccent;
 };
@@ -134,6 +134,7 @@ export function StatCard({
   status = "ok",
   accent = "default",
 }: StatCardProps) {
+  const compact = size === "compact";
   const hero = size === "hero";
   const flagged = status !== "ok";
 
@@ -141,6 +142,87 @@ export function StatCard({
   const iconColor = flagged
     ? STATUS_ICON_COLOR[status]
     : ACCENT_ICON_COLOR[accent];
+
+  if (compact) {
+    return (
+      <Card
+        className={cn(
+          "group relative overflow-hidden gap-0 py-0 transition-all duration-200",
+          "bg-[#FEFDFB] dark:bg-card",
+          "hover:border-border hover:shadow-sm dark:hover:shadow-black/15",
+          flagged ? STATUS_BORDER[status] : ACCENT_CARD_BORDER[accent],
+        )}
+      >
+        {!flagged && (
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-0 bg-linear-to-br via-transparent to-transparent opacity-80",
+              ACCENT_GRADIENT[accent],
+            )}
+          />
+        )}
+        {flagged && (
+          <div
+            className={cn(
+              "absolute inset-y-0 left-0 w-[3px] rounded-l-[inherit]",
+              STATUS_ACCENT_STRIP[status],
+            )}
+          />
+        )}
+
+        <CardContent
+          className={cn(
+            "relative flex gap-3 px-3.5 py-3",
+            flagged ? "pl-4" : undefined,
+          )}
+        >
+          <div
+            className={cn(
+              "flex size-8 shrink-0 items-center justify-center rounded-lg",
+              iconBg,
+            )}
+          >
+            <Icon className={cn("size-3.5", iconColor)} />
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/90">
+                {label}
+              </span>
+              {delta ? (
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full border px-1.5 py-px text-[10px] font-semibold tabular-nums leading-tight",
+                    DELTA_PILL[delta.tone],
+                  )}
+                >
+                  {delta.label}
+                </span>
+              ) : null}
+            </div>
+
+            <span
+              className={cn(
+                "truncate text-lg font-semibold tabular-nums leading-tight tracking-tight",
+                flagged
+                  ? STATUS_VALUE[status]
+                  : "text-foreground",
+              )}
+            >
+              {value}
+            </span>
+
+            {hint ? (
+              <span className="line-clamp-2 text-[10px] leading-snug text-muted-foreground/80">
+                {hint}
+              </span>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card

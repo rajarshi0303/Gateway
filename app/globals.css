@@ -186,3 +186,43 @@
       transparent
     );
 }
+
+/* Dashboard — ambient canvas (Linear / Vercel style) */
+.dashboard-shell {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse 90% 55% at 50% -15%,
+      oklch(0.97 0.035 85 / 40%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 100% 10%,
+      oklch(0.96 0.025 75 / 22%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 0% 80%,
+      oklch(0.97 0.02 95 / 18%),
+      transparent
+    );
+}
+
+.dark .dashboard-shell {
+  background-image:
+    radial-gradient(
+      ellipse 90% 55% at 50% -15%,
+      oklch(0.26 0.055 55 / 32%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 100% 10%,
+      oklch(0.24 0.045 45 / 20%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 0% 80%,
+      oklch(0.22 0.03 70 / 14%),
+      transparent
+    );
+}

@@ -42,9 +42,9 @@ export default async function DashboardLayout({
         userEmail={primaryEmail}
         userImageUrl={userImageUrl}
       />
-      <SidebarInset>
+      <SidebarInset className="dashboard-shell">
         {/* Top bar */}
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background/95 px-4 backdrop-blur supports-backdrop-filter:bg-background/80">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70">
           <SidebarTrigger className="shrink-0 text-muted-foreground hover:text-foreground" />
           <div className="h-4 w-px bg-border/80" />
           <div className="flex flex-1 items-center gap-2 min-w-0">
