@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export function CodeBlock({
   code,
@@ -24,10 +25,15 @@ export function CodeBlock({
   }
 
   return (
-    <div className="group relative overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950">
+    <div
+      className={cn(
+        "group relative overflow-hidden rounded-xl border shadow-sm",
+        "border-zinc-800/80 bg-[#0d1117] dark:border-zinc-700/80",
+      )}
+    >
       {language ? (
-        <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
-          <span className="font-mono text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5">
+          <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {language}
           </span>
           <Button
@@ -35,11 +41,11 @@ export function CodeBlock({
             variant="ghost"
             size="sm"
             onClick={copy}
-            className="h-7 gap-1.5 text-xs"
+            className="h-7 gap-1.5 text-xs text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
           >
             {copied ? (
               <>
-                <Check className="size-3.5" />
+                <Check className="size-3.5 text-emerald-400" />
                 Copied
               </>
             ) : (
@@ -56,11 +62,11 @@ export function CodeBlock({
           variant="ghost"
           size="sm"
           onClick={copy}
-          className="absolute right-2 top-2 h-7 gap-1.5 text-xs opacity-0 transition-opacity group-hover:opacity-100"
+          className="absolute right-2 top-2 z-10 h-7 gap-1.5 text-xs text-zinc-400 opacity-0 transition-opacity hover:bg-white/10 hover:text-zinc-100 group-hover:opacity-100"
         >
           {copied ? (
             <>
-              <Check className="size-3.5" />
+              <Check className="size-3.5 text-emerald-400" />
               Copied
             </>
           ) : (
@@ -71,8 +77,8 @@ export function CodeBlock({
           )}
         </Button>
       )}
-      <pre className="overflow-x-auto px-4 py-3 text-sm leading-relaxed">
-        <code className="font-mono text-black dark:text-zinc-50">{code}</code>
+      <pre className="overflow-x-auto px-4 py-4 text-[13px] leading-relaxed">
+        <code className="font-mono text-zinc-100">{code}</code>
       </pre>
     </div>
   );
