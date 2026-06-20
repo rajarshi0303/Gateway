@@ -68,6 +68,8 @@ import {
   StagedThumbnails,
 } from "./components/image-attachment-bar";
 import { InspectTabs, type InspectTab } from "./components/inspect-tabs";
+import { PlaygroundContextBar } from "./components/playground-context-bar";
+import { CopyMessageButton } from "./components/copy-message-button";
 import type { PromptTemplate } from "./template-state";
 import type {
   Message,
@@ -461,78 +463,95 @@ export function PlaygroundClient({
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="grid items-start gap-5 lg:grid-cols-[1fr_480px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
         {/* ── Conversation panel ── */}
-        <Card className="flex min-h-[calc(100vh-280px)] flex-col overflow-hidden border-border/60 shadow-sm">
-          <CardHeader className="flex-none border-b border-border/60 bg-linear-to-r from-brand-subtle/30 to-transparent py-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <Card className="flex min-h-[calc(100vh-240px)] flex-col overflow-hidden border-border/60 bg-background/95 shadow-md shadow-black/[0.03] backdrop-blur-sm dark:shadow-black/20">
+          <CardHeader className="flex-none space-y-0 border-b border-border/60 bg-linear-to-r from-brand-subtle/40 via-brand-subtle/10 to-transparent px-3 py-2 sm:px-4">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <CardTitle className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-foreground">
                 <div className="flex size-6 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle shadow-sm">
                   <Sparkles className="size-3 text-brand-strong" />
                 </div>
-                Conversation
+                <span className="hidden sm:inline">Conversation</span>
               </CardTitle>
-              <div className="flex items-center gap-1">
+
+              <div className="hidden h-4 w-px shrink-0 bg-border/60 sm:block" />
+
+              <PlaygroundContextBar
+                variant="inline"
+                model={model}
+                apiMode={apiMode}
+                streamMode={streamMode}
+                messageCount={messages.length}
+                isStreaming={isStreaming}
+              />
+
+              <div className="flex shrink-0 items-center gap-0.5">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => { setInspectTab("request"); setInspectOpen(true); }}
                   className={cn(
-                    "h-7 gap-1.5 rounded-md px-2.5 text-xs transition-all",
+                    "h-7 gap-1 rounded-md px-2 text-xs transition-all sm:gap-1.5 sm:px-2.5",
                     inspectOpen && inspectTab !== "code"
                       ? "bg-brand-subtle text-brand-strong"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   <Eye className="size-3.5" />
-                  Inspect
+                  <span className="hidden sm:inline">Inspect</span>
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => { setInspectTab("code"); setInspectOpen(true); }}
                   className={cn(
-                    "h-7 gap-1.5 rounded-md px-2.5 text-xs transition-all",
+                    "h-7 gap-1 rounded-md px-2 text-xs transition-all sm:gap-1.5 sm:px-2.5",
                     inspectOpen && inspectTab === "code"
                       ? "bg-brand-subtle text-brand-strong"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   <Code2 className="size-3.5" />
-                  Code
+                  <span className="hidden sm:inline">Code</span>
                 </Button>
                 {messages.length > 0 && !isStreaming && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleClear}
-                    className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                    className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground sm:gap-1.5 sm:px-2.5"
                   >
                     <Trash2 className="size-3.5" />
-                    Clear
+                    <span className="hidden sm:inline">Clear</span>
                   </Button>
                 )}
               </div>
             </div>
           </CardHeader>
-          <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden">
+          <CardContent className="flex flex-1 flex-col gap-4 overflow-hidden p-4 pt-3">
             {/* ── Transcript ── */}
-            <div className="flex-1 overflow-y-auto rounded-lg bg-muted/15 p-4 ring-1 ring-inset ring-border/40">
+            <div className="relative flex-1 overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/25 via-muted/10 to-background shadow-inner">
+              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-8 bg-linear-to-b from-muted/30 to-transparent" />
+              <div className="h-full overflow-y-auto p-4">
               {messages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-6 px-4 py-10 text-center">
-                  <div className="relative flex size-16 items-center justify-center rounded-2xl border border-brand-border/80 bg-linear-to-br from-brand-subtle to-brand-subtle/40 shadow-md shadow-brand-border/40">
-                    <Sparkles className="size-7 text-brand-strong" />
-                    <div className="absolute inset-0 rounded-2xl bg-linear-to-br from-white/40 to-transparent" />
+                <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-8 px-4 py-12 text-center">
+                  <div className="relative">
+                    <div className="absolute -inset-6 rounded-full bg-brand/10 blur-2xl" />
+                    <div className="relative flex size-20 items-center justify-center rounded-3xl border border-brand-border/80 bg-linear-to-br from-brand-subtle via-brand-subtle/60 to-background shadow-lg shadow-brand-border/30">
+                      <Sparkles className="size-9 text-brand-strong" />
+                      <div className="absolute inset-0 rounded-3xl bg-linear-to-br from-white/50 to-transparent dark:from-white/5" />
+                    </div>
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <p className="text-base font-semibold text-foreground">
-                      Start a conversation
+                  <div className="flex max-w-md flex-col gap-2">
+                    <p className="text-lg font-semibold tracking-tight text-foreground">
+                      Test your gateway in real time
                     </p>
-                    <p className="mx-auto max-w-xs text-sm text-muted-foreground">
-                      Send any prompt through the gateway. Inspect latency, token cost, and routing in the side panel.
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Send any prompt through your configured providers. Inspect latency, token usage, routing decisions, and export production-ready client code.
                     </p>
                   </div>
-                  <div className="grid w-full max-w-lg grid-cols-2 gap-3">
+                  <div className="grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
                     {EXAMPLE_PROMPTS.map((ex, idx) => {
                       const icons = [BookOpen, Code2, FileText, Lightbulb];
                       const Icon = icons[idx % icons.length];
@@ -542,7 +561,7 @@ export function PlaygroundClient({
                           type="button"
                           onClick={() => setInput(ex.prompt)}
                           disabled={isStreaming}
-                          className="group flex flex-col items-start gap-2 rounded-xl border border-border/70 bg-background px-4 py-3.5 text-left shadow-sm transition-all hover:border-brand-border hover:bg-linear-to-br hover:from-brand-subtle/50 hover:to-brand-subtle/10 hover:shadow-md disabled:opacity-50"
+                          className="group flex flex-col items-start gap-2.5 rounded-xl border border-border/70 bg-background/90 px-4 py-4 text-left shadow-sm backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-brand-border hover:bg-linear-to-br hover:from-brand-subtle/60 hover:to-brand-subtle/10 hover:shadow-md disabled:opacity-50"
                         >
                           <Icon className="size-4 text-muted-foreground/60 transition-colors group-hover:text-brand-strong" />
                           <div>
@@ -589,7 +608,7 @@ export function PlaygroundClient({
                       <Fragment key={i}>
                         <div
                           className={cn(
-                            "flex gap-2.5",
+                            "group/msg flex gap-2.5",
                             msg.role === "user" ? "justify-end" : "justify-start",
                           )}
                         >
@@ -598,14 +617,15 @@ export function PlaygroundClient({
                               <Sparkles className="size-3.5 text-brand-strong" />
                             </div>
                           )}
-                          <div
-                            className={cn(
-                              "max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm",
-                              msg.role === "user"
-                                ? "rounded-tr-sm border border-brand-border/80 bg-linear-to-br from-brand-subtle to-brand-subtle/60 text-foreground"
-                                : "rounded-tl-sm border border-border/60 bg-linear-to-br from-brand-subtle/20 via-background to-background text-foreground",
-                            )}
-                          >
+                          <div className="flex max-w-[82%] flex-col gap-1">
+                            <div
+                              className={cn(
+                                "relative rounded-2xl px-4 py-3 text-sm shadow-sm",
+                                msg.role === "user"
+                                  ? "rounded-tr-md border border-brand-border/80 bg-linear-to-br from-brand-subtle to-brand-subtle/70 text-foreground"
+                                  : "rounded-tl-md border border-border/60 bg-background/95 text-foreground ring-1 ring-border/30",
+                              )}
+                            >
                             {/* Text content */}
                             {textContent.length > 0 && (
                               <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
@@ -646,6 +666,18 @@ export function PlaygroundClient({
                                   <span className="size-2 animate-bounce rounded-full bg-brand/70" />
                                 </div>
                               )}
+                            </div>
+                            {textContent.length > 0 &&
+                              !(isLast && msg.role === "assistant" && isStreaming) && (
+                              <div
+                                className={cn(
+                                  "flex",
+                                  msg.role === "user" ? "justify-end" : "justify-start",
+                                )}
+                              >
+                                <CopyMessageButton text={textContent} />
+                              </div>
+                            )}
                           </div>
                           {msg.role === "user" && (
                             <div className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted text-[10px] font-semibold text-muted-foreground shadow-sm">
@@ -672,17 +704,21 @@ export function PlaygroundClient({
                   <div ref={bottomRef} />
                 </div>
               )}
+              </div>
             </div>
 
             {/* ── Usage stats + logs link ── */}
             {usage && !isStreaming && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 bg-muted/20 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/50 bg-linear-to-r from-brand-subtle/30 via-background to-background px-4 py-3 shadow-sm">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Last response
+                  </span>
                   <UsageBadges usage={usage} />
                 </div>
                 <Link
                   href="/dashboard/request-logs"
-                  className="text-xs font-medium text-brand-strong hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand-strong transition-colors hover:text-brand-strong/80 hover:underline"
                 >
                   View in Request Logs →
                 </Link>
@@ -697,7 +733,7 @@ export function PlaygroundClient({
             )}
 
             {/* ── Composer ── */}
-            <div className="rounded-xl border border-border/70 bg-background shadow-sm transition-all duration-200 focus-within:border-brand-border/80 focus-within:shadow-md focus-within:shadow-brand/5 focus-within:ring-2 focus-within:ring-brand/10">
+            <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-md shadow-black/[0.02] transition-all duration-200 focus-within:border-brand-border focus-within:shadow-lg focus-within:shadow-brand/5 focus-within:ring-2 focus-within:ring-brand/10 dark:shadow-black/15">
               <StagedThumbnails
                 attachments={attachments}
                 onRemove={removeAttachment}
@@ -733,8 +769,8 @@ export function PlaygroundClient({
                   className="px-3 pb-2"
                 />
               )}
-              <div className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
-                <div className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 border-t border-border/40 bg-muted/15 px-3 py-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   {visionEnabled && (
                     <ImageButtons
                       fileInputRef={fileInputRef}
@@ -743,12 +779,12 @@ export function PlaygroundClient({
                       disabled={isStreaming}
                     />
                   )}
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="hidden text-[11px] text-muted-foreground sm:inline">
                     ⌘↵ / Ctrl+↵ to send
                   </span>
                 </div>
                 {isStreaming ? (
-                  <Button variant="outline" size="sm" onClick={handleStop} className="h-8 gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handleStop} className="h-8 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/5">
                     <Square className="size-3.5" />
                     Stop
                   </Button>
@@ -760,7 +796,7 @@ export function PlaygroundClient({
                       input.trim().length === 0 &&
                       (!visionEnabled || attachments.length === 0)
                     }
-                    className="h-8 gap-1.5 bg-brand-strong text-white hover:bg-brand-strong/90 dark:text-brand-foreground"
+                    className="h-8 gap-1.5 bg-brand-strong text-white shadow-sm shadow-brand/20 hover:bg-brand-strong/90 dark:text-brand-foreground"
                   >
                     <Send className="size-3.5" />
                     Send
@@ -846,9 +882,12 @@ export function PlaygroundClient({
 
       {/* ── Inspect / Code dialog ── */}
       <Dialog open={inspectOpen} onOpenChange={setInspectOpen}>
-        <DialogContent className="sm:max-w-4xl">
+        <DialogContent className="gap-4 sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="text-base">Inspector</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Eye className="size-4 text-brand-strong" />
+              Inspector
+            </DialogTitle>
           </DialogHeader>
           <InspectTabs active={inspectTab} onChange={setInspectTab} />
           <div className="max-h-[70vh] overflow-auto">

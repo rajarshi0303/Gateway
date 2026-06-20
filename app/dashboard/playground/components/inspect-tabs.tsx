@@ -1,15 +1,17 @@
 "use client";
 
-// The request/response/code segmented control, shared by the chat side panel
-// and the compare per-column dialog. Only the tab strip is shared; each surface
-// keeps its own container (sticky Card vs Dialog) and renders the tab bodies
-// (RequestInspect / ResponseInspect / PlaygroundCode) itself.
+import type { ComponentType } from "react";
+import { Code2, FileJson, Radio } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 export type InspectTab = "request" | "response" | "code";
 
-const TABS: InspectTab[] = ["request", "response", "code"];
+const TABS: { id: InspectTab; label: string; icon: ComponentType<{ className?: string }> }[] = [
+  { id: "request", label: "Request", icon: FileJson },
+  { id: "response", label: "Response", icon: Radio },
+  { id: "code", label: "Code", icon: Code2 },
+];
 
 export function InspectTabs({
   active,
@@ -21,20 +23,21 @@ export function InspectTabs({
   className?: string;
 }) {
   return (
-    <div className={cn("flex rounded-lg bg-muted p-0.5 text-xs", className)}>
-      {TABS.map((tab) => (
+    <div className={cn("flex rounded-lg border border-border/60 bg-muted/50 p-0.5 text-xs", className)}>
+      {TABS.map(({ id, label, icon: Icon }) => (
         <button
-          key={tab}
+          key={id}
           type="button"
-          onClick={() => onChange(tab)}
+          onClick={() => onChange(id)}
           className={cn(
-            "rounded-md px-2.5 py-1 font-medium capitalize transition-all",
-            active === tab
+            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium transition-all",
+            active === id
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          {tab}
+          <Icon className="size-3.5 shrink-0 opacity-70" />
+          {label}
         </button>
       ))}
     </div>
