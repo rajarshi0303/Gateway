@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { TrendingUp } from "lucide-react";
 
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
@@ -26,20 +28,52 @@ function formatDay(iso: string): string {
 }
 
 const CONFIDENCE_LABEL: Record<string, string> = {
-  low:    "Low confidence",
+  low: "Low confidence",
   medium: "Medium confidence",
-  high:   "High confidence",
+  high: "High confidence",
 };
 
 const METHOD_LABEL: Record<string, string> = {
   runrate: "run-rate",
-  trend:   "trend",
+  trend: "trend",
 };
 
 type Status = "loading" | "ready" | "empty" | "error";
 
-export function ForecastPanel() {
-  const [status, setStatus]     = useState<Status>("loading");
+function ForecastSkeleton() {
+  return (
+    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] dark:bg-card">
+      <CardContent className="flex flex-col gap-5 pt-5">
+        <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-24 animate-pulse rounded-xl border border-border/40 bg-muted/30"
+            />
+          ))}
+        </div>
+        <div className="h-2.5 animate-pulse rounded-full bg-muted" />
+      </CardContent>
+    </Card>
+  );
+}
+
+function PanelShell({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+      <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+        <div className="flex size-10 items-center justify-center rounded-xl border border-border/60 bg-muted/40">
+          <TrendingUp className="size-4 text-muted-foreground" />
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
+  const [status, setStatus] = useState<Status>("loading");
   const [snapshot, setSnapshot] = useState<ForecastSnapshot | null>(null);
 
   useEffect(() => {
@@ -47,7 +81,10 @@ export function ForecastPanel() {
     (async () => {
       try {
         const res = await fetch("/api/budgets/forecast", { cache: "no-store" });
-        if (!res.ok) { if (!cancelled) setStatus("error"); return; }
+        if (!res.ok) {
+          if (!cancelled) setStatus("error");
+          return;
+        }
         const parsed = forecastResponseSchema.safeParse(await res.json());
         if (cancelled) return;
         if (!parsed.success) {
@@ -62,43 +99,48 @@ export function ForecastPanel() {
         if (!cancelled) setStatus("error");
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  if (status === "loading") {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          Loading forecast…
-        </CardContent>
-      </Card>
-    );
-  }
+  if (status === "loading") return <ForecastSkeleton />;
+
   if (status === "error") {
     return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          Couldn&apos;t load the forecast right now. Try again shortly.
-        </CardContent>
-      </Card>
+      <PanelShell>
+        <p className="text-sm font-medium text-foreground">
+          Couldn&apos;t load the forecast
+        </p>
+        <p className="max-w-sm text-xs text-muted-foreground">
+          Something went wrong fetching projections. Refresh the page or try
+          again shortly.
+        </p>
+      </PanelShell>
     );
   }
+
   if (status === "empty" || !snapshot) {
     return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No forecast yet. Forecasts are generated once a day, after your organization has
-          recorded some usage in the current month. Check back after the next daily run.
-        </CardContent>
-      </Card>
+      <PanelShell>
+        <p className="text-sm font-medium text-foreground">No forecast yet</p>
+        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
+          {enabled
+            ? "Forecasts are generated once a day, after your organization has recorded usage in the current month. Check back after the next daily run."
+            : "Enable budget enforcement and record usage this month — daily projections appear after the first forecast run."}
+        </p>
+      </PanelShell>
     );
   }
 
   const projected = snapshot.projected_eom_chosen ?? 0;
-  const limit     = snapshot.monthly_limit_usd;
-  const pct       = snapshot.projected_pct_of_budget;
-  const overage   = snapshot.projected_overage_usd ?? 0;
-  const tone      = pct == null ? "healthy" : pct >= 100 ? "exceeded" : pct >= 80 ? "near" : "healthy";
+  const limit = snapshot.monthly_limit_usd;
+  const pct = snapshot.projected_pct_of_budget;
+  const overage = snapshot.projected_overage_usd ?? 0;
+  const tone =
+    pct == null ? "healthy" : pct >= 100 ? "exceeded" : pct >= 80 ? "near" : "healthy";
+  const statStatus =
+    tone === "exceeded" ? "critical" : tone === "near" ? "warning" : "ok";
 
   const crossEntries = Object.entries(snapshot.forecast_cross_dates).sort(
     (a, b) => Number(b[0]) - Number(a[0]),
@@ -106,47 +148,93 @@ export function ForecastPanel() {
   const topCross = crossEntries[0];
 
   const providers = snapshot.breakdown.by_provider.filter((p) => p.spend_to_date > 0);
-  const models    = snapshot.breakdown.by_model.filter((m) => m.spend_to_date > 0);
+  const models = snapshot.breakdown.by_model.filter((m) => m.spend_to_date > 0);
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden border-[#E0D4C4] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/30 to-transparent dark:via-primary/40" />
       <CardContent className="flex flex-col gap-5 pt-5">
-        {/* Methodology note */}
-        <p className="text-xs text-muted-foreground">
-          {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
-          {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a projection
-          from usage so far, not actual spend. Updated daily.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted-foreground">
+            {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
+            {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a
+            projection from usage so far, not actual spend.
+          </p>
+          <span className="rounded-full border border-brand-border/50 bg-brand-subtle/50 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+            Updated daily
+          </span>
+        </div>
 
-        {/* Metric cards */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <ForecastMetric label="Projected month-end" value={usd(projected)} tone={tone} />
-          <ForecastMetric label="Monthly budget"      value={limit != null ? usd(limit) : "—"} />
-          <ForecastMetric label="Projected usage"     value={pct != null ? `${pct.toFixed(0)}%` : "—"} tone={tone} />
-          <ForecastMetric
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            size="compact"
+            accent="amber"
+            label="Projected month-end"
+            value={usd(projected)}
+            icon={TrendingUp}
+            hint="Estimated spend by end of calendar month"
+            status={statStatus}
+          />
+          <StatCard
+            size="compact"
+            accent="emerald"
+            label="Monthly budget"
+            value={limit != null ? usd(limit) : "—"}
+            icon={TrendingUp}
+            hint="Configured cap for comparison"
+          />
+          <StatCard
+            size="compact"
+            accent="violet"
+            label="Projected usage"
+            value={pct != null ? `${pct.toFixed(0)}%` : "—"}
+            icon={TrendingUp}
+            hint="Projected percentage of budget"
+            status={statStatus}
+          />
+          <StatCard
+            size="compact"
+            accent="sky"
             label={overage > 0 ? "Projected overage" : "Projected headroom"}
             value={limit != null ? usd(Math.abs(overage)) : "—"}
-            tone={overage > 0 ? tone : undefined}
+            icon={TrendingUp}
+            hint={
+              overage > 0
+                ? "Estimated amount over budget at month-end"
+                : "Estimated remaining budget at month-end"
+            }
+            status={overage > 0 ? statStatus : "ok"}
           />
         </div>
 
-        {/* Progress bar */}
         {limit != null && pct != null && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/10 px-4 py-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Projected budget usage</span>
-              <span className={cn(
-                "text-xs font-semibold tabular-nums",
-                tone === "exceeded" ? "text-red-600 dark:text-red-400" :
-                tone === "near"     ? "text-amber-600 dark:text-amber-400" :
-                "text-emerald-600 dark:text-emerald-400",
-              )}>{pct.toFixed(0)}%</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Projected budget usage
+              </span>
+              <span
+                className={cn(
+                  "text-xs font-semibold tabular-nums",
+                  tone === "exceeded"
+                    ? "text-red-600 dark:text-red-400"
+                    : tone === "near"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-600 dark:text-emerald-400",
+                )}
+              >
+                {pct.toFixed(0)}%
+              </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
-                  tone === "exceeded" ? "bg-red-500" : tone === "near" ? "bg-amber-500" : "bg-emerald-500",
+                  tone === "exceeded"
+                    ? "bg-linear-to-r from-[#D4883B] via-[#DC3545] to-[#C62F3E]"
+                    : tone === "near"
+                      ? "bg-linear-to-r from-[#1DBF73] via-[#D4883B] to-[#C4883B]"
+                      : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}
               />
@@ -154,46 +242,49 @@ export function ForecastPanel() {
           </div>
         )}
 
-        {/* Cross-date callout */}
         {topCross && (
-          <p className={cn(
-            "rounded-lg border px-3.5 py-2.5 text-sm",
-            tone === "exceeded"
-              ? "border-red-300/60 bg-red-50/60 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300"
-              : "border-amber-300/60 bg-amber-50/60 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
-          )}>
+          <p
+            className={cn(
+              "rounded-lg border px-3.5 py-2.5 text-sm",
+              tone === "exceeded"
+                ? "border-red-300/60 bg-red-50/60 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300"
+                : "border-amber-300/60 bg-amber-50/60 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
+            )}
+          >
             Projected to reach{" "}
             <span className="font-semibold">{topCross[0]}%</span> of budget around{" "}
             <span className="font-semibold">{formatDay(topCross[1])}</span>.
           </p>
         )}
 
-        {/* Breakdowns */}
-        {providers.length > 0 && (
-          <BreakdownTable
-            title="By provider"
-            firstCol="Provider"
-            rows={providers.map((p) => ({
-              key:       p.provider,
-              name:      p.provider,
-              spend:     p.spend_to_date,
-              projected: p.projected_chosen,
-            }))}
-          />
-        )}
-
-        {models.length > 0 && (
-          <BreakdownTable
-            title="By model"
-            firstCol="Model"
-            rows={models.map((m) => ({
-              key:       m.model,
-              name:      m.model,
-              spend:     m.spend_to_date,
-              projected: m.projected_chosen,
-            }))}
-          />
-        )}
+        {providers.length > 0 || models.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {providers.length > 0 ? (
+              <BreakdownTable
+                title="By provider"
+                firstCol="Provider"
+                rows={providers.map((p) => ({
+                  key: p.provider,
+                  name: p.provider,
+                  spend: p.spend_to_date,
+                  projected: p.projected_chosen,
+                }))}
+              />
+            ) : null}
+            {models.length > 0 ? (
+              <BreakdownTable
+                title="By model"
+                firstCol="Model"
+                rows={models.map((m) => ({
+                  key: m.model,
+                  name: m.model,
+                  spend: m.spend_to_date,
+                  projected: m.projected_chosen,
+                }))}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -211,59 +302,39 @@ function BreakdownTable({
   rows: BreakdownRow[];
 }) {
   return (
-    <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </p>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            <th className="pb-2 font-semibold">{firstCol}</th>
-            <th className="pb-2 text-right font-semibold">Spend so far</th>
-            <th className="pb-2 text-right font-semibold">Projected</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/30">
-              <td className="py-2.5 font-mono text-xs text-foreground">{r.name}</td>
-              <td className="py-2.5 text-right tabular-nums text-xs text-muted-foreground">{usd(r.spend)}</td>
-              <td className="py-2.5 text-right tabular-nums text-xs font-medium text-foreground">{usd(r.projected)}</td>
+    <div className="overflow-hidden rounded-xl border border-border/50">
+      <div className="border-b border-border/50 bg-muted/20 px-4 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border/60 bg-muted/10 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <th className="px-4 py-2.5 font-semibold">{firstCol}</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Spend so far</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Projected</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function ForecastMetric({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: string;
-  tone?: "exceeded" | "near" | "healthy";
-}) {
-  return (
-    <div className={cn(
-      "flex flex-col gap-1 rounded-xl border px-4 py-3.5 transition-all",
-      tone === "exceeded"
-        ? "border-red-200/60 bg-red-50/50 dark:border-red-900/40 dark:bg-red-950/20"
-        : tone === "near"
-        ? "border-amber-200/60 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/20"
-        : "border-border bg-card",
-    )}>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </p>
-      <p className={cn(
-        "mt-0.5 text-xl font-semibold tabular-nums",
-        tone === "exceeded" ? "text-red-700 dark:text-red-400" :
-        tone === "near"     ? "text-amber-700 dark:text-amber-400" :
-        "text-foreground",
-      )}>{value}</p>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.key}
+                className="border-b border-border/40 transition-colors last:border-0 hover:bg-muted/20"
+              >
+                <td className="px-4 py-2.5 font-mono text-xs text-foreground">{r.name}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-xs text-muted-foreground">
+                  {usd(r.spend)}
+                </td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-foreground">
+                  {usd(r.projected)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

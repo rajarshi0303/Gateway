@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useClerk } from "@clerk/nextjs";
 import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -51,56 +53,71 @@ export function DeleteAccount({ expectedConfirm }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-lg border border-destructive/20 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-destructive/25 bg-destructive/10">
+          <AlertTriangle className="size-4 text-destructive" />
+        </div>
         <div>
           <p className="text-sm font-medium text-foreground">
             Permanently delete this account
           </p>
-          <p className="text-sm text-muted-foreground">
-            This removes your sign-in, profile and Supabase user record. It can&apos;t be undone.
+          <p className="mt-0.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+            This removes your sign-in, profile, and user record. Organizations
+            you own must be transferred or deleted first. This cannot be
+            undone.
           </p>
         </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button variant="destructive">Delete account</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete your account?</DialogTitle>
-              <DialogDescription>
-                Type <span className="font-semibold">{expectedConfirm}</span> to
-                confirm. Organizations you own must be transferred or deleted
-                first.
-              </DialogDescription>
-            </DialogHeader>
-            <input
-              type="text"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              placeholder={expectedConfirm}
-              autoComplete="off"
-              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
-            />
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-                disabled={isPending}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                onClick={handleConfirm}
-                disabled={!canSubmit}
-              >
-                {isPending ? "Deleting…" : "Delete account"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+      </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button variant="destructive" className="shrink-0">
+            Delete account
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-4" />
+              Delete your account?
+            </DialogTitle>
+            <DialogDescription>
+              Type{" "}
+              <span className="font-semibold text-foreground">
+                {expectedConfirm}
+              </span>{" "}
+              to confirm. All personal data will be permanently removed.
+            </DialogDescription>
+          </DialogHeader>
+          <Input
+            type="text"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder={expectedConfirm}
+            autoComplete="off"
+            aria-invalid={confirm.length > 0 && !canSubmit}
+          />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirm}
+              disabled={!canSubmit}
+            >
+              {isPending ? "Deleting…" : "Delete account"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

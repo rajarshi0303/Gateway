@@ -1,14 +1,18 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { KeyRound, ShieldCheck } from "lucide-react";
+import { KeyRound } from "lucide-react";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import type { ProviderName } from "@/lib/validations/provider-keys";
 import {
   ProviderKeysCards,
   type ProviderKeyRow,
 } from "./provider-keys-cards";
+import { fetchProviderUsage } from "./fetch-provider-usage";
+import { ProviderKeysSetupBanner } from "./provider-keys-overview";
+import { ProviderKeysSecurityPanel } from "./provider-keys-security";
+import { currentMonthLabel } from "./provider-usage-types";
 
-// Order the provider cards are rendered in.
 const PROVIDER_ORDER: ProviderName[] = ["openai", "anthropic"];
 
 type BackendListResponse = {
@@ -51,54 +55,60 @@ export default async function ProviderKeysPage() {
   if (!userId || !orgId) redirect("/dashboard");
   if (orgRole !== "org:admin") redirect("/dashboard");
 
-  const { rows, error } = await fetchProviderKeys();
+  const [{ rows, error }, { usage, error: usageError }] = await Promise.all([
+    fetchProviderKeys(),
+    fetchProviderUsage(orgId),
+  ]);
+
   const byProvider = new Map(rows.map((r) => [r.provider, r]));
   const providers = PROVIDER_ORDER.map((provider) => ({
     provider,
     row: byProvider.get(provider) ?? null,
   }));
   const connectedCount = rows.length;
+  const allConnected = connectedCount === PROVIDER_ORDER.length;
+  const monthLabel = currentMonthLabel();
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      {/* Branded page header */}
-      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-            <KeyRound className="size-5 text-brand-strong" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Provider keys
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Bring your own LLM credentials · {connectedCount} of {PROVIDER_ORDER.length} connected
-            </p>
-          </div>
-        </div>
-      </div>
+      <DashboardPageHeader
+        icon={KeyRound}
+        title="Provider keys"
+        description="Bring your own LLM credentials for OpenAI and Anthropic"
+        badge={
+          allConnected
+            ? { label: "Fully connected", variant: "live" }
+            : connectedCount > 0
+              ? { label: `${connectedCount} of ${PROVIDER_ORDER.length} connected` }
+              : { label: "Setup required" }
+        }
+      />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-6 sm:px-8">
-      {error ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error}
-        </div>
-      ) : (
-        <>
-          <ProviderKeysCards providers={providers} />
-
-          {/* ── Security reassurance ── */}
-          <div className="flex items-start gap-3 rounded-lg border border-border/60 bg-muted/30 px-4 py-3">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Keys are encrypted with AES-256-GCM before they touch the database
-              and decrypted only in memory to sign upstream requests. We store a
-              masked preview — the first three and last four characters — and
-              the full key is never shown again after saving.
-            </p>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+        {error ? (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            {error}
           </div>
-        </>
-      )}
+        ) : (
+          <>
+            {usageError ? (
+              <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+                {usageError} Monthly usage sparklines may be incomplete.
+              </div>
+            ) : null}
+
+            <ProviderKeysSetupBanner
+              connectedCount={connectedCount}
+              totalProviders={PROVIDER_ORDER.length}
+            />
+            <ProviderKeysCards
+              providers={providers}
+              usageByProvider={usage}
+              monthLabel={monthLabel}
+            />
+            <ProviderKeysSecurityPanel />
+          </>
+        )}
       </div>
     </main>
   );

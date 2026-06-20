@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, ChevronDown, Plus, Search } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,7 +118,7 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
           New rule
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>New routing rule</DialogTitle>
           <DialogDescription>
@@ -128,6 +128,19 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            <span className="rounded-md border border-violet-200/70 bg-violet-50 px-1.5 py-0.5 font-semibold uppercase tracking-wide text-violet-700 dark:border-violet-900/50 dark:bg-violet-950/40 dark:text-violet-400">
+              If
+            </span>
+            <ArrowRight className="size-3.5 shrink-0" />
+            <span className="rounded-md border border-emerald-200/70 bg-emerald-50 px-1.5 py-0.5 font-semibold uppercase tracking-wide text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400">
+              Then
+            </span>
+            <span className="text-muted-foreground/80">
+              Lower priority runs first
+            </span>
+          </div>
+
           {/* IF condition */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-foreground">If</label>

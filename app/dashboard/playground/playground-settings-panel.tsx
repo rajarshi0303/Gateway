@@ -3,7 +3,6 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   Braces,
-  ChevronDown,
   Plus,
   ShieldCheck,
   SlidersHorizontal,
@@ -26,6 +25,7 @@ import { cn } from "@/lib/utils";
 import type { PlaygroundModelGroup } from "./models";
 import { modelProvider, TOOL_PRESETS } from "./playground-helpers";
 import { PlaygroundTemplates } from "./playground-templates";
+import { SettingsAccordionSection } from "./components/settings-accordion-section";
 import type { PlaygroundSettingsController } from "./use-playground-settings";
 import type { PromptTemplate } from "./template-state";
 import type { ProviderId } from "./types";
@@ -100,8 +100,8 @@ export function PlaygroundSettingsPanel({
   const isStreaming = disabled;
 
   return (
-    <Card className="lg:sticky lg:top-6 h-fit gap-0 overflow-hidden border-border/60 py-0 shadow-sm">
-      <CardHeader className="border-b border-border/60 bg-linear-to-r from-muted/60 to-transparent py-3">
+    <Card className="lg:sticky lg:top-6 h-fit gap-0 border-border/60 py-0 shadow-sm">
+      <CardHeader className="border-b border-border/60 bg-linear-to-r from-muted/60 to-transparent px-4 py-3">
         <CardTitle className="flex items-center gap-2 text-sm font-medium text-foreground">
           <div className="flex size-6 items-center justify-center rounded-lg border border-border/60 bg-background shadow-sm">
             <SlidersHorizontal className="size-3 text-muted-foreground" />
@@ -109,7 +109,7 @@ export function PlaygroundSettingsPanel({
           Settings
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 p-4">
+      <CardContent className="flex flex-col gap-3 p-4">
         {/* ── Templates ── */}
         <PlaygroundTemplates
           templates={templatesProps.templates}
@@ -261,27 +261,15 @@ export function PlaygroundSettingsPanel({
         </div>
 
         {/* ── Response Format ── */}
-        <div className="border-t border-border/50 pt-3">
-          <button
-            type="button"
-            onClick={() => setShowResponseFormat((v) => !v)}
-            className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-          >
-            <span className="flex items-center gap-2">
-              <Braces className="size-3.5 text-muted-foreground" />
-              Response Format
-            </span>
-            <ChevronDown
-              className={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-200",
-                showResponseFormat && "rotate-180",
-              )}
-            />
-          </button>
-
-          {showResponseFormat && (
-            <div className="mt-3 flex flex-col gap-3">
+        <SettingsAccordionSection
+          icon={Braces}
+          title="Response Format"
+          open={showResponseFormat}
+          onToggle={() => setShowResponseFormat((v) => !v)}
+          disabled={isStreaming}
+        >
               {/* Mode selector */}
+              <div className="flex flex-col gap-3">
               <div className="flex rounded-md border border-border text-xs overflow-hidden">
                 {(["off", "json_object", "json_schema"] as const).map((mode) => (
                   <button
@@ -335,36 +323,25 @@ export function PlaygroundSettingsPanel({
                     : "Enforced on OpenAI models. Anthropic receives a best-effort system prompt instruction."}
                 </p>
               )}
-            </div>
-          )}
-        </div>
+              </div>
+        </SettingsAccordionSection>
 
         {/* ── Tools ── */}
-        <div className="border-t border-border/50 pt-3">
-          <button
-            type="button"
-            onClick={() => setShowTools((v) => !v)}
-            className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-          >
-            <span className="flex items-center gap-2">
-              <Wrench className="size-3.5 text-muted-foreground" />
-              Tools
-              {tools.filter((t) => t.name.trim()).length > 0 && (
-                <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">
-                  {tools.filter((t) => t.name.trim()).length}
-                </span>
-              )}
-            </span>
-            <ChevronDown
-              className={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-200",
-                showTools && "rotate-180",
-              )}
-            />
-          </button>
-
-          {showTools && (
-            <div className="mt-3 flex flex-col gap-3">
+        <SettingsAccordionSection
+          icon={Wrench}
+          title="Tools"
+          open={showTools}
+          onToggle={() => setShowTools((v) => !v)}
+          disabled={isStreaming}
+          badge={
+            tools.filter((t) => t.name.trim()).length > 0 ? (
+              <span className="rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">
+                {tools.filter((t) => t.name.trim()).length}
+              </span>
+            ) : undefined
+          }
+        >
+            <div className="flex flex-col gap-3">
               <p className="text-[11px] text-muted-foreground">
                 Functions the model can call — routed natively on OpenAI and Anthropic.
               </p>
@@ -536,31 +513,18 @@ export function PlaygroundSettingsPanel({
                 </div>
               )}
             </div>
-          )}
-        </div>
+        </SettingsAccordionSection>
 
         {/* ── Provider Options (Anthropic only) ── */}
         {anthropicOptionsVisible && (
-          <div className="border-t border-border/50 pt-3">
-            <button
-              type="button"
-              onClick={() => setShowProviderOptions((v) => !v)}
-              className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-            >
-              <span className="flex items-center gap-2">
-                <SlidersHorizontal className="size-3.5 text-muted-foreground" />
-                Provider Options
-              </span>
-              <ChevronDown
-                className={cn(
-                  "size-3.5 text-muted-foreground transition-transform duration-200",
-                  showProviderOptions && "rotate-180",
-                )}
-              />
-            </button>
-
-            {showProviderOptions && (
-              <div className="mt-3 flex flex-col gap-3">
+          <SettingsAccordionSection
+            icon={SlidersHorizontal}
+            title="Provider Options"
+            open={showProviderOptions}
+            onToggle={() => setShowProviderOptions((v) => !v)}
+            disabled={isStreaming}
+          >
+              <div className="flex flex-col gap-3">
                 <p className="text-[11px] text-muted-foreground">
                   Prompt caching requires <code className="font-mono">cache_control</code> markers on messages, which the playground does not expose. Cached token counts will appear in usage stats only when the gateway applies automatic caching.
                 </p>
@@ -664,31 +628,18 @@ export function PlaygroundSettingsPanel({
                   </Select>
                 </div>
               </div>
-            )}
-          </div>
+          </SettingsAccordionSection>
         )}
 
         {/* ── Reliability (retry + timeout work in both modes; fallback is chat-only) ── */}
-        <div className="border-t border-border/50 pt-3">
-          <button
-            type="button"
-            onClick={() => setShowReliability((v) => !v)}
-            className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-          >
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="size-3.5 text-muted-foreground" />
-              Reliability
-            </span>
-            <ChevronDown
-              className={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-200",
-                showReliability && "rotate-180",
-              )}
-            />
-          </button>
-
-          {showReliability && (
-            <div className="mt-3 flex flex-col gap-3">
+        <SettingsAccordionSection
+          icon={ShieldCheck}
+          title="Reliability"
+          open={showReliability}
+          onToggle={() => setShowReliability((v) => !v)}
+          disabled={isStreaming}
+        >
+            <div className="flex flex-col gap-3">
               {/* Retries */}
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-foreground">
@@ -768,7 +719,7 @@ export function PlaygroundSettingsPanel({
                       value={target.provider}
                       onValueChange={(v) => {
                         const provider = v as ProviderId;
-                        const firstModel = fallbackModelsByProvider[provider][0]?.id ?? "";
+                        const firstModel = (fallbackModelsByProvider[provider] ?? [])[0]?.id ?? "";
                         setFallbackTargets((prev) =>
                           prev.map((t, j) =>
                             j === i ? { provider, model: firstModel } : t,
@@ -800,7 +751,7 @@ export function PlaygroundSettingsPanel({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {fallbackModelsByProvider[target.provider].map((m) => (
+                        {(fallbackModelsByProvider[target.provider] ?? []).map((m) => (
                           <SelectItem key={m.id} value={m.id} className="text-xs">
                             {m.id}
                           </SelectItem>
@@ -827,7 +778,7 @@ export function PlaygroundSettingsPanel({
                     onClick={() =>
                       setFallbackTargets((prev) => [
                         ...prev,
-                        { provider: "openai", model: fallbackModelsByProvider.openai[0]?.id ?? "" },
+                        { provider: "openai", model: (fallbackModelsByProvider.openai ?? [])[0]?.id ?? "" },
                       ])
                     }
                     disabled={isStreaming}
@@ -839,30 +790,17 @@ export function PlaygroundSettingsPanel({
                 )}
               </div>}
             </div>
-          )}
-        </div>
+        </SettingsAccordionSection>
 
         {/* ── Metadata ── */}
-        <div className="border-t border-border/50 pt-3">
-          <button
-            type="button"
-            onClick={() => setShowMetadata((v) => !v)}
-            className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-          >
-            <span className="flex items-center gap-2">
-              <Tag className="size-3.5 text-muted-foreground" />
-              Metadata
-            </span>
-            <ChevronDown
-              className={cn(
-                "size-3.5 text-muted-foreground transition-transform duration-200",
-                showMetadata && "rotate-180",
-              )}
-            />
-          </button>
-
-          {showMetadata && (
-            <div className="mt-3 flex flex-col gap-2">
+        <SettingsAccordionSection
+          icon={Tag}
+          title="Metadata"
+          open={showMetadata}
+          onToggle={() => setShowMetadata((v) => !v)}
+          disabled={isStreaming}
+        >
+            <div className="flex flex-col gap-2">
               <p className="text-[11px] text-muted-foreground">
                 String tags stored on the request log. Up to 16 key/value pairs.
               </p>
@@ -916,8 +854,7 @@ export function PlaygroundSettingsPanel({
                 </button>
               )}
             </div>
-          )}
-        </div>
+        </SettingsAccordionSection>
 
       </CardContent>
     </Card>

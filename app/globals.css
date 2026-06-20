@@ -156,3 +156,86 @@
     @apply font-sans;
   }
 }
+
+/* Docs — subtle ambient background (Stripe / Linear style) */
+.docs-shell {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse 80% 50% at 50% -20%,
+      oklch(0.97 0.04 85 / 45%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 100% 0%,
+      oklch(0.96 0.03 75 / 30%),
+      transparent
+    );
+}
+
+.dark .docs-shell {
+  background-image:
+    radial-gradient(
+      ellipse 80% 50% at 50% -20%,
+      oklch(0.28 0.06 55 / 35%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 60% 40% at 100% 0%,
+      oklch(0.25 0.05 45 / 25%),
+      transparent
+    );
+}
+
+/* Dashboard — ambient canvas (Linear / Vercel style) */
+.dashboard-shell {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse 90% 55% at 50% -15%,
+      oklch(0.97 0.035 85 / 40%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 100% 10%,
+      oklch(0.96 0.025 75 / 22%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 0% 80%,
+      oklch(0.97 0.02 95 / 18%),
+      transparent
+    );
+}
+
+.dark .dashboard-shell {
+  background-image:
+    radial-gradient(
+      ellipse 90% 55% at 50% -15%,
+      oklch(0.26 0.055 55 / 32%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 50% 35% at 100% 10%,
+      oklch(0.24 0.045 45 / 20%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 0% 80%,
+      oklch(0.22 0.03 70 / 14%),
+      transparent
+    );
+}
+
+/* Dashboard top bar — subtle glass edge (Linear / Vercel style) */
+.dashboard-header {
+  box-shadow:
+    inset 0 -1px 0 oklch(0.923 0.003 48.717 / 35%),
+    0 1px 0 oklch(1 0 0 / 40%);
+}
+
+.dark .dashboard-header {
+  box-shadow:
+    inset 0 -1px 0 oklch(1 0 0 / 6%),
+    0 1px 0 oklch(0 0 0 / 20%);
+}

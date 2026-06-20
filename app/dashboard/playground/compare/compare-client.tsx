@@ -3,34 +3,50 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   Code2,
+  Columns,
   Copy,
   Download,
   Eye,
   GitCompare,
+  GitCompareArrows,
+  Lightbulb,
   Loader2,
+  MessageSquare,
   Search,
   Send,
+  Sparkles,
   Square,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
 import type { PlaygroundModelGroup } from "../models";
-import { buildUserContent, modelProvider, readError } from "../playground-helpers";
+import {
+  buildUserContent,
+  EXAMPLE_PROMPTS,
+  modelProvider,
+  readError,
+} from "../playground-helpers";
 import { buildPlaygroundRequest } from "../playground-request";
 import { consumePlaygroundStream } from "../playground-stream";
 import { PlaygroundCode, buildCodeProps } from "../playground-code";
@@ -40,43 +56,28 @@ import { usePlaygroundSettings } from "../use-playground-settings";
 import { PlaygroundSettingsPanel } from "../playground-settings-panel";
 import { UsageBadges, usageTokenParts } from "../components/usage-badges";
 import { ToolCallList } from "../components/tool-call-list";
+import { CopyMessageButton } from "../components/copy-message-button";
+import { MarkdownContent } from "../components/markdown-content";
 import {
   ImageButtons,
   ImageUrlRow,
   StagedThumbnails,
 } from "../components/image-attachment-bar";
 import { InspectTabs, type InspectTab } from "../components/inspect-tabs";
+import { CompareContextBar } from "./compare-context-bar";
+import { CompareDiffView } from "./compare-diff-view";
+import { CompareSummaryBar, getColumnHighlights } from "./compare-summary-bar";
+import {
+  MAX_COMPARE_MODELS,
+  type ColumnState,
+  type ColumnStatus,
+  columnWidthClass,
+  providerAccent,
+  resultsLayoutClass,
+} from "./compare-types";
 import type { PromptTemplate } from "../template-state";
-import type { Attachment, Message, PlaygroundNonStreamResponse, ToolCallItem, Usage } from "../types";
+import type { Attachment, Message, PlaygroundNonStreamResponse, ToolCallItem } from "../types";
 import type { PlaygroundSettings } from "@/lib/validations/prompt-templates";
-
-// Up to this many models per comparison — keeps layout, cost, and rate-limit
-// pressure sane while still allowing a broad sweep.
-const MAX_COMPARE_MODELS = 6;
-
-type ColumnStatus = "idle" | "streaming" | "done" | "error" | "aborted";
-
-type ColumnState = {
-  model: string;
-  provider: "openai" | "anthropic" | "google" | null;
-  label: string;
-  content: string;
-  toolCalls?: ToolCallItem[];
-  usage?: Usage;
-  finishReason?: string;
-  latencyMs?: number;
-  ttftMs?: number;
-  status: ColumnStatus;
-  error?: string;
-  ignoredSettings: string[];
-  // Inspect/Code support — the exact per-model request payload, the captured
-  // gateway response headers, and the user message that was sent (images are
-  // dropped for text-only models, so this differs per column).
-  requestBody?: Record<string, unknown>;
-  headers?: Record<string, string>;
-  userMessage?: Message;
-};
-
 
 // Shared settings (and shared image attachments) that a given model can't
 // honour — surfaced as a per-column capability warning so the comparison isn't
@@ -141,12 +142,14 @@ export function CompareClient({
     setSelectedTemplateId,
     compareModels: selectedModels,
     setCompareModels: setSelectedModels,
+    streamMode,
   } = settings;
 
   const [templates, setTemplates] = useState<PromptTemplate[]>(initialTemplates);
   const [prompt, setPrompt] = useState("");
   const [columns, setColumns] = useState<Record<string, ColumnState>>({});
   const [isRunning, setIsRunning] = useState(false);
+  const [resultsView, setResultsView] = useState<"columns" | "diff">("columns");
   const abortRef = useRef<Map<string, AbortController>>(new Map());
 
   // ── Shared image attachments (sent to every vision-capable column) ──────────
@@ -308,7 +311,6 @@ export function CompareClient({
     setIsRunning(true);
     // Seed fresh column state in the selected order (object insertion order is
     // preserved, so columnList renders left-to-right as selected).
-    const hasImages = staged.length > 0;
     const seeded: Record<string, ColumnState> = {};
     for (const m of selectedModels) {
       seeded[m] = {
@@ -406,14 +408,86 @@ export function CompareClient({
       : columnList;
   // Keep the onboarding hero only until the comparison is actually runnable.
   const showHero = selectedModels.length < 2 && columnList.length === 0;
+  const scrollResults = displayColumns.length > 4;
+  const columnHighlights = getColumnHighlights(displayColumns);
+  const canDiff =
+    displayColumns.filter((c) => c.content.trim().length > 0 && c.status !== "error").length >= 2;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_480px]">
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
       {/* ── Prompt + results ── */}
       <div className="flex flex-col gap-4">
-        <Card className="gap-3 py-4">
-          <CardContent className="flex flex-col gap-3">
-            {/* Staged image attachments — shared across all selected models */}
+        <Card className="gap-0 overflow-hidden border-border/60 bg-background/95 py-0 shadow-md shadow-black/[0.03] backdrop-blur-sm dark:shadow-black/20">
+          <CardHeader className="space-y-0 border-b border-border/60 bg-linear-to-r from-brand-subtle/40 via-brand-subtle/10 to-transparent px-3 py-2 sm:px-4">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <CardTitle className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-foreground">
+                <div className="flex size-6 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle shadow-sm">
+                  <MessageSquare className="size-3 text-brand-strong" />
+                </div>
+                <span className="hidden sm:inline">Prompt</span>
+              </CardTitle>
+              <div className="hidden h-4 w-px shrink-0 bg-border/60 sm:block" />
+              <CompareContextBar
+                modelCount={selectedModels.length}
+                streamMode={streamMode}
+                isRunning={isRunning}
+                hasResults={hasResults}
+              />
+              <div className="flex shrink-0 items-center gap-1">
+                {hasResults && !isRunning && (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={exportMarkdown} className="h-7 gap-1 px-2 text-xs">
+                      <Download className="size-3.5" />
+                      <span className="hidden sm:inline">.md</span>
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={exportJson} className="h-7 gap-1 px-2 text-xs">
+                      <Download className="size-3.5" />
+                      <span className="hidden sm:inline">.json</span>
+                    </Button>
+                  </>
+                )}
+                {isRunning ? (
+                  <Button variant="outline" size="sm" onClick={stopAll} className="h-7 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/5">
+                    <Square className="size-3.5" />
+                    <span className="hidden sm:inline">Stop</span>
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={handleRun}
+                    disabled={!canRun}
+                    className="h-7 gap-1.5 bg-brand-strong text-white shadow-sm hover:bg-brand-strong/90 dark:text-brand-foreground"
+                  >
+                    <Send className="size-3.5" />
+                    <span className="hidden sm:inline">Run</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 p-4">
+            {selectedModels.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedModels.map((m) => (
+                  <span
+                    key={m}
+                    className="inline-flex items-center gap-1 rounded-full border border-brand-border/70 bg-brand-subtle/60 px-2.5 py-0.5 text-[11px] font-medium text-brand-strong"
+                  >
+                    {m}
+                    {!isRunning && (
+                      <button
+                        type="button"
+                        onClick={() => toggleModel(m)}
+                        className="rounded-full p-0.5 hover:bg-brand-subtle"
+                        aria-label={`Remove ${m}`}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
             <StagedThumbnails
               attachments={attachments}
               onRemove={removeAttachment}
@@ -430,10 +504,9 @@ export function CompareClient({
                 }
               }}
               placeholder="Type one prompt to send to all selected models…"
-              className="min-h-24 resize-none text-sm"
+              className="min-h-28 resize-none border-border/60 text-sm shadow-sm focus-visible:ring-brand/20"
               disabled={isRunning}
             />
-            {/* Image URL input */}
             {showUrlInput && (
               <ImageUrlRow
                 urlInput={urlInput}
@@ -442,7 +515,7 @@ export function CompareClient({
                 disabled={isRunning}
               />
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2">
               <div className="flex items-center gap-1.5">
                 <ImageButtons
                   fileInputRef={fileInputRef}
@@ -450,42 +523,111 @@ export function CompareClient({
                   onToggleUrl={() => setShowUrlInput((v) => !v)}
                   disabled={isRunning}
                 />
-                <span className="text-[11px] text-muted-foreground">
-                  ⌘↵ / Ctrl+↵ to run · sends to {selectedModels.length} model
-                  {selectedModels.length === 1 ? "" : "s"} simultaneously
+                <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                  ⌘↵ / Ctrl+↵ to run
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                {hasResults && !isRunning && (
-                  <>
-                    <Button variant="outline" size="sm" onClick={exportMarkdown}>
-                      <Download className="size-3.5" />
-                      .md
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={exportJson}>
-                      <Download className="size-3.5" />
-                      .json
-                    </Button>
-                  </>
-                )}
-                {isRunning ? (
-                  <Button variant="outline" size="sm" onClick={stopAll}>
-                    <Square className="size-3.5" />
-                    Stop all
-                  </Button>
-                ) : (
-                  <Button size="sm" onClick={handleRun} disabled={!canRun}>
-                    <Send className="size-3.5" />
-                    Run comparison
-                  </Button>
-                )}
-              </div>
+              <Button
+                size="sm"
+                onClick={handleRun}
+                disabled={!canRun || isRunning}
+                className="h-8 gap-1.5 bg-brand-strong text-white sm:hidden"
+              >
+                <Send className="size-3.5" />
+                Run comparison
+              </Button>
             </div>
           </CardContent>
         </Card>
 
-        {!showHero ? (
-          <div className="flex gap-4 overflow-x-auto pb-2">
+        {hasResults && !isRunning && (
+          <CompareSummaryBar columns={displayColumns} />
+        )}
+
+        {!showHero && canDiff && (
+          <div className="flex w-fit rounded-lg border border-border/60 bg-muted/40 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setResultsView("columns")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-all",
+                resultsView === "columns"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Columns className="size-3.5" />
+              Columns
+            </button>
+            <button
+              type="button"
+              onClick={() => setResultsView("diff")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-all",
+                resultsView === "diff"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <GitCompareArrows className="size-3.5" />
+              Diff
+            </button>
+          </div>
+        )}
+
+        {showHero ? (
+          <Card className="overflow-hidden border-border/60 bg-background/95 shadow-md">
+            <CardContent className="flex min-h-[400px] flex-col items-center justify-center gap-8 px-4 py-12 text-center">
+              <div className="relative">
+                <div className="absolute -inset-6 rounded-full bg-brand/10 blur-2xl" />
+                <div className="relative flex size-20 items-center justify-center rounded-3xl border border-brand-border/80 bg-linear-to-br from-brand-subtle via-brand-subtle/60 to-background shadow-lg shadow-brand-border/30">
+                  <GitCompare className="size-9 text-brand-strong" />
+                </div>
+              </div>
+              <div className="flex max-w-md flex-col gap-2">
+                <p className="text-lg font-semibold tracking-tight text-foreground">
+                  Compare models side-by-side
+                </p>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Select at least two models in the settings panel, write one prompt, and run it through all of them in parallel.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+                <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">① Select models</span>
+                <span className="text-muted-foreground/40">→</span>
+                <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">② Write prompt</span>
+                <span className="text-muted-foreground/40">→</span>
+                <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">③ Run comparison</span>
+              </div>
+              <div className="grid w-full max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                {EXAMPLE_PROMPTS.map((ex, idx) => {
+                  const icons = [BookOpen, Code2, Sparkles, Lightbulb];
+                  const Icon = icons[idx % icons.length];
+                  return (
+                    <button
+                      key={ex.label}
+                      type="button"
+                      onClick={() => setPrompt(ex.prompt)}
+                      disabled={isRunning}
+                      className="group flex flex-col items-start gap-2.5 rounded-xl border border-border/70 bg-background/90 px-4 py-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-border hover:bg-linear-to-br hover:from-brand-subtle/60 hover:to-brand-subtle/10 hover:shadow-md disabled:opacity-50"
+                    >
+                      <Icon className="size-4 text-muted-foreground/60 transition-colors group-hover:text-brand-strong" />
+                      <div>
+                        <span className="block text-sm font-medium text-foreground group-hover:text-brand-strong">
+                          {ex.label}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{ex.description}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ) : resultsView === "diff" && canDiff ? (
+          <CompareDiffView columns={displayColumns} />
+        ) : (
+          <div className={resultsLayoutClass(displayColumns.length)}>
             {displayColumns.map((col) => (
               <ResultColumn
                 key={col.model}
@@ -494,26 +636,14 @@ export function CompareClient({
                 gatewayUrl={gatewayUrl}
                 prompt={prompt}
                 attachments={attachments}
+                scrollMode={scrollResults}
+                isFastest={columnHighlights.fastestModel === col.model}
+                isCheapest={columnHighlights.cheapestModel === col.model}
                 onCopy={() => copyText(col.content)}
                 onStop={() => abortRef.current.get(col.model)?.abort()}
               />
             ))}
           </div>
-        ) : (
-          <Card className="flex min-h-[360px] items-center justify-center">
-            <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl border border-brand-border bg-brand-subtle text-brand-strong shadow-sm">
-                <GitCompare className="size-6" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <p className="text-base font-semibold text-foreground">Compare side-by-side</p>
-                <p className="mx-auto max-w-sm text-sm text-muted-foreground">
-                  Pick at least two models in the settings panel, type a prompt, and
-                  run it through all of them at once.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
         )}
       </div>
 
@@ -575,10 +705,33 @@ function MultiModelSelect({
     : modelGroups;
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Models <span className="normal-case text-muted-foreground/70">(min 2)</span>
+        Models <span className="normal-case text-muted-foreground/70">(min 2, max {max})</span>
       </label>
+
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((id) => (
+            <span
+              key={id}
+              className="inline-flex items-center gap-1 rounded-full border border-brand-border/70 bg-brand-subtle/50 px-2 py-0.5 text-[11px] font-medium text-foreground"
+            >
+              {id}
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onToggle(id)}
+                className="rounded-full p-0.5 text-muted-foreground hover:bg-brand-subtle hover:text-foreground disabled:opacity-50"
+                aria-label={`Remove ${id}`}
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-col overflow-hidden rounded-lg border border-border">
         {/* Search input */}
         <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
@@ -649,12 +802,43 @@ function MultiModelSelect({
 
 // ── Single result column ──────────────────────────────────────────────────────
 
+function StatusPill({ status }: { status: ColumnStatus }) {
+  const styles: Record<ColumnStatus, string> = {
+    idle: "border-border/60 bg-muted/30 text-muted-foreground",
+    streaming: "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400",
+    done: "border-border/60 bg-background text-muted-foreground",
+    error: "border-destructive/30 bg-destructive/5 text-destructive",
+    aborted: "border-border/60 bg-muted/30 text-muted-foreground",
+  };
+  const labels: Record<ColumnStatus, string> = {
+    idle: "Idle",
+    streaming: "Streaming",
+    done: "Complete",
+    error: "Error",
+    aborted: "Stopped",
+  };
+  return (
+    <span className={cn("inline-flex w-fit items-center rounded-full border px-2 py-0.5 text-[10px] font-medium", styles[status])}>
+      {status === "streaming" && (
+        <span className="relative mr-1 flex size-1.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+        </span>
+      )}
+      {labels[status]}
+    </span>
+  );
+}
+
 function ResultColumn({
   col,
   settings,
   gatewayUrl,
   prompt,
   attachments,
+  scrollMode,
+  isFastest,
+  isCheapest,
   onCopy,
   onStop,
 }: {
@@ -663,6 +847,9 @@ function ResultColumn({
   gatewayUrl: string;
   prompt: string;
   attachments: Attachment[];
+  scrollMode: boolean;
+  isFastest: boolean;
+  isCheapest: boolean;
   onCopy: () => void;
   onStop: () => void;
 }) {
@@ -695,57 +882,87 @@ function ResultColumn({
   }
 
   return (
-    <Card className="flex w-80 shrink-0 flex-col gap-0 overflow-hidden py-0">
+    <Card
+      className={cn(
+        "flex flex-col gap-0 overflow-hidden border-border/60 py-0 shadow-md shadow-black/[0.02] dark:shadow-black/15",
+        "border-l-[3px]",
+        providerAccent(col.provider),
+        columnWidthClass(scrollMode),
+      )}
+    >
       {/* Header */}
-      <div className="flex flex-col gap-1.5 border-b border-border px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-medium text-foreground">{col.label}</span>
-            <Badge variant="outline" className="shrink-0 capitalize">
-              {col.provider ?? "—"}
-            </Badge>
+      <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/15 px-3 py-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="truncate text-sm font-semibold text-foreground">{col.label}</span>
+              <Badge variant="outline" className="shrink-0 capitalize text-[10px]">
+                {col.provider ?? "—"}
+              </Badge>
+              {isFastest && col.status === "done" && (
+                <Badge className="shrink-0 border-0 bg-amber-100 text-[10px] text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                  Fastest
+                </Badge>
+              )}
+              {isCheapest && col.status === "done" && (
+                <Badge className="shrink-0 border-0 bg-brand-subtle text-[10px] text-brand-strong">
+                  Cheapest
+                </Badge>
+              )}
+            </div>
+            {col.status !== "idle" && (
+              <StatusPill status={col.status} />
+            )}
           </div>
-          <div className="flex shrink-0 items-center gap-0.5">
-            <button
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-0.5">
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => openTab("request")}
-              aria-label="Inspect request and response"
-              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="h-7 gap-1 px-2 text-[11px] text-muted-foreground"
             >
               <Eye className="size-3.5" />
-            </button>
-            <button
+              <span className="hidden lg:inline">Inspect</span>
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => openTab("code")}
-              aria-label="View code"
-              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="h-7 gap-1 px-2 text-[11px] text-muted-foreground"
             >
               <Code2 className="size-3.5" />
-            </button>
+              <span className="hidden lg:inline">Code</span>
+            </Button>
             {col.status === "streaming" ? (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onStop}
+                className="h-7 px-2 text-muted-foreground"
                 aria-label="Stop this model"
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <Square className="size-3.5" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onCopy}
                 disabled={!col.content}
+                className="h-7 px-2 text-muted-foreground disabled:opacity-40"
                 aria-label="Copy response"
-                className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
                 <Copy className="size-3.5" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
         {col.ignoredSettings.length > 0 && (
-          <div className="flex items-start gap-1 text-[10px] text-amber-600 dark:text-amber-400">
+          <div className="flex items-start gap-1.5 rounded-md border border-amber-200/60 bg-amber-50/80 px-2 py-1.5 text-[10px] text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
             <AlertTriangle className="mt-0.5 size-3 shrink-0" />
             <span>Ignored: {col.ignoredSettings.join(", ")}</span>
           </div>
@@ -753,7 +970,7 @@ function ResultColumn({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto px-3 py-3 text-sm" style={{ maxHeight: "60vh" }}>
+      <div className="min-h-[200px] flex-1 overflow-y-auto bg-linear-to-b from-muted/10 to-background px-3 py-3 text-sm" style={{ maxHeight: scrollMode ? "60vh" : "50vh" }}>
         {col.status === "idle" ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center text-muted-foreground">
             <GitCompare className="size-6 text-muted-foreground/30" />
@@ -766,14 +983,21 @@ function ResultColumn({
             {col.error ?? "Request failed."}
           </div>
         ) : (
-          <>
+          <div className="group/col flex flex-col gap-1">
             {col.content.length > 0 && (
-              <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed text-foreground">
-                {col.content}
-                {col.status === "streaming" && (
-                  <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
+              <>
+                {col.status === "streaming" ? (
+                  <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed text-foreground">
+                    {col.content}
+                    <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
+                  </pre>
+                ) : (
+                  <MarkdownContent content={col.content} />
                 )}
-              </pre>
+                {col.status !== "streaming" && (
+                  <CopyMessageButton text={col.content} className="self-start opacity-100 sm:opacity-0 sm:group-hover/col:opacity-100" />
+                )}
+              </>
             )}
             {col.toolCalls && col.toolCalls.length > 0 && (
               <ToolCallList
@@ -793,13 +1017,13 @@ function ResultColumn({
             {col.status === "aborted" && (
               <p className="text-xs italic text-muted-foreground">Stopped.</p>
             )}
-          </>
+          </div>
         )}
       </div>
 
       {/* Footer — metadata (hidden until a run produces it) */}
       {col.status !== "idle" && (
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-border bg-muted/20 px-3 py-2 text-[10px]">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-muted/20 px-3 py-2 text-[10px]">
         {col.latencyMs !== undefined && (
           <span className="inline-flex items-center rounded-full border border-border bg-background px-1.5 py-0.5 font-medium text-muted-foreground">
             {Math.round(col.latencyMs)} ms
@@ -817,9 +1041,10 @@ function ResultColumn({
 
       {/* Inspect / Code dialog — scoped to this model */}
       <Dialog open={inspectOpen} onOpenChange={setInspectOpen}>
-        <DialogContent className="sm:max-w-4xl">
+        <DialogContent className="gap-4 sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
+              <Eye className="size-4 text-brand-strong" />
               {col.label}
               <Badge variant="outline" className="capitalize">
                 {col.provider ?? "—"}

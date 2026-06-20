@@ -62,9 +62,11 @@ const POLICY_HELP: Record<EnforcementPolicy, string> = {
 export function CostGovernanceForm({
   initialSettings,
   catalog,
+  compact = false,
 }: {
   initialSettings: BudgetSettings;
   catalog: CatalogModel[];
+  compact?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [hasChanges, setHasChanges] = useState(false);
@@ -169,7 +171,7 @@ export function CostGovernanceForm({
   }
 
   return (
-    <div className="flex w-full flex-col gap-8">
+    <div className={cn("flex w-full flex-col", compact ? "gap-6" : "gap-8")}>
 
       {/* ── Master toggle ──────────────────────────────────────────────────── */}
       <Card className={cn(
@@ -223,12 +225,14 @@ export function CostGovernanceForm({
       </Card>
 
       {/* ── Config sections ────────────────────────────────────────────────── */}
-      <div className={cn(
-        "flex flex-col gap-8 transition-opacity duration-300",
-        !enabled && "pointer-events-none opacity-50",
-      )}>
-
-        {/* ── Budget limits — 2-column grid ──────────────────────────────────── */}
+      <div
+        className={cn(
+          "grid gap-8 transition-opacity duration-300",
+          !compact && "lg:grid-cols-2 lg:items-start",
+          !enabled && "pointer-events-none opacity-50",
+        )}
+      >
+        {/* ── Budget limits ──────────────────────────────────────────────────── */}
         <div className="flex flex-col gap-4">
           <SectionHeader
             icon={DollarSign}
@@ -238,7 +242,7 @@ export function CostGovernanceForm({
             tagVariant="blue"
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
 
             {/* Monthly budget */}
             <Card className="flex flex-col border border-border">

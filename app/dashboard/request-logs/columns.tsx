@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { ChevronRight } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -83,11 +84,6 @@ declare module "@tanstack/react-table" {
   }
 }
 
-// Humanize an error_type token for display: "rate_limit" → "rate limit".
-function formatErrorType(value: string): string {
-  return value.replace(/_/g, " ");
-}
-
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
@@ -102,8 +98,26 @@ function formatTokenCount(value: number): string {
   return value === 0 ? "—" : numberFormatter.format(value);
 }
 
+// Humanize an error_type token for display: "rate_limit" → "rate limit".
+function formatErrorType(value: string): string {
+  return value.replace(/_/g, " ");
+}
+
 function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max)}…` : value;
+}
+
+function relativeTime(isoString: string): string {
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const s = Math.floor(diffMs / 1000);
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return dateFormatter.format(new Date(isoString));
 }
 
 // Pull a single key out of the metadata jsonb for its own column. jsonb can
@@ -258,22 +272,30 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "started_at",
     header: "Started",
+    enableHiding: false,
     cell: ({ row }) => (
-      <span className="font-mono text-xs whitespace-nowrap text-foreground/80">
-        {dateFormatter.format(new Date(row.original.started_at))}
-      </span>
+      <div className="flex flex-col gap-0.5">
+        <span className="font-mono text-xs whitespace-nowrap text-foreground/80">
+          {dateFormatter.format(new Date(row.original.started_at))}
+        </span>
+        <span className="text-[10px] text-muted-foreground/60">
+          {relativeTime(row.original.started_at)}
+        </span>
+      </div>
     ),
   },
   {
     accessorKey: "provider",
     header: "Provider",
     enableSorting: false,
+    enableHiding: false,
     cell: ({ row }) => <ProviderBadge provider={row.original.provider} />,
   },
   {
     accessorKey: "model",
     header: "Model",
     enableSorting: false,
+    enableHiding: false,
     cell: ({ row }) => (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -303,6 +325,7 @@ export const columns: ColumnDef<RequestLog>[] = [
     accessorKey: "status",
     header: "Status",
     enableSorting: false,
+    enableHiding: false,
     cell: ({ row }) => (
       <StatusBadge
         status={row.original.status}
@@ -333,7 +356,7 @@ export const columns: ColumnDef<RequestLog>[] = [
   },
   {
     accessorKey: "total_tokens",
-    header: "Total",
+    header: "Total tokens",
     meta: { align: "right" },
     cell: ({ row }) => (
       <span className="font-mono text-xs font-medium tabular-nums">
@@ -479,5 +502,15 @@ export const columns: ColumnDef<RequestLog>[] = [
         </div>
       );
     },
+  },
+  {
+    id: "inspect",
+    header: () => null,
+    enableSorting: false,
+    enableHiding: false,
+    meta: { align: "right" },
+    cell: () => (
+      <ChevronRight className="ml-auto size-3.5 text-muted-foreground/0 transition-all duration-150 group-hover:text-brand-strong/70 group-focus-visible:text-brand-strong" />
+    ),
   },
 ];

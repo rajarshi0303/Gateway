@@ -435,7 +435,9 @@ export function RequestLogDetailSheet({
         {log ? (
           <>
             {/* ── Header — model name is the visual hero ── */}
-            <div className="flex flex-col gap-2 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
+            <div className="relative flex flex-col gap-2 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
+              <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_70%_at_0%_0%,oklch(0.97_0.04_85/30%),transparent_55%)] dark:bg-[radial-gradient(ellipse_80%_70%_at_0%_0%,oklch(0.28_0.06_55/25%),transparent_55%)]" />
+              <div className="relative">
               {/* Visually hidden accessible title */}
               <SheetTitle className="sr-only">
                 Request log — {log.model}
@@ -509,6 +511,7 @@ export function RequestLogDetailSheet({
                     <CopyButton value={log.provider_request_id} />
                   </span>
                 )}
+              </div>
               </div>
             </div>
 

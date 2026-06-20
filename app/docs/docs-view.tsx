@@ -2,24 +2,25 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, AlertTriangle, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CodeBlock } from "@/components/code-block";
+import { cn } from "@/lib/utils";
 import { DocsNav, DocsMobileNav } from "./docs-nav";
-import { DOC_PAGES, PAGE_IDS, DEFAULT_PAGE } from "./docs-pages";
+import { DocsProgress } from "./docs-progress";
+import { DocsToc } from "./docs-toc";
+import { DocsPageChrome, DocsQuickstartHero } from "./docs-chrome";
+import { DOC_PAGES, PAGE_IDS, DEFAULT_PAGE, getPageSection } from "./docs-pages";
+import { FEATURE_GUIDES } from "./doc-guides";
+import { FEATURE_EXAMPLES } from "./doc-examples";
+import { FeatureOverview } from "./feature-overview";
+import { FeatureExamples } from "./feature-examples";
 
 // The active page id, shared with every <Section> so non-active ones unmount.
 const ActivePageContext = createContext<string>(DEFAULT_PAGE);
 
 // --- Code samples ----------------------------------------------------------
-
-const CONFIG_TS = `import OpenAI from "openai";
-
-const openai = new OpenAI({
-  baseURL: "http://localhost:5000/openai/v1",
-  apiKey: process.env.AI_GATE_API_KEY,
-});`;
 
 const CONFIG_PY = `from openai import OpenAI
 import os
@@ -28,35 +29,6 @@ client = OpenAI(
     base_url="http://localhost:5000/openai/v1",
     api_key=os.environ["AI_GATE_API_KEY"],
 )`;
-
-const CHAT_TS = `const completion = await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [
-    { role: "user", content: "Hello, world!" },
-  ],
-});
-
-console.log(completion.choices[0].message.content);`;
-
-const STREAM_TS = `const stream = await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Tell me a short story." }],
-  stream: true,
-});
-
-for await (const chunk of stream) {
-  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
-}`;
-
-const METADATA_TS = `await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Hi" }],
-  metadata: {
-    feature: "support-bot",
-    env: "production",
-    end_user_id: "user_12345",
-  },
-});`;
 
 const OPENAI_HEADERS_TS = `await openai.chat.completions.create(
   {
@@ -71,16 +43,6 @@ const OPENAI_HEADERS_TS = `await openai.chat.completions.create(
   },
 );`;
 
-const REQUEST_ID_TS = `const { data, response } = await openai.chat.completions
-  .create({
-    model: "gpt-4o-mini",
-    messages: [{ role: "user", content: "Hi" }],
-  })
-  .withResponse();
-
-console.log("upstream request id:", response.headers.get("x-request-id"));
-console.log("remaining tokens:",    response.headers.get("x-ratelimit-remaining-tokens"));`;
-
 const REASONING_TS = `const completion = await openai.chat.completions.create({
   model: "o4-mini",
   messages: [
@@ -89,90 +51,7 @@ const REASONING_TS = `const completion = await openai.chat.completions.create({
   reasoning_effort: "medium",
 });`;
 
-const VISION_TS = `import fs from "node:fs";
-
-const image = fs.readFileSync("./diagram.png").toString("base64");
-
-await openai.chat.completions.create({
-  model: "gpt-4o",
-  messages: [
-    {
-      role: "user",
-      content: [
-        { type: "text", text: "What's in this image?" },
-        {
-          type: "image_url",
-          image_url: { url: \`data:image/png;base64,\${image}\` },
-        },
-      ],
-    },
-  ],
-});`;
-
-const TOOLS_TS = `const tools = [{
-  type: "function" as const,
-  function: {
-    name: "get_weather",
-    description: "Get the current weather for a city.",
-    parameters: {
-      type: "object",
-      properties: { city: { type: "string" } },
-      required: ["city"],
-    },
-  },
-}];
-
-const completion = await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "What's the weather in Tokyo?" }],
-  tools,
-});
-
-const call = completion.choices[0].message.tool_calls?.[0];
-console.log(call?.function.name, call?.function.arguments);`;
-
-const JSON_TS = `import { z } from "zod";
-import { zodResponseFormat } from "openai/helpers/zod";
-
-const Recipe = z.object({
-  title: z.string(),
-  ingredients: z.array(z.string()),
-  steps: z.array(z.string()),
-});
-
-const completion = await openai.chat.completions.parse({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Give me a recipe for ramen." }],
-  response_format: zodResponseFormat(Recipe, "recipe"),
-});
-
-const recipe = completion.choices[0].message.parsed;`;
-
-const ERROR_HANDLING_TS = `import OpenAI from "openai";
-
-try {
-  await openai.chat.completions.create({
-    model: "gpt-4o-mini",
-    messages: [{ role: "user", content: "Hi" }],
-  });
-} catch (err) {
-  if (err instanceof OpenAI.APIError) {
-    console.error(err.status, err.code, err.message);
-  }
-  throw err;
-}`;
-
 // Multi-provider routing
-const ROUTING_OPENAI_TS = `await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Hello" }],
-});`;
-
-const ROUTING_ANTHROPIC_AUTO_TS = `await openai.chat.completions.create({
-  model: "claude-3-5-sonnet-latest",
-  messages: [{ role: "user", content: "Hello" }],
-});`;
-
 const ROUTING_NAMESPACED_TS = `await openai.chat.completions.create({
   model: "anthropic/claude-3-5-sonnet-latest",
   messages: [{ role: "user", content: "Hello" }],
@@ -191,53 +70,6 @@ const ROUTING_OPTIONS_TS = `await openai.chat.completions.create({
 });`;
 
 // Reliability: retry + provider fallback (gateway-only request fields)
-const RETRY_TS = `await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Hi" }],
-  retry: { maxAttempts: 4 },
-});`;
-
-const FALLBACK_TS = `await openai.chat.completions.create({
-  model: "gpt-4o",
-  messages: [{ role: "user", content: "Summarize this incident report." }],
-  fallback: {
-    enabled: true,
-    targets: [
-      { provider: "anthropic", model: "claude-sonnet-4-6" },
-      { provider: "openai",    model: "gpt-4o-mini" },
-    ],
-  },
-  retry: { maxAttempts: 3 },
-});`;
-
-const TIMEOUT_TS = `await openai.chat.completions.create({
-  model: "gpt-4o",
-  messages: [{ role: "user", content: "Summarize this incident report." }],
-  fallback: {
-    enabled: true,
-    targets: [{ provider: "anthropic", model: "claude-sonnet-4-6" }],
-  },
-  timeout: { perAttemptMs: 90_000, totalMs: 240_000 },
-});`;
-
-// Intelligent routing (model: "auto")
-const AUTO_GOAL_TS = `await openai.chat.completions.create({
-  model: "auto",
-  messages: [{ role: "user", content: "Summarize this thread." }],
-  // Gateway-only: let the gateway pick the best model for this goal.
-  routing: { goal: "cheapest" },
-});`;
-
-const AUTO_TASK_TS = `await openai.chat.completions.create({
-  model: "auto",
-  messages: [{ role: "user", content: "Refactor this function." }],
-  routing: {
-    goal: "cheapest",
-    // Optional caller-supplied label, matched against your org's routing rules.
-    task: "code_generation",
-  },
-});`;
-
 const AUTO_PRIORITY_FLOW = `model: "auto"
 ↓
 1. Org routing rules     (first matching rule wins)
@@ -351,13 +183,6 @@ User B
 OpenAI skipped → Uses fallback`;
 
 // Responses API (OpenAI-only)
-const RESPONSES_TS = `const response = await openai.responses.create({
-  model: "gpt-4o-mini",
-  input: "Write a haiku about the ocean.",
-});
-
-console.log(response.output_text);`;
-
 const RESPONSES_STREAM_TS = `const stream = await openai.responses.create({
   model: "gpt-4o-mini",
   input: "Tell me a short story.",
@@ -370,29 +195,17 @@ for await (const event of stream) {
   }
 }`;
 
-const RESPONSES_PY = `response = client.responses.create(
-    model="gpt-4o-mini",
-    input="Write a haiku about the ocean.",
-)
-
-print(response.output_text)`;
-
 // Cost in API responses
 const COST_USD_TS = `const completion = await openai.chat.completions.create({
   model: "gpt-4o-mini",
   messages: [{ role: "user", content: "Hello!" }],
 });
 
-// The gateway injects cost_usd into the usage object.
-// Cast to access it — the OpenAI SDK type doesn't include this gateway field.
-// cost_usd may be undefined at runtime if the gateway does not inject it
-// (e.g. staging without the cost layer). Treat undefined the same as null.
 const usage = completion.usage as typeof completion.usage & { cost_usd?: number | null };
-console.log(usage?.cost_usd ?? null);    // e.g. 0.000020 (null for unpriced models)
+console.log(usage?.cost_usd ?? null);
 console.log(usage?.total_tokens);`;
 
-const GATEWAY_METADATA_SSE = `# Streaming response example (passthrough / OpenAI)
-data: {"id":"chatcmpl-...","choices":[{"delta":{"content":"Hello"},...}]}
+const GATEWAY_METADATA_SSE = `data: {"id":"chatcmpl-...","choices":[{"delta":{"content":"Hello"},...}]}
 
 data: {"id":"chatcmpl-...","choices":[{"delta":{},"finish_reason":"stop",...}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
 
@@ -400,18 +213,6 @@ data: [DONE]
 
 event: gateway_metadata
 data: {"cost_usd":0.000020,"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"cached_tokens":0}}`;
-
-// Models API (OpenAI-only)
-const MODELS_TS = `const models = await openai.models.list();
-
-for (const model of models.data) {
-  console.log(model.id);
-}`;
-
-const MODELS_PY = `models = client.models.list()
-
-for model in models.data:
-    print(model.id)`;
 
 // --- Layout primitives -----------------------------------------------------
 
@@ -429,26 +230,54 @@ function Section({
   const active = useContext(ActivePageContext);
   if (id !== active) return null;
 
-  const group = DOC_PAGES.find((p) => p.id === id)?.group;
+  const page = DOC_PAGES.find((p) => p.id === id);
+  const section = page ? getPageSection(id) : undefined;
+  const guide = FEATURE_GUIDES[id];
+  const example = FEATURE_EXAMPLES[id];
+  const eyebrow =
+    section && page && page.group !== section.label
+      ? `${section.label} · ${page.group}`
+      : section?.label ?? page?.group;
 
   return (
-    <section id={id} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 border-b border-border pb-6">
-        {group ? (
-          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-brand-strong">
-            {group}
+    <section id={id} className="flex flex-col gap-8">
+      <header className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-brand-subtle/20 px-6 py-7 shadow-sm sm:px-8">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand via-brand-strong to-brand/20"
+          aria-hidden
+        />
+        {eyebrow ? (
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-brand-strong">
+            {eyebrow}
           </span>
         ) : null}
-        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-[1.75rem]">
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h1>
         {description ? (
-          <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}
+      </header>
+      <div className="flex flex-col gap-10">
+        {guide ? <FeatureOverview {...guide} /> : null}
+        {example ? <FeatureExamples {...example} /> : null}
+        {guide || example ? (
+          <div className="flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-border/60" aria-hidden />
+              <p className="shrink-0 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                More detail
+              </p>
+              <span className="h-px flex-1 bg-border/60" aria-hidden />
+            </div>
+            <div className="flex flex-col gap-6">{children}</div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">{children}</div>
+        )}
       </div>
-      <div className="flex flex-col gap-6">{children}</div>
     </section>
   );
 }
@@ -463,14 +292,14 @@ function PrevNext({ active }: { active: string }) {
   if (!prev && !next) return null;
 
   return (
-    <nav className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2">
+    <nav className="mt-8 grid grid-cols-1 gap-3 border-t border-border/60 pt-8 sm:grid-cols-2">
       {prev ? (
         <a
           href={`#${prev.id}`}
-          className="group flex flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:border-brand/50 hover:bg-accent/40"
+          className="group flex flex-col gap-1.5 rounded-xl border border-border/60 bg-card/80 px-5 py-4 shadow-sm transition-all hover:border-brand-border/50 hover:bg-brand-subtle/20 hover:shadow-md"
         >
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            <ArrowLeft className="size-3" />
+            <ArrowLeft className="size-3 transition-transform group-hover:-translate-x-0.5" />
             Previous
           </span>
           <span className="text-sm font-semibold text-foreground">
@@ -483,11 +312,11 @@ function PrevNext({ active }: { active: string }) {
       {next ? (
         <a
           href={`#${next.id}`}
-          className="group flex flex-col items-end gap-1 rounded-lg border border-border bg-card px-4 py-3 text-right transition-colors hover:border-brand/50 hover:bg-accent/40 sm:col-start-2"
+          className="group flex flex-col items-end gap-1.5 rounded-xl border border-border/60 bg-card/80 px-5 py-4 text-right shadow-sm transition-all hover:border-brand-border/50 hover:bg-brand-subtle/20 hover:shadow-md sm:col-start-2"
         >
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
             Next
-            <ArrowRight className="size-3" />
+            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
           </span>
           <span className="text-sm font-semibold text-foreground">
             {next.label}
@@ -508,15 +337,13 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex gap-4">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-white text-xs font-semibold text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+    <div className="flex gap-4 rounded-xl border border-border/50 bg-card/50 p-4">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-subtle text-sm font-semibold text-brand-strong ring-1 ring-brand-border/30">
         {n}
       </div>
       <div className="flex flex-1 flex-col gap-2">
-        <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-          {title}
-        </h3>
-        <div className="text-sm text-zinc-600 dark:text-zinc-400">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <div className="text-sm leading-relaxed text-muted-foreground">
           {children}
         </div>
       </div>
@@ -536,17 +363,15 @@ function ErrorRow({
   fix: string;
 }) {
   return (
-    <div className="grid gap-1 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-      <div className="flex items-center gap-2">
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+    <div className="grid gap-2 rounded-xl border border-border/60 bg-card/60 px-4 py-3.5 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
           {status}
         </span>
-        <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
-          {type}
-        </span>
+        <span className="font-mono text-xs text-muted-foreground">{type}</span>
       </div>
-      <p className="text-sm text-black dark:text-zinc-50">{meaning}</p>
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">{fix}</p>
+      <p className="text-sm font-medium text-foreground">{meaning}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{fix}</p>
     </div>
   );
 }
@@ -560,14 +385,29 @@ function Callout({
   title?: string;
   children: React.ReactNode;
 }) {
+  const Icon = tone === "warning" ? AlertTriangle : Info;
   const styles =
     tone === "warning"
-      ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
-      : "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200";
+      ? "border-amber-500/25 bg-amber-500/[0.06] text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+      : "border-brand-border/40 bg-brand-subtle/30 text-foreground dark:bg-brand-subtle/20";
   return (
-    <div className={`flex flex-col gap-1 rounded-md border px-4 py-3 text-xs ${styles}`}>
-      {title ? <p className="font-medium">{title}</p> : null}
-      <div className="leading-relaxed">{children}</div>
+    <div
+      className={cn(
+        "flex gap-3 rounded-xl border px-4 py-3.5 text-sm shadow-sm",
+        styles,
+      )}
+    >
+      <Icon
+        className={cn(
+          "mt-0.5 size-4 shrink-0",
+          tone === "warning" ? "text-amber-600 dark:text-amber-400" : "text-brand-strong",
+        )}
+        aria-hidden
+      />
+      <div className="min-w-0 flex flex-col gap-1 leading-relaxed">
+        {title ? <p className="font-semibold">{title}</p> : null}
+        <div className="text-muted-foreground [&_strong]:text-foreground">{children}</div>
+      </div>
     </div>
   );
 }
@@ -580,11 +420,9 @@ function FeatureItem({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex flex-col gap-0.5 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-      <span className="text-sm font-semibold text-black dark:text-zinc-50">
-        {title}
-      </span>
-      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+    <li className="flex flex-col gap-1 rounded-xl border border-border/60 bg-card/70 px-4 py-3.5 shadow-sm transition-colors hover:border-border hover:bg-card">
+      <span className="text-sm font-semibold text-foreground">{title}</span>
+      <span className="text-xs leading-relaxed text-muted-foreground">
         {children}
       </span>
     </li>
@@ -603,14 +441,12 @@ function EndpointRow({
   note?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-md border border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card/70 px-4 py-3 shadow-sm transition-colors hover:bg-card">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+        <span className="rounded-md bg-brand-subtle px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-brand-strong">
           {method}
         </span>
-        <code className="truncate font-mono text-xs text-black dark:text-zinc-50">
-          {path}
-        </code>
+        <code className="truncate font-mono text-xs text-foreground">{path}</code>
         {note ? (
           <span className="hidden truncate text-xs text-zinc-500 sm:inline dark:text-zinc-400">
             {note}
@@ -655,6 +491,10 @@ function PriceRow({
 
 // --- Page ------------------------------------------------------------------
 
+const LEGACY_PAGE_HASH: Record<string, string> = {
+  providers: "openai",
+};
+
 export function DocsView() {
   // Active page is driven by the URL hash so deep-links, the browser back
   // button, sidebar clicks, and in-content cross-links all share one path.
@@ -662,7 +502,11 @@ export function DocsView() {
 
   useEffect(() => {
     const sync = () => {
-      const id = window.location.hash.slice(1);
+      const raw = window.location.hash.slice(1);
+      const id = LEGACY_PAGE_HASH[raw] ?? raw;
+      if (LEGACY_PAGE_HASH[raw] && PAGE_IDS.has(id)) {
+        window.history.replaceState(null, "", `#${id}`);
+      }
       if (PAGE_IDS.has(id)) {
         setActive(id);
         // Reset scroll so each topic starts at the top, like a real page nav.
@@ -678,31 +522,24 @@ export function DocsView() {
 
   return (
     <ActivePageContext.Provider value={active}>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-10 px-6 py-8 sm:px-8">
+      <DocsProgress />
+      <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-8 px-5 py-8 sm:px-8 lg:gap-10 lg:py-10">
         {/* ── Left navigation ── */}
-        <aside className="hidden w-60 shrink-0 lg:block">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-8">
+        <aside className="hidden w-64 shrink-0 lg:block xl:w-72">
+          <div className="sticky top-[4.5rem] max-h-[calc(100vh-5.5rem)] overflow-y-auto pb-8 pr-1">
             <DocsNav active={active} />
           </div>
         </aside>
 
         {/* ── Single-topic content ── */}
-        <main className="flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-8">
-          {/* Mobile dropdown nav */}
+        <main
+          data-docs-main
+          className="flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-8"
+        >
+          <DocsPageChrome active={active} />
           <DocsMobileNav active={active} />
 
-          {/* Intro lead — only on the first page */}
-          {active === DEFAULT_PAGE ? (
-            <p className="max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-              AI Gate is a drop-in proxy for OpenAI&apos;s{" "}
-              <code className="font-mono text-sm">chat/completions</code> and{" "}
-              <code className="font-mono text-sm">responses</code> endpoints.
-              Point the official OpenAI SDK at AI Gate&apos;s base URL and you
-              get bring-your-own-key, organization-scoped access, request
-              logging, and per-call cost tracking &mdash; without changing the
-              rest of your code.
-            </p>
-          ) : null}
+          {active === DEFAULT_PAGE ? <DocsQuickstartHero /> : null}
 
       {/* ------------------------------------------------------------------ */}
       <Section
@@ -721,7 +558,7 @@ export function DocsView() {
             >
               Provider Keys
             </Link>
-            .
+            {" "}(admins only).
           </li>
           <li>
             Create a gateway API key under{" "}
@@ -731,14 +568,10 @@ export function DocsView() {
             >
               API Keys
             </Link>
-            . Copy the <code className="font-mono">ag_live_&hellip;</code>{" "}
+            {" "}(admins only). Copy the <code className="font-mono">ag_live_&hellip;</code>{" "}
             value &mdash; it&apos;s shown once.
           </li>
-          <li>Install the SDK, point its base URL at AI Gate, and call it.</li>
         </ol>
-        <CodeBlock language="bash" code={"npm install openai"} />
-        <CodeBlock language="typescript" code={CONFIG_TS} />
-        <CodeBlock language="typescript" code={CHAT_TS} />
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -798,16 +631,27 @@ export function DocsView() {
           revoke individually &mdash; no need to rotate the underlying OpenAI
           credentials when a deploy target changes.
         </Callout>
+        <Callout tone="info" title="Admin setup required">
+          Connecting provider keys and creating gateway API keys requires the{" "}
+          <strong>Admin</strong> role. Members can use the playground, view logs,
+          and call the API with keys an admin has already created. See{" "}
+          <a href="#roles-and-access" className="font-medium underline underline-offset-2">
+            Roles &amp; access
+          </a>
+          .
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="install"
         title="Install the SDK"
-        description="AI Gate speaks the OpenAI API natively. Any official OpenAI SDK works as-is."
+        description="AI Gateway speaks the OpenAI API natively. Any official OpenAI SDK works as-is."
       >
-        <CodeBlock language="bash" code={"npm install openai"} />
-        <CodeBlock language="bash" code={"pip install openai"} />
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Use the official OpenAI package for your language. Python and Node.js
+          install commands are in the Usage example above.
+        </p>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -816,7 +660,6 @@ export function DocsView() {
         title="Configure your client"
         description="Two lines change in your existing OpenAI setup: baseURL and apiKey."
       >
-        <CodeBlock language="typescript" code={CONFIG_TS} />
         <CodeBlock language="python" code={CONFIG_PY} />
         <Callout tone="info">
           Store the gateway key in your environment as{" "}
@@ -833,7 +676,6 @@ export function DocsView() {
         title="Your first chat completion"
         description="A non-streaming request returns the same response shape as calling OpenAI directly — message content, finish_reason, and usage. The gateway also injects cost_usd into the usage object on every successful response."
       >
-        <CodeBlock language="typescript" code={CHAT_TS} />
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           The response shape is identical to calling OpenAI directly &mdash;
           message content, <code className="font-mono">finish_reason</code>, and{" "}
@@ -844,7 +686,7 @@ export function DocsView() {
         </p>
         <CodeBlock language="typescript" code={COST_USD_TS} />
         <Callout tone="info">
-          AI Gate proxies{" "}
+          AI Gateway proxies{" "}
           <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
           + Anthropic) and{" "}
           <code className="font-mono">POST /v1/responses</code> (OpenAI only
@@ -856,7 +698,7 @@ export function DocsView() {
             Responses API
           </a>
           ). Other OpenAI endpoints (embeddings, audio, images, batch) return
-          404 until those routes ship. See{" "}
+          501 until those routes ship. See{" "}
           <a
             href="#endpoints"
             className="font-medium underline underline-offset-2"
@@ -873,9 +715,8 @@ export function DocsView() {
         title="Streaming responses"
         description="Set stream: true and iterate. OpenAI routes passthrough upstream SSE bytes verbatim; Anthropic routes translate each event into OpenAI-shaped SSE before writing — your async iterator always sees the OpenAI chunk shape."
       >
-        <CodeBlock language="typescript" code={STREAM_TS} />
         <Callout tone="info" title="Token usage is captured automatically">
-          AI Gate sets{" "}
+          AI Gateway sets{" "}
           <code className="font-mono">stream_options.include_usage: true</code>{" "}
           for you when it isn&apos;t already set, then reads the final SSE
           chunk to log token counts. You don&apos;t have to set the flag, and
@@ -908,246 +749,520 @@ export function DocsView() {
 
       {/* ------------------------------------------------------------------ */}
       <Section
-        id="providers"
-        title="OpenAI & Anthropic"
-        description="The same OpenAI SDK call can target either provider — the gateway routes by model name and translates the request, response, and streaming SSE format on the fly. Everything above is identical for both; only the provider-specific details below differ. Pick a tab for the provider you're calling."
+        id="dashboard-overview"
+        title="Dashboard & analytics"
+        description="Your home page shows spend, reliability, and performance at a glance — filterable by date range, provider, model, and the metadata tags you attach to requests."
       >
-        <Tabs defaultValue="openai">
-          <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="openai">OpenAI</TabsTrigger>
-            <TabsTrigger value="anthropic">Anthropic</TabsTrigger>
-          </TabsList>
+        <h3 className="text-sm font-semibold text-foreground">
+          What you can see
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Summary KPIs">
+            Total cost, request count, error rate, average latency (with p95/p99),
+            total tokens, and cache hit rate for the selected period.
+          </FeatureItem>
+          <FeatureItem title="Cost charts">
+            Spend over time, breakdown by provider/model/env/feature, and spend
+            insights highlighting trends.
+          </FeatureItem>
+          <FeatureItem title="Reliability">
+            Requests over time, failure charts, rate-limit events by provider,
+            and a rate-limit headroom panel showing how close you are to provider
+            limits.
+          </FeatureItem>
+          <FeatureItem title="Performance">
+            Latency trends over the selected window.
+          </FeatureItem>
+          <FeatureItem title="Budget widget">
+            When Cost Governance is enabled, a summary of monthly spend vs limit
+            appears at the top with a link to configure budgets (admins only).
+          </FeatureItem>
+        </ul>
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          Filters
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Choose a date range (24 hours, 7, 30, or 90 days) and optionally narrow
+          by provider, model, or metadata tags such as{" "}
+          <code className="font-mono">env</code> and{" "}
+          <code className="font-mono">feature</code>. Tag your API calls with{" "}
+          <a href="#metadata" className="font-medium underline underline-offset-2">
+            metadata
+          </a>{" "}
+          to make these filters useful.
+        </p>
+      </Section>
 
-          {/* ---- OpenAI ------------------------------------------------- */}
-          <TabsContent value="openai" className="flex flex-col gap-10 pt-2">
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Route to OpenAI
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Model names matching <code className="font-mono">gpt-*</code>,{" "}
-                <code className="font-mono">o&lt;digit&gt;</code>,{" "}
-                <code className="font-mono">chatgpt-*</code>, or the legacy{" "}
-                <code className="font-mono">davinci-*</code> /{" "}
-                <code className="font-mono">babbage-*</code> patterns are routed
-                to OpenAI automatically &mdash; no SDK changes. To force the
-                route for a custom or ambiguous name, prefix it with{" "}
-                <code className="font-mono">openai/</code>; the prefix is
-                stripped before the request reaches the upstream.
-              </p>
-              <CodeBlock language="typescript" code={ROUTING_OPENAI_TS} />
-            </div>
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="playground"
+        title="Playground"
+        description="Test models interactively without writing code — streaming chat, tools, vision, and gateway settings in one place."
+      >
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Chat">
+            Multi-turn conversations with streaming or non-streaming responses.
+            Stop generation mid-stream or clear the conversation.
+          </FeatureItem>
+          <FeatureItem title="Model selection">
+            Pick any model from connected providers, or use{" "}
+            <strong>Auto (Intelligent Routing)</strong> with goals like balanced,
+            cheapest, fastest, or best quality.
+          </FeatureItem>
+          <FeatureItem title="Capabilities">
+            Attach images (URL or upload), define tools, choose structured output
+            modes, and switch between Chat Completions and the OpenAI Responses
+            API.
+          </FeatureItem>
+          <FeatureItem title="Settings panel">
+            Configure retries, timeouts, fallback targets, metadata tags, and
+            Anthropic-specific options like extended thinking.
+          </FeatureItem>
+          <FeatureItem title="Inspect & code">
+            View raw request/response bodies and gateway headers (routing, cost,
+            rate limits). Copy ready-to-use client code snippets.
+          </FeatureItem>
+          <FeatureItem title="Prompt templates">
+            Save and reload named setting snapshots for repeated testing.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          Playground calls go through the same gateway as production API keys,
+          so guardrails, budgets, and logging all apply.
+        </Callout>
+      </Section>
 
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Forward organization &amp; project headers
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                If you scope your OpenAI usage by org/project, set the headers
-                on the SDK request &mdash; AI Gate forwards them to OpenAI
-                unchanged.
-              </p>
-              <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
-              <Callout tone="info">
-                Only{" "}
-                <code className="font-mono">OpenAI-Organization</code>,{" "}
-                <code className="font-mono">OpenAI-Project</code>, and{" "}
-                <code className="font-mono">OpenAI-Beta</code> are forwarded.
-                Arbitrary <code className="font-mono">X-*</code> headers are not
-                &mdash; use the{" "}
-                <a href="#metadata" className="font-medium underline underline-offset-2">
-                  metadata field
-                </a>{" "}
-                on the request body for custom tagging.
-              </Callout>
-            </div>
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="compare-models"
+        title="Compare models"
+        description="Run the same prompt against up to six models side by side and compare quality, latency, and cost."
+      >
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Per-column metrics">
+            Usage, latency, time-to-first-token, cost, and tool calls for each
+            model.
+          </FeatureItem>
+          <FeatureItem title="Shared settings">
+            The same settings panel as the Playground applies to all columns
+            (metadata, reliability options, etc.).
+          </FeatureItem>
+          <FeatureItem title="Inspect & export">
+            Inspect request/response per column and copy or export comparison
+            results.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          Compare mode uses Chat Completions only so you can evaluate OpenAI and
+          Anthropic models in one view.
+        </Callout>
+      </Section>
 
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Reasoning models &amp; prompt caching
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Reasoning models (o-series and GPT-5 reasoning) and prompt cache
-                hits are both surfaced as separate token counts on the request
-                log.
-              </p>
-              <CodeBlock language="typescript" code={REASONING_TS} />
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FeatureItem title="Reasoning tokens">
-                  Logged as <code className="font-mono">reasoning_tokens</code>.
-                  Already included in <code className="font-mono">completion_tokens</code>{" "}
-                  and billed at the output rate &mdash; this column lets you audit
-                  how much spend is invisible &ldquo;thinking&rdquo;.
-                </FeatureItem>
-                <FeatureItem title="Prompt cache hits">
-                  OpenAI caches prompts ≥ 1024 tokens automatically. Cached input
-                  is logged as <code className="font-mono">cached_input_tokens</code>{" "}
-                  and billed at the cached rate (about 50% of the standard input
-                  price for most models).
-                </FeatureItem>
-              </ul>
-              <Callout tone="info" title="Long reasoning calls">
-                The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
-                per request by default (raise it to 10 via{" "}
-                <a href="#reliability" className="font-medium underline underline-offset-2">
-                  timeout.totalMs
-                </a>
-                ). If you use <code className="font-mono">o1-pro</code> or other
-                slow reasoning configs, bump the SDK&apos;s request{" "}
-                <code className="font-mono">timeout</code> to match.
-              </Callout>
-            </div>
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="request-logs-ui"
+        title="Browsing request logs"
+        description="Every proxied API call writes a log row you can browse, filter, and inspect in the dashboard."
+      >
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Browse & paginate">
+            25, 50, or 100 rows per page. Sort by time, tokens, cost, or latency.
+          </FeatureItem>
+          <FeatureItem title="Filters">
+            Provider, status (ok/error), model substring, and metadata{" "}
+            <code className="font-mono">env</code> /{" "}
+            <code className="font-mono">feature</code>. Filter state syncs to
+            the URL so you can bookmark a view.
+          </FeatureItem>
+          <FeatureItem title="Detail sheet">
+            Click a row to see full metadata, error info, rate-limit snapshot,
+            retry events, and routing decision (for{" "}
+            <code className="font-mono">auto</code> requests).
+          </FeatureItem>
+          <FeatureItem title="Payload tab">
+            When{" "}
+            <a href="#payload-logging" className="font-medium underline underline-offset-2">
+              payload logging
+            </a>{" "}
+            is enabled, view full request and response bodies in the detail
+            sheet.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          Column definitions live in{" "}
+          <a href="#log-fields" className="font-medium underline underline-offset-2">
+            Request log fields
+          </a>
+          .
+        </Callout>
+        <Callout tone="warning" title="Guardrail blocks are not here">
+          Requests blocked by{" "}
+          <a href="#guardrails" className="font-medium underline underline-offset-2">
+            guardrails
+          </a>{" "}
+          before reaching a provider do not create request log rows. Review
+          those under Guardrails &rarr; Recent violations.
+        </Callout>
+      </Section>
 
-            <Callout tone="info" title="Supported models &amp; pricing">
-              Per-model rates, the cost formula, and worked examples live in one
-              place:{" "}
-              <a href="#cost-calculation" className="font-medium underline underline-offset-2">
-                Cost calculation
-              </a>
-              . Any chat model OpenAI accepts is proxied; models not in the
-              pricing table are accepted but log{" "}
-              <code className="font-mono">cost_usd = NULL</code>.
-            </Callout>
-          </TabsContent>
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="roles-and-access"
+        title="Roles & access"
+        description="Two organization roles control who can configure the gateway and who can use it."
+      >
+        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <tr>
+                <th className="px-4 py-2 font-medium">Feature</th>
+                <th className="px-4 py-2 font-medium">Member</th>
+                <th className="px-4 py-2 font-medium">Admin</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              {[
+                ["Dashboard analytics", "Yes", "Yes"],
+                ["Playground & Compare", "Yes", "Yes"],
+                ["Request logs", "Yes", "Yes"],
+                ["Documentation", "Yes", "Yes"],
+                ["Account settings", "Yes", "Yes"],
+                ["Provider keys", "—", "Yes"],
+                ["API keys", "—", "Yes"],
+                ["Routing rules", "—", "Yes"],
+                ["Guardrails", "—", "Yes"],
+                ["Cost governance", "—", "Yes"],
+                ["Team management", "—", "Yes"],
+                ["Organization settings", "—", "Yes"],
+              ].map(([feature, member, admin]) => (
+                <tr key={feature}>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    {feature}
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    {member}
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    {admin}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Callout tone="info">
+          The person who creates an organization becomes its first admin. Admins
+          can invite others as Admin or Member from{" "}
+          <Link
+            href="/dashboard/team"
+            className="font-medium underline underline-offset-2"
+          >
+            Team
+          </Link>
+          .
+        </Callout>
+      </Section>
 
-          {/* ---- Anthropic ---------------------------------------------- */}
-          <TabsContent value="anthropic" className="flex flex-col gap-10 pt-2">
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Route to Anthropic
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                A model name starting with <code className="font-mono">claude-</code>{" "}
-                auto-routes to Anthropic and is translated to the Messages API.
-                Your client code stays the OpenAI SDK.
-              </p>
-              <CodeBlock language="typescript" code={ROUTING_ANTHROPIC_AUTO_TS} />
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="team"
+        title="Team management"
+        description="Admins invite colleagues, assign roles, and manage membership."
+      >
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Invite by email">
+            Send an invitation as Admin or Member. Pending invites appear until
+            accepted or revoked.
+          </FeatureItem>
+          <FeatureItem title="Change roles">
+            Promote a member to admin or demote an admin to member.
+          </FeatureItem>
+          <FeatureItem title="Remove members">
+            Remove someone from the organization. You cannot remove or demote
+            the last remaining admin.
+          </FeatureItem>
+        </ul>
+        <Callout tone="info">
+          New users accept invites at the sign-up/sign-in flow and land in your
+          organization&apos;s dashboard.
+        </Callout>
+      </Section>
 
-              <h4 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
-                Force the route with a namespaced model id
-              </h4>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                Prefix the model with <code className="font-mono">anthropic/</code>{" "}
-                to bypass auto-routing when a custom or ambiguous model name
-                doesn&apos;t match the routing regex. The prefix is stripped
-                before the request reaches the upstream.
-              </p>
-              <CodeBlock language="typescript" code={ROUTING_NAMESPACED_TS} />
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="account"
+        title="Account settings"
+        description="Manage your personal profile, email addresses, and password."
+      >
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Profile">
+            Update your name, username, and profile image.
+          </FeatureItem>
+          <FeatureItem title="Email">
+            View linked email addresses; remove non-primary addresses.
+          </FeatureItem>
+          <FeatureItem title="Password">
+            Change your password, or set one if you signed up with a social
+            provider only.
+          </FeatureItem>
+          <FeatureItem title="Delete account">
+            Permanently delete your account with typed confirmation.
+          </FeatureItem>
+        </ul>
+      </Section>
 
-              <h4 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
-                Pass provider-specific fields via{" "}
-                <code className="font-mono">provider_options</code>
-              </h4>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                The <code className="font-mono">provider_options</code> envelope
-                serves two purposes: its sole top-level key forces the routing
-                target, and its value carries provider-specific request fields
-                that don&apos;t exist in the OpenAI shape. Only an allowlist of
-                fields is forwarded &mdash; anything that would clobber a
-                translated field (<code className="font-mono">model</code>,{" "}
-                <code className="font-mono">messages</code>,{" "}
-                <code className="font-mono">system</code>,{" "}
-                <code className="font-mono">tools</code>,{" "}
-                <code className="font-mono">max_tokens</code>) is dropped. This
-                field is gateway-only and not in the OpenAI SDK types.
-              </p>
-              <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
-              <Callout tone="info" title="Store an Anthropic key first">
-                Calls to a <code className="font-mono">claude-*</code> model
-                require an Anthropic key stored under{" "}
-                <Link
-                  href="/dashboard/provider-keys"
-                  className="font-medium underline underline-offset-2"
-                >
-                  Provider Keys
-                </Link>
-                . Without one the gateway returns{" "}
-                <code className="font-mono">400 missing_provider_key</code>.
-                Each organization can store one key per provider.
-              </Callout>
-            </div>
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="openai"
+        title="OpenAI"
+        description="Model names matching gpt-*, o-series, and chatgpt-* patterns route to OpenAI automatically. Your OpenAI SDK call passes through unchanged — same request shape, response shape, and streaming format."
+      >
+        <Callout tone="info">
+          Use the same client and gateway key as every other route — pick an OpenAI
+          model by name. For Claude routes and translation behavior, see{" "}
+          <a href="#anthropic" className="font-medium underline underline-offset-2">
+            Anthropic
+          </a>
+          .
+        </Callout>
 
-            <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
-                Translation caveats
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                OpenAI-shaped requests are translated into the Anthropic Messages
-                API. A handful of fields behave differently on Claude routes:
-              </p>
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FeatureItem title="Anthropic passthrough fields">
-                  <code className="font-mono">thinking</code>,{" "}
-                  <code className="font-mono">top_k</code>,{" "}
-                  <code className="font-mono">metadata</code>,{" "}
-                  <code className="font-mono">service_tier</code>,{" "}
-                  <code className="font-mono">container</code>,{" "}
-                  <code className="font-mono">inference_geo</code>,{" "}
-                  <code className="font-mono">output_config</code>,{" "}
-                  <code className="font-mono">cache_control</code>.
-                </FeatureItem>
-                <FeatureItem title="OpenAI-only fields when routing to Anthropic">
-                  Silently dropped:{" "}
-                  <code className="font-mono">seed</code>,{" "}
-                  <code className="font-mono">logprobs</code>,{" "}
-                  <code className="font-mono">n</code>,{" "}
-                  <code className="font-mono">parallel_tool_calls</code>,{" "}
-                  <code className="font-mono">frequency_penalty</code>,{" "}
-                  <code className="font-mono">presence_penalty</code>,{" "}
-                  <code className="font-mono">logit_bias</code>. Anthropic
-                  doesn&apos;t support them and the translator doesn&apos;t emulate.
-                </FeatureItem>
-                <FeatureItem title="Temperature is clamped">
-                  OpenAI accepts <code className="font-mono">[0, 2]</code>;
-                  Anthropic accepts <code className="font-mono">[0, 1]</code>. The
-                  gateway clamps to <code className="font-mono">[0, 1]</code> for
-                  Claude routes so you don&apos;t get an opaque upstream 400.
-                </FeatureItem>
-                <FeatureItem title="JSON mode is best-effort"><code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code> has no native
-                  Anthropic equivalent. The gateway appends &ldquo;Respond with
-                  valid JSON only&rdquo; to the system prompt. Use Anthropic&apos;s
-                  native tool-use JSON for guarantees.
-                </FeatureItem>
-                <FeatureItem title="Stop reason mapping">
-                  Anthropic <code className="font-mono">end_turn</code>,{" "}
-                  <code className="font-mono">stop_sequence</code> &rarr;{" "}
-                  <code className="font-mono">stop</code>;{" "}
-                  <code className="font-mono">max_tokens</code> &rarr;{" "}
-                  <code className="font-mono">length</code>;{" "}
-                  <code className="font-mono">tool_use</code> &rarr;{" "}
-                  <code className="font-mono">tool_calls</code>;{" "}
-                  <code className="font-mono">refusal</code> &rarr;{" "}
-                  <code className="font-mono">content_filter</code>.
-                </FeatureItem>
-                <FeatureItem title="max_tokens defaults to 4096">
-                  Anthropic requires <code className="font-mono">max_tokens</code>;
-                  OpenAI doesn&apos;t. If you omit it, the gateway sends 4096 so
-                  requests don&apos;t fail upstream.
-                </FeatureItem>
-                <FeatureItem title="Prompt caching activation differs">
-                  OpenAI caches prompts ≥ 1024 tokens automatically. Anthropic
-                  requires explicit <code className="font-mono">cache_control</code>{" "}
-                  markers on individual message blocks &mdash; the OpenAI-shape
-                  translator doesn&apos;t add them. To use Anthropic caching today,
-                  send native Anthropic messages via{" "}
-                  <code className="font-mono">provider_options.anthropic</code>{" "}
-                  with the cache markers in place.
-                </FeatureItem>
-              </ul>
-            </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Route to OpenAI
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Model names matching <code className="font-mono">gpt-*</code>,{" "}
+            <code className="font-mono">o&lt;digit&gt;</code>,{" "}
+            <code className="font-mono">chatgpt-*</code>, or the legacy{" "}
+            <code className="font-mono">davinci-*</code> /{" "}
+            <code className="font-mono">babbage-*</code> patterns are routed
+            to OpenAI automatically &mdash; no SDK changes. To force the
+            route for a custom or ambiguous name, prefix it with{" "}
+            <code className="font-mono">openai/</code>; the prefix is
+            stripped before the request reaches the upstream.
+          </p>
+        </div>
 
-            <Callout tone="info" title="Supported models &amp; pricing">
-              Per-model rates, the cost formula, and worked examples live in one
-              place:{" "}
-              <a href="#cost-calculation" className="font-medium underline underline-offset-2">
-                Cost calculation
-              </a>
-              . Any Claude model is accepted; models not in the pricing table
-              are accepted but log{" "}
-              <code className="font-mono">cost_usd = NULL</code>.
-            </Callout>
-          </TabsContent>
-        </Tabs>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Forward organization &amp; project headers
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If you scope your OpenAI usage by org/project, set the headers
+            on the SDK request &mdash; AI Gateway forwards them to OpenAI
+            unchanged.
+          </p>
+          <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
+          <Callout tone="info">
+            Only{" "}
+            <code className="font-mono">OpenAI-Organization</code>,{" "}
+            <code className="font-mono">OpenAI-Project</code>, and{" "}
+            <code className="font-mono">OpenAI-Beta</code> are forwarded.
+            Arbitrary <code className="font-mono">X-*</code> headers are not
+            &mdash; use the{" "}
+            <a href="#metadata" className="font-medium underline underline-offset-2">
+              metadata field
+            </a>{" "}
+            on the request body for custom tagging.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Reasoning models &amp; prompt caching
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Reasoning models (o-series and GPT-5 reasoning) and prompt cache
+            hits are both surfaced as separate token counts on the request
+            log.
+          </p>
+          <CodeBlock language="typescript" code={REASONING_TS} />
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Reasoning tokens">
+              Logged as <code className="font-mono">reasoning_tokens</code>.
+              Already included in <code className="font-mono">completion_tokens</code>{" "}
+              and billed at the output rate &mdash; this column lets you audit
+              how much spend is invisible &ldquo;thinking&rdquo;.
+            </FeatureItem>
+            <FeatureItem title="Prompt cache hits">
+              OpenAI caches prompts ≥ 1024 tokens automatically. Cached input
+              is logged as <code className="font-mono">cached_input_tokens</code>{" "}
+              and billed at the cached rate (about 50% of the standard input
+              price for most models).
+            </FeatureItem>
+          </ul>
+          <Callout tone="info" title="Long reasoning calls">
+            The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
+            per request by default (raise it to 10 via{" "}
+            <a href="#reliability" className="font-medium underline underline-offset-2">
+              timeout.totalMs
+            </a>
+            ). If you use <code className="font-mono">o1-pro</code> or other
+            slow reasoning configs, bump the SDK&apos;s request{" "}
+            <code className="font-mono">timeout</code> to match.
+          </Callout>
+        </div>
+
+        <Callout tone="info" title="Supported models &amp; pricing">
+          Per-model rates, the cost formula, and worked examples live in one
+          place:{" "}
+          <a href="#cost-calculation" className="font-medium underline underline-offset-2">
+            Cost calculation
+          </a>
+          . Any chat model OpenAI accepts is proxied; models not in the
+          pricing table are accepted but log{" "}
+          <code className="font-mono">cost_usd = NULL</code>.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="anthropic"
+        title="Anthropic"
+        description="Claude models route to Anthropic automatically. The gateway translates your OpenAI-shaped request, response, and streaming SSE into the Anthropic Messages API — your client code stays the OpenAI SDK."
+      >
+        <Callout tone="info">
+          OpenAI routes pass through unchanged; Claude routes are translated on
+          the fly. For passthrough OpenAI behavior, see{" "}
+          <a href="#openai" className="font-medium underline underline-offset-2">
+            OpenAI
+          </a>
+          .
+        </Callout>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Route to Anthropic
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A model name starting with <code className="font-mono">claude-</code>{" "}
+            auto-routes to Anthropic and is translated to the Messages API.
+            Your client code stays the OpenAI SDK.
+          </p>
+
+          <h4 className="mt-2 text-sm font-semibold text-foreground">
+            Force the route with a namespaced model id
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Prefix the model with <code className="font-mono">anthropic/</code>{" "}
+            to bypass auto-routing when a custom or ambiguous model name
+            doesn&apos;t match the routing regex. The prefix is stripped
+            before the request reaches the upstream.
+          </p>
+          <CodeBlock language="typescript" code={ROUTING_NAMESPACED_TS} />
+
+          <h4 className="mt-2 text-sm font-semibold text-foreground">
+            Pass provider-specific fields via{" "}
+            <code className="font-mono">provider_options</code>
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The <code className="font-mono">provider_options</code> envelope
+            serves two purposes: its sole top-level key forces the routing
+            target, and its value carries provider-specific request fields
+            that don&apos;t exist in the OpenAI shape. Only an allowlist of
+            fields is forwarded &mdash; anything that would clobber a
+            translated field (<code className="font-mono">model</code>,{" "}
+            <code className="font-mono">messages</code>,{" "}
+            <code className="font-mono">system</code>,{" "}
+            <code className="font-mono">tools</code>,{" "}
+            <code className="font-mono">max_tokens</code>) is dropped. This
+            field is gateway-only and not in the OpenAI SDK types.
+          </p>
+          <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
+          <Callout tone="info" title="Store an Anthropic key first">
+            Calls to a <code className="font-mono">claude-*</code> model
+            require an Anthropic key stored under{" "}
+            <Link
+              href="/dashboard/provider-keys"
+              className="font-medium underline underline-offset-2"
+            >
+              Provider Keys
+            </Link>
+            . Without one the gateway returns{" "}
+            <code className="font-mono">400 missing_provider_key</code>.
+            Each organization can store one key per provider.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Translation caveats
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            OpenAI-shaped requests are translated into the Anthropic Messages
+            API. A handful of fields behave differently on Claude routes:
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Anthropic passthrough fields">
+              <code className="font-mono">thinking</code>,{" "}
+              <code className="font-mono">top_k</code>,{" "}
+              <code className="font-mono">metadata</code>,{" "}
+              <code className="font-mono">service_tier</code>,{" "}
+              <code className="font-mono">container</code>,{" "}
+              <code className="font-mono">inference_geo</code>,{" "}
+              <code className="font-mono">output_config</code>,{" "}
+              <code className="font-mono">cache_control</code>.
+            </FeatureItem>
+            <FeatureItem title="OpenAI-only fields when routing to Anthropic">
+              Silently dropped:{" "}
+              <code className="font-mono">seed</code>,{" "}
+              <code className="font-mono">logprobs</code>,{" "}
+              <code className="font-mono">n</code>,{" "}
+              <code className="font-mono">parallel_tool_calls</code>,{" "}
+              <code className="font-mono">frequency_penalty</code>,{" "}
+              <code className="font-mono">presence_penalty</code>,{" "}
+              <code className="font-mono">logit_bias</code>. Anthropic
+              doesn&apos;t support them and the translator doesn&apos;t emulate.
+            </FeatureItem>
+            <FeatureItem title="Temperature is clamped">
+              OpenAI accepts <code className="font-mono">[0, 2]</code>;
+              Anthropic accepts <code className="font-mono">[0, 1]</code>. The
+              gateway clamps to <code className="font-mono">[0, 1]</code> for
+              Claude routes so you don&apos;t get an opaque upstream 400.
+            </FeatureItem>
+            <FeatureItem title="JSON mode is best-effort"><code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code> has no native
+              Anthropic equivalent. The gateway appends &ldquo;Respond with
+              valid JSON only&rdquo; to the system prompt. Use Anthropic&apos;s
+              native tool-use JSON for guarantees.
+            </FeatureItem>
+            <FeatureItem title="Stop reason mapping">
+              Anthropic <code className="font-mono">end_turn</code>,{" "}
+              <code className="font-mono">stop_sequence</code> &rarr;{" "}
+              <code className="font-mono">stop</code>;{" "}
+              <code className="font-mono">max_tokens</code> &rarr;{" "}
+              <code className="font-mono">length</code>;{" "}
+              <code className="font-mono">tool_use</code> &rarr;{" "}
+              <code className="font-mono">tool_calls</code>;{" "}
+              <code className="font-mono">refusal</code> &rarr;{" "}
+              <code className="font-mono">content_filter</code>.
+            </FeatureItem>
+            <FeatureItem title="max_tokens defaults to 4096">
+              Anthropic requires <code className="font-mono">max_tokens</code>;
+              OpenAI doesn&apos;t. If you omit it, the gateway sends 4096 so
+              requests don&apos;t fail upstream.
+            </FeatureItem>
+            <FeatureItem title="Prompt caching activation differs">
+              OpenAI caches prompts ≥ 1024 tokens automatically. Anthropic
+              requires explicit <code className="font-mono">cache_control</code>{" "}
+              markers on individual message blocks &mdash; the OpenAI-shape
+              translator doesn&apos;t add them. To use Anthropic caching today,
+              send native Anthropic messages via{" "}
+              <code className="font-mono">provider_options.anthropic</code>{" "}
+              with the cache markers in place.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        <Callout tone="info" title="Supported models &amp; pricing">
+          Per-model rates, the cost formula, and worked examples live in one
+          place:{" "}
+          <a href="#cost-calculation" className="font-medium underline underline-offset-2">
+            Cost calculation
+          </a>
+          . Any Claude model is accepted; models not in the pricing table
+          are accepted but log{" "}
+          <code className="font-mono">cost_usd = NULL</code>.
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -1160,13 +1275,13 @@ export function DocsView() {
           <code className="font-mono">retry</code>,{" "}
           <code className="font-mono">fallback</code>,{" "}
           <code className="font-mono">timeout</code>, and{" "}
-          <code className="font-mono">provider_options</code> are AI Gate
+          <code className="font-mono">provider_options</code> are AI Gateway
           extensions &mdash; not part of the OpenAI SDK types. Add them to
           your request body as shown; TypeScript projects may need a type
           assertion.
         </Callout>
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Retry a single provider
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1177,14 +1292,13 @@ export function DocsView() {
             <code className="font-mono">retry.maxAttempts</code> to change the
             ceiling. Values are clamped to{" "}
             <code className="font-mono">1&ndash;5</code>; anything outside that
-            (or omitted) falls back to the default of{" "}
+            (or omitted)             falls back to the default of{" "}
             <code className="font-mono">3</code>.
           </p>
-          <CodeBlock language="typescript" code={RETRY_TS} />
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Fail over to another provider
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1202,7 +1316,6 @@ export function DocsView() {
             </Link>{" "}
             for every provider you target.
           </p>
-          <CodeBlock language="typescript" code={FALLBACK_TS} />
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FeatureItem title="When it fails over">
               On <code className="font-mono">429</code>,{" "}
@@ -1263,7 +1376,7 @@ export function DocsView() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Bound how long the gateway waits
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1285,7 +1398,6 @@ export function DocsView() {
             remaining fallback targets. Both fields are stripped from the body
             before forwarding.
           </p>
-          <CodeBlock language="typescript" code={TIMEOUT_TS} />
           <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
@@ -1392,7 +1504,7 @@ export function DocsView() {
 
         {/* Step 1 */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Step 1 — Retry logic runs first
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1406,7 +1518,7 @@ export function DocsView() {
 
         {/* Step 2 */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Step 2 — Circuit opens
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1445,7 +1557,7 @@ export function DocsView() {
 
         {/* Step 3 */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Step 3 — Traffic is rerouted
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1462,7 +1574,7 @@ export function DocsView() {
 
         {/* Step 4 */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Step 4 — Automatic recovery
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1484,7 +1596,7 @@ export function DocsView() {
 
         {/* Shared state */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Shared health state
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1498,7 +1610,7 @@ export function DocsView() {
 
         {/* Request logging */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Request logging
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1523,7 +1635,7 @@ export function DocsView() {
 
         {/* Reference table */}
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Quick reference
           </h3>
           <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
@@ -1582,7 +1694,7 @@ export function DocsView() {
         }
       >
         <Callout tone="info" title="Gateway-only field">
-          <code className="font-mono">routing</code> is an AI Gate extension,
+          <code className="font-mono">routing</code> is an AI Gateway extension,
           not part of the OpenAI SDK types &mdash; add it to your request body
           as shown (TypeScript projects may need a type assertion). It&apos;s
           stripped from the body before the request reaches any upstream. It
@@ -1594,7 +1706,7 @@ export function DocsView() {
 
         {/* How a model is chosen */}
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             How a model is chosen
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1607,7 +1719,7 @@ export function DocsView() {
 
         {/* Routing goals */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Routing goals
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1631,12 +1743,11 @@ export function DocsView() {
               default when no goal (and no matching rule) applies.
             </FeatureItem>
           </ul>
-          <CodeBlock language="typescript" code={AUTO_GOAL_TS} />
         </div>
 
         {/* Routing rules */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Organization routing rules
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1656,7 +1767,6 @@ export function DocsView() {
             </Link>
             .
           </p>
-          <CodeBlock language="typescript" code={AUTO_TASK_TS} />
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FeatureItem title="Rules beat goals">
               If a rule matches, its model is used even when{" "}
@@ -1679,12 +1789,17 @@ export function DocsView() {
               messages &mdash; a coarse threshold for routing, not a billing
               figure.
             </FeatureItem>
+            <FeatureItem title="Create and delete only">
+              The dashboard supports creating and deleting rules. There is no
+              edit flow &mdash; to change a rule, delete it and create a new one.
+              The enabled flag is set when the rule is created.
+            </FeatureItem>
           </ul>
         </div>
 
         {/* Worked example */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Worked example: a rule in action
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1728,7 +1843,7 @@ export function DocsView() {
 
         {/* Multiple rules + no-match */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Multiple rules, and when none match
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1750,7 +1865,7 @@ export function DocsView() {
 
         {/* Visibility */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="mt-2 text-sm font-semibold text-foreground">
             Seeing the decision
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1802,7 +1917,6 @@ export function DocsView() {
           <code className="font-mono">end_user_id</code> so you can slice cost
           and volume later.
         </p>
-        <CodeBlock language="typescript" code={METADATA_TS} />
         <Callout tone="warning" title="Limits enforced silently">
           Up to <span className="font-medium">16 keys</span> per request. Keys
           must be ≤ 64 chars, values ≤ 512 chars (longer values are
@@ -1896,8 +2010,10 @@ export function DocsView() {
             <code className="font-mono">timeout</code>,{" "}
             <code className="font-mono">client_disconnect</code>,{" "}
             <code className="font-mono">network_error</code>,{" "}
-            <code className="font-mono">invalid_request</code>, or{" "}
-            <code className="font-mono">configuration</code>. NULL on success.
+            <code className="font-mono">invalid_request</code>,{" "}
+            <code className="font-mono">configuration</code>, or{" "}
+            <code className="font-mono">circuit_open</code> when a provider was
+            skipped because its circuit breaker was open. NULL on success.
             Distinct from the client-facing{" "}
             <a href="#errors" className="font-medium underline underline-offset-2">
               error type
@@ -1938,7 +2054,33 @@ export function DocsView() {
             </Link>{" "}
             analytics views.
           </FeatureItem>
+          <FeatureItem title="Routing (auto requests)">
+            When <code className="font-mono">model</code> was{" "}
+            <code className="font-mono">auto</code>:{" "}
+            <code className="font-mono">requested_model</code>, resolved provider
+            and model, <code className="font-mono">routing_goal</code>, and{" "}
+            <code className="font-mono">routing_reason</code> explaining why that
+            model was picked.
+          </FeatureItem>
+          <FeatureItem title="Budget context">
+            When Cost Governance is enabled:{" "}
+            <code className="font-mono">budget_limit_usd</code>,{" "}
+            <code className="font-mono">budget_usage_percent</code>,{" "}
+            <code className="font-mono">budget_policy</code>, and{" "}
+            <code className="font-mono">budget_action</code>.
+          </FeatureItem>
         </ul>
+        <Callout tone="warning" title="Guardrail blocks are excluded">
+          Requests blocked by guardrails before a provider is called do{" "}
+          <strong>not</strong> create request log rows. Those appear under{" "}
+          <Link
+            href="/dashboard/guardrails"
+            className="font-medium underline underline-offset-2"
+          >
+            Guardrails
+          </Link>{" "}
+          &rarr; Recent violations instead.
+        </Callout>
         <Callout tone="info" title="Logging never blocks your call">
           The log write (and its payload, if{" "}
           <a href="#payload-logging" className="font-medium underline underline-offset-2">
@@ -1970,7 +2112,7 @@ export function DocsView() {
 
           {/* Cost in API responses */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            <h3 className="text-sm font-semibold text-foreground">
               Cost in API responses
             </h3>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1999,12 +2141,12 @@ export function DocsView() {
 
           {/* Pricing tables */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            <h3 className="text-sm font-semibold text-foreground">
               Pricing tables
             </h3>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Rates mirror <code className="font-mono">Backend/src/lib/pricing.ts</code> — the
-              authoritative source used to compute <code className="font-mono">cost_usd</code>{" "}
+              Rates come from the gateway&apos;s maintained pricing table — the
+              source used to compute <code className="font-mono">cost_usd</code>{" "}
               on every request log row. Models not listed are accepted and proxied normally but
               log <code className="font-mono">cost_usd = NULL</code> until their rates are added.
             </p>
@@ -2058,7 +2200,7 @@ export function DocsView() {
                   <code className="font-mono">gpt-4o-2024-08-06</code>,{" "}
                   <code className="font-mono">gpt-4.1-2025-04-14</code>,{" "}
                   <code className="font-mono">o3-2025-04-16</code>) are individually priced
-                  in <code className="font-mono">src/lib/pricing.ts</code>.
+                  in the gateway pricing table.
                 </p>
               </TabsContent>
 
@@ -2104,7 +2246,7 @@ export function DocsView() {
 
           {/* Token categories */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            <h3 className="text-sm font-semibold text-foreground">
               Token categories
             </h3>
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2141,7 +2283,7 @@ export function DocsView() {
 
           {/* Formulas */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            <h3 className="text-sm font-semibold text-foreground">
               Cost formulas
             </h3>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2184,7 +2326,7 @@ same formula and NormalizedUsage shape.`} />
 
           {/* Worked examples */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+            <h3 className="text-sm font-semibold text-foreground">
               Worked examples
             </h3>
             <div className="flex flex-col gap-4">
@@ -2234,10 +2376,8 @@ cost = (2,500 / 1,000) × $0.003000
             <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
               <li>
                 <strong>Unknown model</strong> &mdash; the model is not in the
-                gateway pricing table. The server logs a one-time warning per
-                model. Add the model to{" "}
-                <code className="font-mono">src/lib/pricing.ts</code> to enable
-                cost tracking.
+                gateway pricing table. Cost tracking is unavailable until rates
+                are added for that model.
               </li>
               <li>
                 <strong>Pure failure with zero tokens</strong> &mdash; auth
@@ -2283,11 +2423,10 @@ cost = (2,500 / 1,000) × $0.003000
               </li>
             </ul>
             <p className="mt-2 text-sm">
-              The gateway&apos;s pricing table (
-              <code className="font-mono">src/lib/pricing.ts</code>) is updated
-              periodically. Always cross-check against the live provider page
-              for billing-critical accuracy; unknown models log a server warning
-              and store <code className="font-mono">cost_usd = NULL</code> until
+              The gateway&apos;s pricing table is updated periodically from
+              provider rate cards. Always cross-check against the live provider page
+              for billing-critical accuracy; unknown models store{" "}
+              <code className="font-mono">cost_usd = NULL</code> until
               their rates are added.
             </p>
           </Callout>
@@ -2357,12 +2496,15 @@ cost = (2,500 / 1,000) × $0.003000
       {/* ------------------------------------------------------------------ */}
       <Section
         id="request-id"
-        title="Read the upstream request id and rate-limit headers"
-        description="AI Gate echoes the provider's request id and rate-limit headers back to you so SDK retry logic and your own support workflows keep working — and records them so you can see throttling after the fact, too."
+        title="Read request ids and rate-limit headers"
+        description="AI Gateway returns its own correlation id on every response, echoes the provider's request id and rate-limit headers, and records them in your logs."
       >
-        <CodeBlock language="typescript" code={REQUEST_ID_TS} />
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          Forwarded response headers:{" "}
+          <strong>Gateway id:</strong>{" "}
+          <code className="font-mono">x-gateway-request-id</code> (format{" "}
+          <code className="font-mono">req_&hellip;</code>) — cite this when
+          contacting AI Gateway support; it matches the id stored on your request
+          log row. <strong>Provider ids:</strong>{" "}
           <code className="font-mono">x-request-id</code> (OpenAI) /{" "}
           <code className="font-mono">request-id</code> (Anthropic),{" "}
           <code className="font-mono">retry-after</code>, and the full set of
@@ -2371,7 +2513,7 @@ cost = (2,500 / 1,000) × $0.003000
           (limit/remaining/reset for requests and tokens).
         </p>
         <Callout tone="info" title="Also recorded, not just forwarded">
-          AI Gate is rate-limit aware: it doesn&apos;t enforce or replicate
+          AI Gateway is rate-limit aware: it doesn&apos;t enforce or replicate
           provider limits &mdash; the provider stays the source of truth &mdash;
           but it captures a normalized snapshot of these headers on every log
           row (<code className="font-mono">rate_limit</code>), records the
@@ -2411,32 +2553,6 @@ cost = (2,500 / 1,000) × $0.003000
           exactly as before.
         </p>
 
-        <div className="flex flex-col gap-6">
-          <Step n={1} title="Open Guardrails (admins only)">
-            Go to{" "}
-            <Link
-              href="/dashboard/guardrails"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Guardrails
-            </Link>
-            . Turn on the <span className="font-medium">Enable guardrails</span> master
-            switch at the top. While it&apos;s off, every setting below is ignored.
-          </Step>
-          <Step n={2} title="Configure each control">
-            Each guardrail has its own card. Pick an{" "}
-            <span className="font-medium">action</span> (and any options it needs, like a
-            keyword list or a numeric limit). Leaving a control on{" "}
-            <code className="font-mono">Disabled</code> simply skips it.
-          </Step>
-          <Step n={3} title="Save">
-            Click <span className="font-medium">Save guardrails</span>. Changes take
-            effect within about a minute (often immediately). The{" "}
-            <span className="font-medium">Recent violations</span> table on the same page
-            shows what fired.
-          </Step>
-        </div>
-
         <Callout tone="info" title="When each control runs">
           Safety checks (PII, prompt injection, keywords, max input tokens) run{" "}
           <em>before</em> the model is chosen, so a blocked request costs nothing. The
@@ -2444,7 +2560,7 @@ cost = (2,500 / 1,000) × $0.003000
           selected. Response checks run on the way back.
         </Callout>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           What each setting does
         </h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2481,7 +2597,7 @@ cost = (2,500 / 1,000) × $0.003000
           </FeatureItem>
         </ul>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           The actions, explained
         </h3>
         <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
@@ -2502,7 +2618,7 @@ cost = (2,500 / 1,000) × $0.003000
           </li>
         </ul>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           What masking looks like
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2515,27 +2631,38 @@ cost = (2,500 / 1,000) × $0.003000
 Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
         />
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           What your callers see when blocked
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          A blocked request returns a standard OpenAI-style error. Safety/policy blocks use{" "}
-          <code className="font-mono">403</code>; usage-limit blocks use{" "}
+          A blocked request returns a standard OpenAI-style error. Safety and policy
+          blocks use HTTP <code className="font-mono">403</code>:
+        </p>
+        <CodeBlock
+          language="json"
+          code={`{
+  "error": {
+    "message": "Request blocked by organization guardrail: pii",
+    "type": "guardrail_blocked",
+    "code": "pii"
+  }
+}`}
+        />
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Usage limit blocks (max input tokens or max cost per request) use HTTP{" "}
           <code className="font-mono">400</code>:
         </p>
         <CodeBlock
           language="json"
-          code={`// PII, prompt injection, or keyword block:
-HTTP 403
-{ "error": { "message": "Request blocked by organization guardrail: pii",
-             "type": "guardrail_blocked", "code": "pii" } }
-
-// Max input tokens or max cost exceeded:
-HTTP 400
-{ "error": { "message": "Request exceeds organization guardrail limit (max_cost_per_request): ...",
-             "type": "guardrail_limit_exceeded", "code": "max_cost_per_request" } }`}
+          code={`{
+  "error": {
+    "message": "Request exceeds organization guardrail limit (max_cost_per_request): ...",
+    "type": "guardrail_limit_exceeded",
+    "code": "max_cost_per_request"
+  }
+}`}
         />
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           Cost-aware routing (instead of blocking)
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2606,6 +2733,16 @@ HTTP 400
           &ldquo;2 email, 1 ssn&rdquo;, never the actual values &mdash; so the audit log
           never becomes a place sensitive data leaks.
         </Callout>
+        <Callout tone="warning" title="Blocked requests skip request logs">
+          When a guardrail <strong>blocks</strong> a request, it never reaches a
+          provider and does <strong>not</strong> write a row to Request Logs.
+          Review blocks in Recent violations on the Guardrails page.
+        </Callout>
+        <Callout tone="info" title="Max cost when pricing is unknown">
+          The max-cost guardrail uses an estimated cost before the provider call.
+          If the resolved model has no pricing entry, the limit may not enforce
+          (the request is allowed through rather than blocked).
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -2622,36 +2759,6 @@ HTTP 400
           before, with zero added latency.
         </p>
 
-        <div className="flex flex-col gap-6">
-          <Step n={1} title="Open Cost Governance (admins only)">
-            Go to{" "}
-            <Link
-              href="/dashboard/cost-governance"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Cost Governance
-            </Link>
-            . Turn on the <span className="font-medium">Enable budget</span> master switch.
-            While it&apos;s off, none of the settings below apply.
-          </Step>
-          <Step n={2} title="Set a monthly budget">
-            Enter your <span className="font-medium">monthly limit</span> in USD. Spend is
-            tracked per calendar month (UTC) and resets automatically when a new month
-            begins &mdash; past months are kept for reporting.
-          </Step>
-          <Step n={3} title="Choose an enforcement policy">
-            Pick what happens once you&apos;re over budget: <strong>Notify Only</strong>,{" "}
-            <strong>Hard Stop</strong>, or <strong>Fallback Model</strong> (explained below).
-          </Step>
-          <Step n={4} title="Set alert thresholds and save">
-            Choose the usage percentages that trigger an email to your admins (default{" "}
-            <code className="font-mono">80</code>, <code className="font-mono">90</code>,{" "}
-            <code className="font-mono">100</code>). Click{" "}
-            <span className="font-medium">Save budget settings</span>. Changes take effect
-            within about a minute (often immediately).
-          </Step>
-        </div>
-
         <Callout tone="info" title="How enforcement decides — before the model runs">
           The budget check runs <em>before</em> the provider is called, using your{" "}
           <strong>already-recorded</strong> spend. So the request that <em>tips</em> you over
@@ -2663,7 +2770,7 @@ HTTP 400
           subsequent requests follow your policy.
         </Callout>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           The three enforcement policies
         </h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -2682,7 +2789,7 @@ HTTP 400
           </FeatureItem>
         </ul>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           What your callers see when blocked
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2696,7 +2803,7 @@ HTTP 400
              "type": "budget_exceeded", "code": "budget_exceeded" } }`}
         />
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           Fallback Model — safe by design
         </h3>
         <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
@@ -2722,7 +2829,7 @@ HTTP 400
           </li>
         </ul>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           Spend alerts
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2737,7 +2844,7 @@ HTTP 400
           get the notification.
         </Callout>
 
-        <h3 className="mt-2 text-sm font-semibold text-black dark:text-zinc-50">
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
           Budget status &amp; dashboard
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -2780,6 +2887,120 @@ HTTP 400
           Budgets are <strong>organization-level</strong> for now. Per-project and per-API-key
           budgets aren&apos;t available yet.
         </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          Billing history
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          The Cost Governance page includes a <span className="font-medium">Billing history</span>{" "}
+          table showing past calendar months: total spend, budget limit, usage percentage,
+          and whether the period ended over budget. Use it to reconcile monthly spend
+          after each period closes.
+        </p>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="cost-forecast"
+        title="Cost forecast"
+        description="A daily projection of your organization's month-end AI spend — overall and by provider/model — compared against your Cost Governance budget target, with proactive alerts when you're on track to cross a threshold before the month ends."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Budgets tell you what you&apos;ve <em>already</em> spent; the forecast
+          tells you where you&apos;re <em>headed</em>. Once a day a background sweep
+          reads your request history, projects your total spend for the current
+          billing month, and stores a snapshot. The result appears on the{" "}
+          <Link
+            href="/dashboard/cost-governance"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Cost Governance
+          </Link>{" "}
+          page as a &ldquo;Spend forecast&rdquo; panel: projected month-end spend,
+          percentage of your budget target, projected overage or headroom, and
+          per-provider and per-model breakdowns. The budget target and alert
+          thresholds are shared with Cost Governance.
+        </p>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How the projection is calculated
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Two methods are computed from your spend so far this month; the more
+            trustworthy one is shown (the label on the panel tells you which).
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FeatureItem title="Run-rate (the floor)">
+              Spend so far ÷ days elapsed, extended across the full month. Simple
+              and dependable &mdash; used when there isn&apos;t enough history for a
+              trend.
+            </FeatureItem>
+            <FeatureItem title="Trend">
+              A regression over your recent daily spend (default trailing 30 days,
+              quiet days counted as $0), extrapolated across the remaining days.
+              Captures ramping or declining usage.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Confidence
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every forecast carries a confidence label so you know how much to trust
+            it &mdash; thin history is surfaced honestly rather than presented as
+            precise.
+          </p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FeatureItem title="High">
+              ≥ 14 days of usage this window and a good regression fit. Uses the
+              trend projection.
+            </FeatureItem>
+            <FeatureItem title="Medium">
+              ≥ 7 days of usage. Uses the trend projection.
+            </FeatureItem>
+            <FeatureItem title="Low">
+              Sparse history (or the first day of the month). Falls back to the
+              run-rate projection.
+            </FeatureItem>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Proactive alerts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When your Cost Governance budget is enabled, the sweep also warns you{" "}
+            <em>before</em> you overspend. The first time you&apos;re projected to
+            cross one of your budget&apos;s alert thresholds (e.g. 80% / 90% / 100%)
+            this month, org admins get an email and a{" "}
+            <code className="font-mono">forecast_alert</code> entry is added to the
+            &ldquo;Recent alerts &amp; actions&rdquo; list on the Cost Governance
+            page. Each threshold alerts at most once per billing period, separate from
+            the actual-spend alerts your budget already sends.
+          </p>
+        </div>
+
+        <Callout tone="info" title="What you need for a forecast">
+          The forecast needs some request history in the current month to project
+          from &mdash; a brand-new month or org shows nothing until usage
+          accumulates, and the panel shows an empty state until the first daily
+          snapshot exists. Target comparison (percentage, overage, cross-date, and
+          proactive alerts) requires a Cost Governance budget to be configured.
+          Without a budget, the spend projection is still shown, just without target
+          context.
+        </Callout>
+
+        <Callout tone="warning" title="Updated once a day">
+          The forecast is a projection, not live spend, and refreshes on a daily
+          schedule &mdash; the spend-to-date it&apos;s based on can be up to a day
+          old. For your authoritative current spend, use the Cost Governance budget
+          status. Forecasting is enabled by your gateway operator; if no forecast
+          appears, the daily sweep may not be turned on for your deployment.
+        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -2788,7 +3009,6 @@ HTTP 400
         title="Vision"
         description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."
       >
-        <CodeBlock language="typescript" code={VISION_TS} />
         <Callout tone="warning" title="Body size cap: 25 MB">
           The proxy accepts request bodies up to 25 MB to fit base64-encoded
           images. If you&apos;re sending several large images in one call,
@@ -2802,7 +3022,12 @@ HTTP 400
         title="Tool calling"
         description="Function/tool calling on OpenAI routes passes your tools array and the model's tool_calls response through unchanged. On Anthropic routes, tools are translated to the Messages API schema (OpenAI tools[].function → Anthropic input_schema) and tool_calls are translated back."
       >
-        <CodeBlock language="typescript" code={TOOLS_TS} />
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          When the model returns <code className="font-mono">tool_calls</code>,
+          run your function locally and continue the conversation with a{" "}
+          <code className="font-mono">tool</code> role message containing the
+          result.
+        </p>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
@@ -2811,7 +3036,6 @@ HTTP 400
         title="Structured outputs & JSON mode"
         description="response_format and parse() helpers (including zodResponseFormat) pass through unchanged."
       >
-        <CodeBlock language="typescript" code={JSON_TS} />
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           <code className="font-mono">message.parsed</code> is fully typed from
           your Zod schema. Plain JSON mode (
@@ -2825,18 +3049,15 @@ HTTP 400
       <Section
         id="responses"
         title="Responses API"
-        description="AI Gate also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
+        description="AI Gateway also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
       >
-        <CodeBlock language="typescript" code={RESPONSES_TS} />
-        <CodeBlock language="python" code={RESPONSES_PY} />
-
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-black dark:text-zinc-50">
+          <h3 className="text-sm font-semibold text-foreground">
             Streaming
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Set <code className="font-mono">stream: true</code> and iterate the
-            typed event stream. AI Gate forwards OpenAI&apos;s SSE bytes
+            typed event stream. AI Gateway forwards OpenAI&apos;s SSE bytes
             verbatim, so first-token latency matches calling OpenAI directly.
           </p>
           <CodeBlock language="typescript" code={RESPONSES_STREAM_TS} />
@@ -2846,7 +3067,7 @@ HTTP 400
             <code className="font-mono">stream_options.include_usage</code>{" "}
             &mdash; the Responses API always reports token usage on the
             terminal <code className="font-mono">response.completed</code>{" "}
-            event. AI Gate reads it from there to write the log row; you
+            event. AI Gateway reads it from there to write the log row; you
             don&apos;t set anything.
           </Callout>
         </div>
@@ -2884,6 +3105,7 @@ HTTP 400
             (5-minute default; <code className="font-mono">timeout.perAttemptMs</code>{" "}
             / <code className="font-mono">totalMs</code>), automatic 429/5xx
             retries, and forwarded{" "}
+            <code className="font-mono">x-gateway-request-id</code>,{" "}
             <code className="font-mono">x-request-id</code> /{" "}
             <code className="font-mono">x-ratelimit-*</code> headers &mdash;
             all work as on the chat route. There is{" "}
@@ -2891,6 +3113,44 @@ HTTP 400
             upstream attempt only).
           </FeatureItem>
         </ul>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Retrieve, cancel, and delete
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Stateful Responses sub-resources are supported for polling background
+            jobs and managing stored responses:
+          </p>
+          <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
+            <li>
+              <code className="font-mono">GET /v1/responses/&#123;id&#125;</code>{" "}
+              — retrieve or poll (supports{" "}
+              <code className="font-mono">?stream=true&amp;starting_after=N</code>)
+            </li>
+            <li>
+              <code className="font-mono">POST /v1/responses/&#123;id&#125;/cancel</code>{" "}
+              — cancel a background response
+            </li>
+            <li>
+              <code className="font-mono">DELETE /v1/responses/&#123;id&#125;</code>{" "}
+              — delete a stored response
+            </li>
+          </ul>
+          <Callout tone="warning" title="Background mode billing">
+            Sub-resource calls (retrieve, cancel, delete) log zero tokens and no
+            cost. For <code className="font-mono">background: true</code> creates,
+            usage may not be captured on the initial create when OpenAI returns{" "}
+            <code className="font-mono">queued</code> — poll until completion to
+            see full usage on a retrieve.
+          </Callout>
+          <Callout tone="info" title="Guardrails">
+            Organization guardrails apply to{" "}
+            <code className="font-mono">POST /v1/responses</code> creates, not to
+            retrieve/cancel/delete sub-resources (they carry no user prompt).
+          </Callout>
+        </div>
+
         <Callout tone="info">
           The gateway-only{" "}
           <code className="font-mono">provider_options</code> envelope is
@@ -2914,19 +3174,6 @@ HTTP 400
         title="List models"
         description="GET /v1/models lets you call openai.models.list() against the gateway. It forwards your organization's OpenAI key to OpenAI's live model list and returns the response verbatim — a handy way to confirm a stored key still works."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Returns the models your stored OpenAI key can access. A successful
-          call also confirms the key under{" "}
-          <Link
-            href="/dashboard/provider-keys"
-            className="font-medium underline underline-offset-2"
-          >
-            Provider Keys
-          </Link>{" "}
-          is still valid.
-        </p>
-        <CodeBlock language="typescript" code={MODELS_TS} />
-        <CodeBlock language="python" code={MODELS_PY} />
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FeatureItem title="OpenAI only">
             Only OpenAI exposes a native{" "}
@@ -2950,7 +3197,7 @@ HTTP 400
             Only <code className="font-mono">GET /v1/models</code> (list) is
             proxied. Retrieving a single model by id
             (<code className="font-mono">/v1/models/&#123;id&#125;</code>) is
-            not routed yet and returns 404.
+            not routed yet and returns 501.
           </FeatureItem>
         </ul>
         <Callout tone="info">
@@ -2964,7 +3211,8 @@ HTTP 400
           ; without one the gateway returns{" "}
           <code className="font-mono">400 missing_provider_key</code>. This is a
           body-less route, so the timeout is the fixed 5-minute default (not
-          caller-configurable here); the same forwarded{" "}
+          caller-configurable here); the same{" "}
+          <code className="font-mono">x-gateway-request-id</code>, forwarded{" "}
           <code className="font-mono">x-request-id</code> /{" "}
           <code className="font-mono">x-ratelimit-*</code> headers apply as on
           the chat route.
@@ -2975,7 +3223,7 @@ HTTP 400
       <Section
         id="endpoints"
         title="Endpoints"
-        description="A single chat/completions route fronts every provider — pick OpenAI or Anthropic via the model name. Anything not listed as available returns 404 from the gateway."
+        description="A single chat/completions route fronts every provider — pick OpenAI or Anthropic via the model name. Anything not listed as available returns 501 from the gateway."
       >
         <div className="flex flex-col gap-2">
           <EndpointRow
@@ -2989,6 +3237,24 @@ HTTP 400
             path="/openai/v1/responses"
             status="supported"
             note="OpenAI only, streaming + non-streaming"
+          />
+          <EndpointRow
+            method="GET"
+            path="/openai/v1/responses/:id"
+            status="supported"
+            note="Retrieve or poll; ?stream=true supported"
+          />
+          <EndpointRow
+            method="POST"
+            path="/openai/v1/responses/:id/cancel"
+            status="supported"
+            note="Cancel a background response"
+          />
+          <EndpointRow
+            method="DELETE"
+            path="/openai/v1/responses/:id"
+            status="supported"
+            note="Delete a stored response"
           />
           <EndpointRow
             method="GET"
@@ -3056,7 +3322,7 @@ HTTP 400
       <Section
         id="errors"
         title="Errors"
-        description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in AI Gate use the shapes below."
+        description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in AI Gateway use the shapes below."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Catch <code className="font-mono">OpenAI.APIError</code> the same way
@@ -3066,7 +3332,6 @@ HTTP 400
           <code className="font-mono">configuration_error</code>, or{" "}
           <code className="font-mono">invalid_request_error</code>.
         </p>
-        <CodeBlock language="typescript" code={ERROR_HANDLING_TS} />
         <div className="flex flex-col gap-3">
           <ErrorRow
             status="401"
@@ -3117,6 +3382,30 @@ HTTP 400
             fix="The gateway already exhausted its retries (429 + 5xx, jittered backoff; up to retry.maxAttempts, default 3) and any configured fallback targets. Retry your request — if persistent, check the provider's status page."
           />
           <ErrorRow
+            status="403"
+            type="guardrail_blocked"
+            meaning="A safety guardrail blocked the request (PII, prompt injection, or keyword)."
+            fix="Review Guardrails settings and Recent violations. Change the action to Warn/Detect to audit before enforcing, or adjust the rule."
+          />
+          <ErrorRow
+            status="400"
+            type="guardrail_limit_exceeded"
+            meaning="A usage guardrail rejected the request (max input tokens or max cost per request)."
+            fix="Shorten the prompt, raise the limit in Guardrails, or enable cost-aware routing for auto requests."
+          />
+          <ErrorRow
+            status="403"
+            type="budget_exceeded"
+            meaning="Organization monthly budget exceeded under Hard Stop policy."
+            fix="Raise the monthly limit in Cost Governance, switch to Notify Only or Fallback Model, or wait until the next calendar month."
+          />
+          <ErrorRow
+            status="501"
+            type="invalid_request_error · unsupported_endpoint"
+            meaning="The path is not supported by this gateway (e.g. embeddings, audio, or an unmatched /openai route)."
+            fix="Use a supported endpoint from the Endpoints table, or call the provider directly for unproxied routes."
+          />
+          <ErrorRow
             status="503"
             type="(control-plane timeout)"
             meaning="A control-plane endpoint — /me, /provider-keys, /api-keys, or /health — stalled on its database round-trip past the gateway's 15s server-side handler timeout."
@@ -3158,7 +3447,7 @@ HTTP 400
             attribution and abuse investigation.
           </FeatureItem>
           <FeatureItem title="Let the gateway retry & fail over">
-            AI Gate retries 429 and 5xx (except 501) with jittered backoff,
+            AI Gateway retries 429 and 5xx (except 501) with jittered backoff,
             honoring <code className="font-mono">Retry-After</code> &mdash; 3
             attempts by default, tunable 1&ndash;5 via{" "}
             <code className="font-mono">retry.maxAttempts</code>. Add{" "}
@@ -3181,9 +3470,11 @@ HTTP 400
           </FeatureItem>
           <FeatureItem title="Read the request id on failures">
             On any error, capture{" "}
-            <code className="font-mono">x-request-id</code> from the
-            response. OpenAI support uses it to look up the call; AI Gate
-            stores it on the request log row for the same purpose.
+            <code className="font-mono">x-gateway-request-id</code> from the
+            response for AI Gateway support, and{" "}
+            <code className="font-mono">x-request-id</code> if you need to
+            escalate with the upstream provider. Both are stored on the request
+            log row.
           </FeatureItem>
           <FeatureItem title="Don't pad timeouts for logging">
             Request logging is{" "}
@@ -3198,19 +3489,23 @@ HTTP 400
       </Section>
 
       {active === "best-practices" ? (
-        <footer className="rounded-lg border border-border bg-muted/30 px-5 py-4">
-          <p className="text-xs leading-relaxed text-muted-foreground">
+        <footer className="rounded-2xl border border-border/60 bg-gradient-to-br from-muted/40 to-card/80 px-6 py-5 shadow-sm">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             When routing to OpenAI, anything{" "}
             <code className="font-mono">chat/completions</code> accepts &mdash;
             tool calling, JSON mode, vision, structured outputs, reasoning
             models, parallel tool calls, seed, logprobs &mdash; works through
-            AI Gate unchanged. When routing to Anthropic, the gateway
+            AI Gateway unchanged. When routing to Anthropic, the gateway
             translates messages, tools, vision, and streaming SSE on the fly;
-            OpenAI-only fields are silently dropped &mdash; see the{" "}
-            <a href="#providers" className="font-medium underline underline-offset-2">
-              OpenAI &amp; Anthropic
-            </a>{" "}
-            tabs. OpenAI&apos;s{" "}
+            OpenAI-only fields are silently dropped &mdash; see{" "}
+            <a href="#anthropic" className="font-medium underline underline-offset-2">
+              Anthropic
+            </a>
+            . OpenAI routes pass through unchanged &mdash; see{" "}
+            <a href="#openai" className="font-medium underline underline-offset-2">
+              OpenAI
+            </a>
+            . OpenAI&apos;s{" "}
             <a href="#responses" className="font-medium underline underline-offset-2">
               Responses API
             </a>{" "}
@@ -3230,6 +3525,11 @@ HTTP 400
 
           <PrevNext active={active} />
         </main>
+
+        {/* ── Right on-page TOC ── */}
+        <aside className="hidden w-52 shrink-0 xl:block">
+          <DocsToc active={active} />
+        </aside>
       </div>
     </ActivePageContext.Provider>
   );

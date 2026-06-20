@@ -2,7 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Check, Copy, Plus, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Plus,
+  TriangleAlert,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +19,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { createApiKey } from "./actions";
 
 type CreatedKey = {
@@ -65,20 +72,23 @@ export function CreateKeyDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button size="sm" className="gap-1.5 shadow-sm">
           <Plus className="size-4" />
           Create key
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         {created ? (
           <>
             <DialogHeader>
+              <div className="mb-1 flex size-10 items-center justify-center rounded-xl border border-emerald-200/70 bg-emerald-50 text-emerald-600 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400">
+                <KeyRound className="size-5" />
+              </div>
               <DialogTitle>Save your API key</DialogTitle>
               <DialogDescription>
                 This is the only time we&apos;ll show the full key. Copy it
-                now and store it somewhere safe &mdash; you won&apos;t be
-                able to see it again.
+                now and store it somewhere safe — you won&apos;t be able to
+                see it again.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col gap-2">
@@ -90,12 +100,17 @@ export function CreateKeyDialog() {
                   readOnly
                   value={created.key}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="h-9 flex-1 rounded-md border border-input bg-muted/50 px-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-10 flex-1 rounded-lg border border-input bg-muted/50 px-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
-                <Button type="button" variant="outline" onClick={copyKey}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={copyKey}
+                  className="shrink-0"
+                >
                   {copied ? (
                     <>
-                      <Check className="size-4" />
+                      <Check className="size-4 text-emerald-500" />
                       Copied
                     </>
                   ) : (
@@ -106,11 +121,12 @@ export function CreateKeyDialog() {
                   )}
                 </Button>
               </div>
-              <div className="mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              <div className="mt-1 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
                 <span>
-                  This is the only time the full key is shown. Once you close
-                  this dialog it can&apos;t be retrieved.
+                  Store this in a secrets manager or{" "}
+                  <code className="font-mono">.env</code> file. Once you close
+                  this dialog, the full key cannot be retrieved.
                 </span>
               </div>
             </div>
@@ -123,30 +139,41 @@ export function CreateKeyDialog() {
         ) : (
           <>
             <DialogHeader>
+              <div className="mb-1 flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-brand-subtle/60 text-brand-strong">
+                <KeyRound className="size-5" />
+              </div>
               <DialogTitle>Create API key</DialogTitle>
               <DialogDescription>
-                Give the key a name so you can recognize it later (e.g.
-                &quot;production-backend&quot;).
+                Give the key a descriptive name so you can identify it later
+                (e.g. &quot;production-backend&quot; or &quot;ci-deploy&quot;).
               </DialogDescription>
             </DialogHeader>
             <form action={handleSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <label
-                  htmlFor="name"
+                  htmlFor="api-key-name"
                   className="text-sm font-medium text-foreground"
                 >
                   Name
                 </label>
                 <input
-                  id="name"
+                  id="api-key-name"
                   name="name"
                   type="text"
                   required
                   maxLength={64}
                   autoComplete="off"
                   placeholder="production-backend"
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground",
+                    "outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Keys are prefixed with{" "}
+                  <code className="font-mono">ag_live_</code> and scoped to
+                  your organization.
+                </p>
               </div>
               <DialogFooter>
                 <Button

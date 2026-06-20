@@ -1,20 +1,31 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { CircleDollarSign, BarChart3, TrendingUp } from "lucide-react";
+import { BarChart3, CircleDollarSign, TrendingUp, type LucideIcon } from "lucide-react";
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   budgetResponseSchema,
+  type BudgetAction,
   type BudgetResponse,
+  type BudgetSettings,
+  type BudgetStatus,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
-
-type ProviderKeysResponse = { data: Array<{ provider: string }> };
 import { CostGovernanceForm } from "./cost-governance-form";
-import { BudgetStatusPanel } from "./budget-status";
+import { BudgetRecentActions, BudgetStatusPanel } from "./budget-status";
 import { BillingHistory } from "./billing-history";
 import { ForecastPanel } from "./forecast-panel";
+import { CostGovernanceBestPractices } from "./cost-governance-best-practices";
+import {
+  CostGovernanceOverview,
+  CostGovernancePipeline,
+  CostGovernanceSetupBanner,
+  headerBadge,
+} from "./cost-governance-overview";
+
+type ProviderKeysResponse = { data: Array<{ provider: string }> };
 
 const EMPTY: BudgetResponse = {
   settings: {
@@ -76,6 +87,101 @@ async function fetchCatalog(): Promise<CatalogModel[]> {
   }
 }
 
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+  badge,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  badge?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 px-1">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Icon className="size-4 text-muted-foreground" />
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {badge}
+      </div>
+      {description ? (
+        <p className="text-xs text-muted-foreground">{description}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function ConfigurationSection({
+  settings,
+  catalog,
+}: {
+  settings: BudgetSettings;
+  catalog: CatalogModel[];
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionHeading
+        icon={CircleDollarSign}
+        title="Configuration"
+        description="Budget limits, alert thresholds, and over-budget enforcement policy."
+      />
+      <CostGovernanceForm initialSettings={settings} catalog={catalog} />
+    </section>
+  );
+}
+
+function BudgetStatusSection({ status }: { status: BudgetStatus }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionHeading
+        icon={BarChart3}
+        title="Budget status"
+        description="Live spend and enforcement status for the current billing period."
+        badge={
+          <span className="rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400">
+            Live
+          </span>
+        }
+      />
+      <BudgetStatusPanel status={status} />
+    </section>
+  );
+}
+
+function BudgetHistorySection({
+  recentActions,
+}: {
+  recentActions: BudgetAction[];
+}) {
+  return (
+    <section className="grid items-start gap-4 lg:grid-cols-2">
+      <BudgetRecentActions recentActions={recentActions} />
+      <BillingHistory />
+    </section>
+  );
+}
+
+function ForecastSection({ enabled }: { enabled: boolean }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionHeading
+        icon={TrendingUp}
+        title="Spend forecast"
+        description="Projected month-end cost · updated daily based on usage trends."
+        badge={
+          <span className="rounded-full border border-brand-border/50 bg-brand-subtle/60 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+            Daily
+          </span>
+        }
+      />
+      <ForecastPanel enabled={enabled} />
+    </section>
+  );
+}
+
 export default async function CostGovernancePage() {
   const { userId, orgId, orgRole } = await auth();
   if (!userId || !orgId) redirect("/dashboard");
@@ -86,84 +192,44 @@ export default async function CostGovernancePage() {
     fetchCatalog(),
   ]);
 
+  const enabled = data.settings.enabled;
+
   return (
     <main className="flex w-full flex-1 flex-col">
-      {/* Branded page header */}
-      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-            <CircleDollarSign className="size-5 text-brand-strong" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Cost governance
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Monthly budgets · Spend alerts · Enforcement policies
-            </p>
-          </div>
-        </div>
-      </div>
+      <DashboardPageHeader
+        icon={CircleDollarSign}
+        title="Cost governance"
+        description="Monthly budgets · Spend alerts · Enforcement policies"
+        badge={headerBadge(data.settings, data.status)}
+      />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-6 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         ) : (
           <>
-            {/* Budget settings/config — always at the top */}
-            <CostGovernanceForm initialSettings={data.settings} catalog={catalog} />
+            {!enabled ? <CostGovernanceSetupBanner /> : null}
 
-            {/* Budget status — only when enforcement is enabled */}
-            {data.settings.enabled && (
-              <section className="flex flex-col gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50">
-                    <BarChart3 className="size-4 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold text-foreground">Budget status</h2>
-                      <span className="rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400">
-                        Live
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Current period spend, enforcement status, and billing history.
-                    </p>
-                  </div>
-                  <div className="h-px flex-1 bg-border/60" />
-                </div>
-                <BudgetStatusPanel
-                  status={data.status}
-                  recentActions={data.recentActions}
-                />
-                <BillingHistory />
-              </section>
-            )}
+            <CostGovernanceOverview
+              settings={data.settings}
+              status={data.status}
+              recentActions={data.recentActions}
+            />
 
-            {/* Spend forecast */}
-            <section className="flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50">
-                  <TrendingUp className="size-4 text-muted-foreground" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-foreground">Spend forecast</h2>
-                    <span className="rounded-full border border-brand-border/50 bg-brand-subtle/60 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-                      Daily
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Projected month-end cost · updated daily based on usage trends.
-                  </p>
-                </div>
-                <div className="h-px flex-1 bg-border/60" />
-              </div>
-              <ForecastPanel />
-            </section>
+            <ConfigurationSection settings={data.settings} catalog={catalog} />
+
+            {enabled ? (
+              <>
+                <BudgetStatusSection status={data.status} />
+                <ForecastSection enabled />
+                <BudgetHistorySection recentActions={data.recentActions} />
+              </>
+            ) : null}
+
+            <CostGovernancePipeline />
+            <CostGovernanceBestPractices />
           </>
         )}
       </div>
