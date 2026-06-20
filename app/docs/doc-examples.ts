@@ -230,7 +230,7 @@ await openai.chat.completions.create({
       title: "Setup",
       description:
         "Create routing rules in the dashboard (optional), then send model: \"auto\" with a routing goal and optional task label.",
-      code: `Dashboard → Routing Rules → Create rule
+      code: `Dashboard → Intelligent Routing → Create rule
   IF task = code_generation → THEN gpt-5.5
   Priority: 10`,
       language: "text",
@@ -732,7 +732,7 @@ for (const model of models.data) {
   Dashboard, Playground, Request Logs, Docs, Account
 
 Admin can additionally access:
-  Provider Keys, API Keys, Routing Rules,
+  Provider Keys, API Keys, Intelligent Routing,
   Guardrails, Cost Governance, Team, Settings`,
       language: "text",
     },

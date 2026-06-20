@@ -15,7 +15,7 @@ const ADMIN_CAPABILITIES = [
     icon: KeyRound,
     title: "Credentials & routing",
     description:
-      "Manage provider keys, gateway API keys, routing rules, and guardrails.",
+      "Manage provider keys, gateway API keys, intelligent routing, and guardrails.",
   },
   {
     icon: Shield,

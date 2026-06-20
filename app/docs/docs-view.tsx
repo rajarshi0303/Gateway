@@ -929,7 +929,7 @@ export function DocsView() {
                 ["Account settings", "Yes", "Yes"],
                 ["Provider keys", "—", "Yes"],
                 ["API keys", "—", "Yes"],
-                ["Routing rules", "—", "Yes"],
+                ["Intelligent routing", "—", "Yes"],
                 ["Guardrails", "—", "Yes"],
                 ["Cost governance", "—", "Yes"],
                 ["Team management", "—", "Yes"],
@@ -1745,7 +1745,7 @@ export function DocsView() {
           </ul>
         </div>
 
-        {/* Routing rules */}
+        {/* Intelligent routing rules */}
         <div className="flex flex-col gap-3">
           <h3 className="mt-2 text-sm font-semibold text-foreground">
             Organization routing rules
@@ -1763,7 +1763,7 @@ export function DocsView() {
               href="/dashboard/routing-rules"
               className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
             >
-              Routing rules
+              Intelligent routing
             </Link>
             .
           </p>

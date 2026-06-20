@@ -119,7 +119,7 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
     how: [
       "Set model: \"auto\" and optionally routing: { goal: \"cheapest\", task: \"support\" } on the request body.",
-      "Create routing rules under Routing Rules in the dashboard for business-specific overrides.",
+      "Create routing rules under Intelligent Routing in the dashboard for business-specific overrides.",
       "Inspect request logs for requested_model, resolved model, and routing_reason.",
     ],
   },

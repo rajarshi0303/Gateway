@@ -13,7 +13,7 @@ import type {
   DeleteRoutingRuleResult,
 } from "./action-state";
 
-// Routing rules are org-wide configuration (like provider keys / API keys), so
+// Intelligent routing rules are org-wide configuration (like provider keys / API keys), so
 // mutations are admin-only. The middleware gates the page; this re-check guards
 // the action itself, which can be invoked directly.
 async function requireAdminAuth(): Promise<

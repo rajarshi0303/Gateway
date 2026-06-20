@@ -28,7 +28,7 @@ export type DashboardNavSection = {
 
 export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   {
-    label: "Overview",
+    label: "Workspace",
     items: [
       {
         label: "Dashboard",
@@ -36,16 +36,11 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: LayoutDashboard,
         description: "Workspace overview",
       },
-    ],
-  },
-  {
-    label: "Build",
-    items: [
       {
-        label: "Playground",
-        href: "/dashboard/playground",
-        icon: Sparkles,
-        description: "Test models and prompts in real time",
+        label: "Request Logs",
+        href: "/dashboard/request-logs",
+        icon: ScrollText,
+        description: "Inspect every gateway request",
       },
       {
         label: "Docs",
@@ -57,6 +52,38 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   },
   {
     label: "Gateway",
+    items: [
+      {
+        label: "Playground",
+        href: "/dashboard/playground",
+        icon: Sparkles,
+        description: "Test models and prompts in real time",
+      },
+      {
+        label: "Intelligent Routing",
+        href: "/dashboard/routing-rules",
+        icon: Workflow,
+        adminOnly: true,
+        description: "IF → THEN overrides for model: auto",
+      },
+      {
+        label: "Guardrails",
+        href: "/dashboard/guardrails",
+        icon: ShieldCheck,
+        adminOnly: true,
+        description: "Safety policies and violation monitoring",
+      },
+      {
+        label: "Cost Governance",
+        href: "/dashboard/cost-governance",
+        icon: PiggyBank,
+        adminOnly: true,
+        description: "Budgets, forecasts, and spend controls",
+      },
+    ],
+  },
+  {
+    label: "Access",
     items: [
       {
         label: "Provider Keys",
@@ -71,38 +98,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: Code,
         adminOnly: true,
         description: "Issue keys for your applications",
-      },
-      {
-        label: "Routing Rules",
-        href: "/dashboard/routing-rules",
-        icon: Workflow,
-        adminOnly: true,
-        description: "Route traffic across models and providers",
-      },
-      {
-        label: "Guardrails",
-        href: "/dashboard/guardrails",
-        icon: ShieldCheck,
-        adminOnly: true,
-        description: "Safety policies and violation monitoring",
-      },
-    ],
-  },
-  {
-    label: "Monitor",
-    items: [
-      {
-        label: "Request Logs",
-        href: "/dashboard/request-logs",
-        icon: ScrollText,
-        description: "Inspect every gateway request",
-      },
-      {
-        label: "Cost Governance",
-        href: "/dashboard/cost-governance",
-        icon: PiggyBank,
-        adminOnly: true,
-        description: "Budgets, forecasts, and spend controls",
       },
     ],
   },

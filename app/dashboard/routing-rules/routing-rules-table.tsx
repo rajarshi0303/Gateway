@@ -222,7 +222,7 @@ export function RoutingRulesTable({
           </div>
           <div className="flex max-w-md flex-col gap-1.5">
             <p className="text-sm font-semibold text-foreground">
-              No routing rules configured
+              No rules configured
             </p>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Without rules,{" "}

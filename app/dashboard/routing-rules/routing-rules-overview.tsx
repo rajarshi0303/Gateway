@@ -44,7 +44,7 @@ export function RoutingRulesSetupBanner({
               Connect a provider to unlock routing targets
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Routing rules need at least one connected provider key so you can
+              Intelligent routing needs at least one connected provider key so you can
               pick destination models from your catalog.
             </p>
           </div>

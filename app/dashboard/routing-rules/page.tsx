@@ -59,7 +59,7 @@ async function fetchRoutingData(): Promise<{
         ? err.message
         : err instanceof Error
           ? err.message
-          : "Failed to load routing rules.";
+          : "Failed to load intelligent routing rules.";
     return { rows: [], catalog: [], error: message };
   }
 }
@@ -88,7 +88,7 @@ export default async function RoutingRulesPage() {
     <main className="flex w-full flex-1 flex-col">
       <DashboardPageHeader
         icon={Workflow}
-        title="Routing rules"
+        title="Intelligent routing"
         description="IF → THEN overrides for model: auto — evaluated before routing goals"
         badge={headerBadge(rows)}
         actions={<CreateRuleDialog catalog={catalog} />}
