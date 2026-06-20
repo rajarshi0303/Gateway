@@ -15,6 +15,8 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
+const BILLING_HISTORY_LIMIT = 10;
+
 function formatPeriod(periodStart: string): string {
   const [year, month] = periodStart.split("-");
   const idx = Number(month) - 1;
@@ -69,6 +71,8 @@ export function BillingHistory() {
 
   if (periods === null) return <BillingSkeleton />;
 
+  const visible = periods.slice(0, BILLING_HISTORY_LIMIT);
+
   return (
     <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
       <CardContent className="p-0">
@@ -77,14 +81,18 @@ export function BillingHistory() {
             <Receipt className="size-4 text-muted-foreground" />
             <span className="text-sm font-semibold text-foreground">Billing history</span>
           </div>
-          {periods.length > 0 && (
+          {visible.length > 0 && (
             <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              {periods.length} {periods.length === 1 ? "period" : "periods"}
+              {visible.length}
+              {periods.length > BILLING_HISTORY_LIMIT
+                ? ` of ${periods.length}`
+                : ""}{" "}
+              {visible.length === 1 ? "period" : "periods"}
             </span>
           )}
         </div>
 
-        {periods.length === 0 ? (
+        {visible.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-muted-foreground">
             No billing periods yet — historical spend appears here after your first
             tracked month.
@@ -100,7 +108,7 @@ export function BillingHistory() {
                 </tr>
               </thead>
               <tbody>
-                {periods.map((p) => (
+                {visible.map((p) => (
                   <tr
                     key={p.period_start}
                     className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/20"

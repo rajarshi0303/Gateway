@@ -2,12 +2,9 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
-  CircleDollarSign,
   TriangleAlert,
-  Wallet,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
@@ -42,24 +39,14 @@ function getSpendTone(status: BudgetStatus): SpendTone {
   return "healthy";
 }
 
-export function BudgetStatusPanel({
-  status,
-  recentActions,
-}: {
-  status: BudgetStatus;
-  recentActions: BudgetAction[];
-}) {
+export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
   const pct = status.usagePercent ?? 0;
   const tone = getSpendTone(status);
   const exceededBy =
     status.limitUsd != null ? Math.max(status.spendUsd - status.limitUsd, 0) : 0;
-  const statStatus =
-    tone === "exceeded" ? "critical" : tone === "near" ? "warning" : "ok";
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Premium hero spend card */}
-      <div className="group relative overflow-hidden rounded-xl border border-[#E0D4C4] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
+    <div className="group relative overflow-hidden rounded-xl border border-[#E0D4C4] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
         <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/40 to-transparent dark:via-primary/50" />
 
@@ -183,89 +170,64 @@ export function BudgetStatusPanel({
             </p>
           </div>
         )}
-      </div>
-
-      {/* Metric stat cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          size="compact"
-          accent="amber"
-          label="Monthly budget"
-          value={status.limitUsd != null ? usd(status.limitUsd) : "—"}
-          icon={CircleDollarSign}
-          hint="Calendar month cap in USD"
-        />
-        <StatCard
-          size="compact"
-          accent="emerald"
-          label="Current spend"
-          value={usd(status.spendUsd)}
-          icon={Wallet}
-          hint="Spend tracked for this billing period"
-          status={statStatus}
-        />
-        <StatCard
-          size="compact"
-          accent="sky"
-          label="Remaining"
-          value={status.remainingUsd != null ? usd(status.remainingUsd) : "—"}
-          icon={Activity}
-          hint="Headroom before the monthly cap"
-        />
-        <StatCard
-          size="compact"
-          accent="violet"
-          label="Usage"
-          value={status.usagePercent != null ? `${status.usagePercent}%` : "—"}
-          icon={TriangleAlert}
-          hint="Percentage of budget consumed"
-          status={statStatus}
-        />
-      </div>
-
-      {/* Recent alerts & actions */}
-      <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
-        <CardContent className="p-0">
-          <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <Activity className="size-4 text-muted-foreground" />
-              <span className="text-sm font-semibold text-foreground">
-                Recent alerts &amp; actions
-              </span>
-            </div>
-            {recentActions.length > 0 && (
-              <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {recentActions.length}{" "}
-                {recentActions.length === 1 ? "event" : "events"}
-              </span>
-            )}
-          </div>
-          <div className="px-4 py-2">
-            {recentActions.length > 0 ? (
-              <ul className="flex flex-col divide-y divide-border/60">
-                {recentActions.map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/20"
-                  >
-                    <span className="text-sm capitalize text-foreground">
-                      {a.action.replace(/_/g, " ")}
-                      {a.threshold != null ? ` — ${a.threshold}%` : ""}
-                    </span>
-                    <span className="truncate text-right text-xs text-muted-foreground">
-                      {a.detail ?? ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No budget actions yet — alerts and enforcement events appear here.
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
     </div>
+  );
+}
+
+const RECENT_ACTIONS_LIMIT = 10;
+
+export function BudgetRecentActions({
+  recentActions,
+}: {
+  recentActions: BudgetAction[];
+}) {
+  const visible = recentActions.slice(0, RECENT_ACTIONS_LIMIT);
+
+  return (
+    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+      <CardContent className="p-0">
+        <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Activity className="size-4 text-muted-foreground" />
+            <span className="text-sm font-semibold text-foreground">
+              Recent alerts &amp; actions
+            </span>
+          </div>
+          {visible.length > 0 && (
+            <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              {visible.length}
+              {recentActions.length > RECENT_ACTIONS_LIMIT
+                ? ` of ${recentActions.length}`
+                : ""}{" "}
+              {visible.length === 1 ? "event" : "events"}
+            </span>
+          )}
+        </div>
+        <div className="px-4 py-2">
+          {visible.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-border/60">
+              {visible.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/20"
+                >
+                  <span className="text-sm capitalize text-foreground">
+                    {a.action.replace(/_/g, " ")}
+                    {a.threshold != null ? ` — ${a.threshold}%` : ""}
+                  </span>
+                  <span className="truncate text-right text-xs text-muted-foreground">
+                    {a.detail ?? ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              No budget actions yet — alerts and enforcement events appear here.
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

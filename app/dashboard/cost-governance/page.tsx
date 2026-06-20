@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { BarChart3, CircleDollarSign, TrendingUp } from "lucide-react";
+import { BarChart3, CircleDollarSign, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
@@ -14,7 +14,7 @@ import {
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { CostGovernanceForm } from "./cost-governance-form";
-import { BudgetStatusPanel } from "./budget-status";
+import { BudgetRecentActions, BudgetStatusPanel } from "./budget-status";
 import { BillingHistory } from "./billing-history";
 import { ForecastPanel } from "./forecast-panel";
 import { CostGovernanceBestPractices } from "./cost-governance-best-practices";
@@ -87,6 +87,33 @@ async function fetchCatalog(): Promise<CatalogModel[]> {
   }
 }
 
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+  badge,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  badge?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 px-1">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Icon className="size-4 text-muted-foreground" />
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {badge}
+      </div>
+      {description ? (
+        <p className="text-xs text-muted-foreground">{description}</p>
+      ) : null}
+    </div>
+  );
+}
+
 function ConfigurationSection({
   settings,
   catalog,
@@ -96,39 +123,42 @@ function ConfigurationSection({
 }) {
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5 px-1">
-        <CircleDollarSign className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">
-          Configuration
-        </h2>
-      </div>
+      <SectionHeading
+        icon={CircleDollarSign}
+        title="Configuration"
+        description="Budget limits, alert thresholds, and over-budget enforcement policy."
+      />
       <CostGovernanceForm initialSettings={settings} catalog={catalog} />
     </section>
   );
 }
 
-function BudgetStatusSection({
-  status,
+function BudgetStatusSection({ status }: { status: BudgetStatus }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <SectionHeading
+        icon={BarChart3}
+        title="Budget status"
+        description="Live spend and enforcement status for the current billing period."
+        badge={
+          <span className="rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400">
+            Live
+          </span>
+        }
+      />
+      <BudgetStatusPanel status={status} />
+    </section>
+  );
+}
+
+function BudgetHistorySection({
   recentActions,
 }: {
-  status: BudgetStatus;
   recentActions: BudgetAction[];
 }) {
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5 px-1">
-        <BarChart3 className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">
-          Budget status
-        </h2>
-        <span className="rounded-full border border-emerald-200/60 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400">
-          Live
-        </span>
-      </div>
-      <p className="px-1 text-xs text-muted-foreground">
-        Current period spend, enforcement status, and billing history.
-      </p>
-      <BudgetStatusPanel status={status} recentActions={recentActions} />
+    <section className="grid items-start gap-4 lg:grid-cols-2">
+      <BudgetRecentActions recentActions={recentActions} />
       <BillingHistory />
     </section>
   );
@@ -137,18 +167,16 @@ function BudgetStatusSection({
 function ForecastSection({ enabled }: { enabled: boolean }) {
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center gap-2.5 px-1">
-        <TrendingUp className="size-4 text-muted-foreground" />
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">
-          Spend forecast
-        </h2>
-        <span className="rounded-full border border-brand-border/50 bg-brand-subtle/60 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-          Daily
-        </span>
-      </div>
-      <p className="px-1 text-xs text-muted-foreground">
-        Projected month-end cost · updated daily based on usage trends.
-      </p>
+      <SectionHeading
+        icon={TrendingUp}
+        title="Spend forecast"
+        description="Projected month-end cost · updated daily based on usage trends."
+        badge={
+          <span className="rounded-full border border-brand-border/50 bg-brand-subtle/60 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+            Daily
+          </span>
+        }
+      />
       <ForecastPanel enabled={enabled} />
     </section>
   );
@@ -175,37 +203,32 @@ export default async function CostGovernancePage() {
         badge={headerBadge(data.settings, data.status)}
       />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {error ? (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
-        ) : enabled ? (
-          <>
-            <CostGovernanceOverview
-              settings={data.settings}
-              status={data.status}
-              recentActions={data.recentActions}
-            />
-            <CostGovernancePipeline />
-            <ConfigurationSection settings={data.settings} catalog={catalog} />
-            <BudgetStatusSection
-              status={data.status}
-              recentActions={data.recentActions}
-            />
-            <ForecastSection enabled />
-            <CostGovernanceBestPractices />
-          </>
         ) : (
           <>
-            <CostGovernanceSetupBanner />
+            {!enabled ? <CostGovernanceSetupBanner /> : null}
+
             <CostGovernanceOverview
               settings={data.settings}
               status={data.status}
               recentActions={data.recentActions}
             />
-            <CostGovernancePipeline />
+
             <ConfigurationSection settings={data.settings} catalog={catalog} />
+
+            {enabled ? (
+              <>
+                <BudgetStatusSection status={data.status} />
+                <ForecastSection enabled />
+                <BudgetHistorySection recentActions={data.recentActions} />
+              </>
+            ) : null}
+
+            <CostGovernancePipeline />
             <CostGovernanceBestPractices />
           </>
         )}

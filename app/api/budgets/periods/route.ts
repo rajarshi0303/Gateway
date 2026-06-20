@@ -12,7 +12,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 // that month (the table doesn't store the historical limit), so no usage % is
 // projected onto past periods.
 
-const MAX_PERIODS = 12;
+const MAX_PERIODS = 10;
 
 export async function GET() {
   const { userId, orgId, orgRole } = await auth();

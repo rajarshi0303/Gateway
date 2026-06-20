@@ -257,31 +257,34 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
           </p>
         )}
 
-        {providers.length > 0 && (
-          <BreakdownTable
-            title="By provider"
-            firstCol="Provider"
-            rows={providers.map((p) => ({
-              key: p.provider,
-              name: p.provider,
-              spend: p.spend_to_date,
-              projected: p.projected_chosen,
-            }))}
-          />
-        )}
-
-        {models.length > 0 && (
-          <BreakdownTable
-            title="By model"
-            firstCol="Model"
-            rows={models.map((m) => ({
-              key: m.model,
-              name: m.model,
-              spend: m.spend_to_date,
-              projected: m.projected_chosen,
-            }))}
-          />
-        )}
+        {providers.length > 0 || models.length > 0 ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {providers.length > 0 ? (
+              <BreakdownTable
+                title="By provider"
+                firstCol="Provider"
+                rows={providers.map((p) => ({
+                  key: p.provider,
+                  name: p.provider,
+                  spend: p.spend_to_date,
+                  projected: p.projected_chosen,
+                }))}
+              />
+            ) : null}
+            {models.length > 0 ? (
+              <BreakdownTable
+                title="By model"
+                firstCol="Model"
+                rows={models.map((m) => ({
+                  key: m.model,
+                  name: m.model,
+                  spend: m.spend_to_date,
+                  projected: m.projected_chosen,
+                }))}
+              />
+            ) : null}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
