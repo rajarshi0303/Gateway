@@ -1,19 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import {
-  X,
+  Bell,
+  Check,
+  ChevronDown,
   CircleDollarSign,
   DollarSign,
-  Bell,
+  Search,
   ShieldAlert,
   CheckCircle2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
@@ -69,6 +84,9 @@ export function CostGovernanceForm({
       ? `${initialSettings.fallback_provider}/${initialSettings.fallback_model}`
       : "",
   );
+  const [fallbackPickerOpen, setFallbackPickerOpen] = useState(false);
+  const [fallbackSearch, setFallbackSearch] = useState("");
+  const fallbackSearchRef = useRef<HTMLInputElement>(null);
 
   // ── dirty-tracking wrappers ───────────────────────────────────────────────
   function mark<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
@@ -392,28 +410,109 @@ export function CostGovernanceForm({
                     </p>
                   </div>
                   {catalog.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {catalog.map((m) => {
-                        const key = `${m.provider}/${m.model}`;
-                        const isSelected = fallbackKey === key;
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            onClick={() => setFallbackKey(isSelected ? "" : key)}
-                            className={cn(
-                              "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-all",
-                              isSelected
-                                ? "border-brand-border/60 bg-brand-subtle/40"
-                                : "border-border bg-background hover:border-brand-border/30",
+                    <Popover
+                      open={fallbackPickerOpen}
+                      onOpenChange={(next) => {
+                        setFallbackPickerOpen(next);
+                        if (next) {
+                          setTimeout(() => fallbackSearchRef.current?.focus(), 15);
+                        } else {
+                          setFallbackSearch("");
+                        }
+                      }}
+                    >
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-expanded={fallbackPickerOpen}
+                          className={cn(
+                            "flex h-9 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent px-2.5 text-xs whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
+                            !fallbackKey && "text-muted-foreground",
+                          )}
+                        >
+                          {fallbackKey ? (
+                            <span className="truncate font-mono">
+                              {fallbackKey.slice(fallbackKey.indexOf("/") + 1)}
+                            </span>
+                          ) : (
+                            <span>Select a fallback model…</span>
+                          )}
+                          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        className="w-(--radix-popover-trigger-width) p-0"
+                        align="start"
+                      >
+                        {/* Search bar */}
+                        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+                          <Search className="size-3.5 shrink-0 text-muted-foreground" />
+                          <input
+                            ref={fallbackSearchRef}
+                            value={fallbackSearch}
+                            onChange={(e) => setFallbackSearch(e.target.value)}
+                            placeholder="Search models…"
+                            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                          />
+                        </div>
+                        {/* Grouped model list */}
+                        <div className="max-h-60 overflow-y-auto p-1">
+                          {(["openai", "anthropic"] as const)
+                            .map((provider) => ({
+                              provider,
+                              models: catalog.filter(
+                                (m) =>
+                                  m.provider === provider &&
+                                  (!fallbackSearch.trim() ||
+                                    m.model
+                                      .toLowerCase()
+                                      .includes(fallbackSearch.trim().toLowerCase())),
+                              ),
+                            }))
+                            .filter((g) => g.models.length > 0)
+                            .map((g) => (
+                              <div key={g.provider}>
+                                <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                  {g.provider}
+                                </p>
+                                {g.models.map((m) => {
+                                  const key = `${m.provider}/${m.model}`;
+                                  return (
+                                    <button
+                                      key={key}
+                                      type="button"
+                                      onClick={() => {
+                                        setFallbackKey(key === fallbackKey ? "" : key);
+                                        setFallbackPickerOpen(false);
+                                        setFallbackSearch("");
+                                      }}
+                                      className={cn(
+                                        "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent hover:text-accent-foreground",
+                                        fallbackKey === key && "bg-accent/50",
+                                      )}
+                                    >
+                                      <span className="truncate font-mono">{m.model}</span>
+                                      {fallbackKey === key && (
+                                        <Check className="size-3.5 shrink-0 text-foreground" />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          {catalog.length > 0 &&
+                            !catalog.some((m) =>
+                              m.model
+                                .toLowerCase()
+                                .includes(fallbackSearch.trim().toLowerCase()),
+                            ) && (
+                              <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                                No models match your search.
+                              </p>
                             )}
-                          >
-                            <span className="font-mono font-medium text-foreground">{m.model}</span>
-                            <span className="text-muted-foreground">{m.provider}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   ) : (
                     <p className="text-xs text-muted-foreground">Model catalog unavailable.</p>
                   )}

@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { FALLBACK_MODELS } from "./models";
+import type { PlaygroundModelGroup } from "./models";
 import { modelProvider, TOOL_PRESETS } from "./playground-helpers";
 import { PlaygroundTemplates } from "./playground-templates";
 import type { PlaygroundSettingsController } from "./use-playground-settings";
@@ -49,6 +49,7 @@ export function PlaygroundSettingsPanel({
   disabled,
   anthropicOptionsVisible,
   showApiMode = true,
+  modelGroups,
 }: {
   controller: PlaygroundSettingsController;
   templatesProps: TemplatesProps;
@@ -57,6 +58,7 @@ export function PlaygroundSettingsPanel({
   anthropicOptionsVisible: boolean;
   // Compare forces Chat Completions (cross-provider), so it hides this toggle.
   showApiMode?: boolean;
+  modelGroups: PlaygroundModelGroup[];
 }) {
   const {
     model,
@@ -87,6 +89,11 @@ export function PlaygroundSettingsPanel({
     showTools, setShowTools,
     currentSettings, applySettings, resetSettings,
   } = controller;
+
+  // Keyed by provider key — replaces the old static fallbackModelsByProvider constant.
+  const fallbackModelsByProvider = Object.fromEntries(
+    modelGroups.map((g) => [g.key, g.models]),
+  ) as Record<"openai" | "anthropic", { id: string }[]>;
 
   // Preserve the verbatim JSX from the original chat client by aliasing the
   // "busy" prop to the local name the markup uses.
@@ -761,7 +768,7 @@ export function PlaygroundSettingsPanel({
                       value={target.provider}
                       onValueChange={(v) => {
                         const provider = v as ProviderId;
-                        const firstModel = FALLBACK_MODELS[provider][0]?.id ?? "";
+                        const firstModel = fallbackModelsByProvider[provider][0]?.id ?? "";
                         setFallbackTargets((prev) =>
                           prev.map((t, j) =>
                             j === i ? { provider, model: firstModel } : t,
@@ -793,9 +800,9 @@ export function PlaygroundSettingsPanel({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {FALLBACK_MODELS[target.provider].map((m) => (
+                        {fallbackModelsByProvider[target.provider].map((m) => (
                           <SelectItem key={m.id} value={m.id} className="text-xs">
-                            {m.label}
+                            {m.id}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -820,7 +827,7 @@ export function PlaygroundSettingsPanel({
                     onClick={() =>
                       setFallbackTargets((prev) => [
                         ...prev,
-                        { provider: "openai", model: FALLBACK_MODELS.openai[0]?.id ?? "" },
+                        { provider: "openai", model: fallbackModelsByProvider.openai[0]?.id ?? "" },
                       ])
                     }
                     disabled={isStreaming}

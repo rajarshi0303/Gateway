@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -10,6 +10,7 @@ import {
   Eye,
   GitCompare,
   Loader2,
+  Search,
   Send,
   Square,
 } from "lucide-react";
@@ -24,10 +25,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, formatCostUsd } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
-import { PLAYGROUND_MODELS, PLAYGROUND_MODEL_GROUPS, modelSupportsVision } from "../models";
+import type { PlaygroundModelGroup } from "../models";
 import { buildUserContent, modelProvider, readError } from "../playground-helpers";
 import { buildPlaygroundRequest } from "../playground-request";
 import { consumePlaygroundStream } from "../playground-stream";
@@ -75,9 +77,6 @@ type ColumnState = {
   userMessage?: Message;
 };
 
-function modelLabel(id: string): string {
-  return PLAYGROUND_MODELS.find((m) => m.id === id)?.label ?? id;
-}
 
 // Shared settings (and shared image attachments) that a given model can't
 // honour — surfaced as a per-column capability warning so the comparison isn't
@@ -85,17 +84,12 @@ function modelLabel(id: string): string {
 function computeIgnoredSettings(
   model: string,
   s: PlaygroundSettings,
-  hasImages: boolean,
 ): string[] {
   const ignored: string[] = [];
   if (modelProvider(model) !== "anthropic") {
     if (s.extendedThinking) ignored.push("Extended thinking");
     if (s.topK.trim() !== "") ignored.push("Top K");
     if (s.serviceTier.trim() !== "") ignored.push("Service tier");
-  }
-  // Images are shared across all columns; text-only models drop them.
-  if (hasImages && !modelSupportsVision(model)) {
-    ignored.push("Images omitted — no vision support");
   }
   if (s.fallbackTargets.some((t) => t.model.trim().length > 0)) {
     ignored.push("Fallback may route to another model on error");
@@ -120,7 +114,27 @@ export function CompareClient({
   initialTemplates: PromptTemplate[];
   gatewayUrl: string;
 }) {
-  const settings = usePlaygroundSettings({ initialTemplates });
+  // ── Model groups (fetched from /api/models, filtered to connected providers) ──
+  const [modelGroups, setModelGroups] = useState<PlaygroundModelGroup[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(true);
+
+  const fetchModels = useCallback(async () => {
+    try {
+      const res = await fetch("/api/models");
+      if (res.ok) {
+        const json = (await res.json()) as { groups: PlaygroundModelGroup[]; defaultModel: string | null };
+        setModelGroups(json.groups);
+      }
+    } catch {
+      // Non-fatal — model selector stays empty.
+    } finally {
+      setModelsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void fetchModels(); }, [fetchModels]);
+
+  const settings = usePlaygroundSettings({ modelGroups, initialTemplates });
   const {
     currentSettings,
     selectedTemplateId,
@@ -174,10 +188,7 @@ export function CompareClient({
   }
 
   async function runColumn(model: string, text: string, staged: Attachment[]) {
-    // Images are shared across all models, but only vision-capable ones receive
-    // them; text-only models run on the prompt text alone (flagged per-column).
-    const useImages = staged.length > 0 && modelSupportsVision(model);
-    const content = buildUserContent(text, useImages ? staged : []);
+    const content = buildUserContent(text, staged);
     // A text-only model with images but no prompt text has nothing to send.
     if (typeof content === "string" && content.length === 0) {
       patch(model, {
@@ -303,10 +314,10 @@ export function CompareClient({
       seeded[m] = {
         model: m,
         provider: modelProvider(m),
-        label: modelLabel(m),
+        label: m,
         content: "",
         status: "streaming",
-        ignoredSettings: computeIgnoredSettings(m, currentSettings, hasImages),
+        ignoredSettings: computeIgnoredSettings(m, currentSettings),
       };
     }
     setColumns(seeded);
@@ -374,8 +385,6 @@ export function CompareClient({
   const hasResults = columnList.length > 0;
   const canRun =
     (prompt.trim().length > 0 || attachments.length > 0) && selectedModels.length >= 2;
-  // At least one selected model can actually use the staged images.
-  const anyVisionSelected = selectedModels.some((m) => modelSupportsVision(m));
 
   // An idle (not-yet-run) column for a selected model, so Inspect/Code can
   // preview its request and code before a run — mirroring the chat playground.
@@ -383,10 +392,10 @@ export function CompareClient({
     return {
       model: m,
       provider: modelProvider(m),
-      label: modelLabel(m),
+      label: m,
       content: "",
       status: "idle",
-      ignoredSettings: computeIgnoredSettings(m, currentSettings, attachments.length > 0),
+      ignoredSettings: computeIgnoredSettings(m, currentSettings),
     };
   }
   // Cards to render: a run's results when present, otherwise a live preview card
@@ -410,13 +419,6 @@ export function CompareClient({
               onRemove={removeAttachment}
               disabled={isRunning}
             />
-            {/* Warn when images are staged but no selected model can use them */}
-            {attachments.length > 0 && !anyVisionSelected && (
-              <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                <span>No selected model supports vision — images will be ignored by every column.</span>
-              </div>
-            )}
             <Textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -527,12 +529,15 @@ export function CompareClient({
         disabled={isRunning}
         anthropicOptionsVisible={anthropicSelected}
         showApiMode={false}
+        modelGroups={modelGroups}
         modelSelector={
           <MultiModelSelect
             selected={selectedModels}
             onToggle={toggleModel}
             disabled={isRunning}
             max={MAX_COMPARE_MODELS}
+            modelGroups={modelGroups}
+            modelsLoading={modelsLoading}
           />
         }
       />
@@ -547,51 +552,93 @@ function MultiModelSelect({
   onToggle,
   disabled,
   max,
+  modelGroups,
+  modelsLoading,
 }: {
   selected: string[];
   onToggle: (id: string) => void;
   disabled: boolean;
   max: number;
+  modelGroups: PlaygroundModelGroup[];
+  modelsLoading: boolean;
 }) {
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+
+  const visibleGroups = q
+    ? modelGroups
+        .map((g) => ({
+          ...g,
+          models: g.models.filter((m) => m.id.toLowerCase().includes(q)),
+        }))
+        .filter((g) => g.models.length > 0)
+    : modelGroups;
+
   return (
     <div className="flex flex-col gap-1.5">
       <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         Models <span className="normal-case text-muted-foreground/70">(min 2)</span>
       </label>
       <div className="flex flex-col overflow-hidden rounded-lg border border-border">
-        {PLAYGROUND_MODEL_GROUPS.map((group) => (
-          <div key={group.key}>
-            <div className="bg-muted/40 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {group.provider}
-            </div>
-            {group.models.map((m) => {
-              const checked = selected.includes(m.id);
-              const atCap = !checked && selected.length >= max;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={disabled || atCap}
-                  onClick={() => onToggle(m.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40",
-                    checked && "bg-brand-subtle/40",
-                  )}
-                >
-                  <span className="text-foreground">{m.label}</span>
-                  <span
+        {/* Search input */}
+        <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
+          <Search className="size-3.5 shrink-0 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search models…"
+            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </div>
+
+        {modelsLoading && (
+          <div className="px-3 py-2 text-xs text-muted-foreground">Loading models…</div>
+        )}
+        {!modelsLoading && modelGroups.length === 0 && (
+          <div className="px-3 py-2 text-xs text-muted-foreground">
+            No models available — connect a provider key first.
+          </div>
+        )}
+        {!modelsLoading && modelGroups.length > 0 && visibleGroups.length === 0 && (
+          <div className="px-3 py-3 text-center text-xs text-muted-foreground">
+            No models match your search.
+          </div>
+        )}
+        <div className="max-h-64 overflow-y-auto">
+          {visibleGroups.map((group) => (
+            <div key={group.key}>
+              <div className="bg-muted/40 px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {group.provider}
+              </div>
+              {group.models.map((m) => {
+                const checked = selected.includes(m.id);
+                const atCap = !checked && selected.length >= max;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={disabled || atCap}
+                    onClick={() => onToggle(m.id)}
                     className={cn(
-                      "flex size-4 shrink-0 items-center justify-center rounded border",
-                      checked ? "border-brand bg-brand text-background" : "border-border",
+                      "flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-40",
+                      checked && "bg-brand-subtle/40",
                     )}
                   >
-                    {checked && <Check className="size-3" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
+                    <span className="text-foreground">{m.id}</span>
+                    <span
+                      className={cn(
+                        "flex size-4 shrink-0 items-center justify-center rounded border",
+                        checked ? "border-brand bg-brand text-background" : "border-border",
+                      )}
+                    >
+                      {checked && <Check className="size-3" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
         {selected.length} selected · up to {max}
@@ -633,8 +680,7 @@ function ResultColumn({
   let dialogBody: Record<string, unknown> | null = col.requestBody ?? null;
   let dialogMessages: Message[] = col.userMessage ? [col.userMessage] : [];
   if (inspectOpen && col.requestBody === undefined) {
-    const useImages = attachments.length > 0 && modelSupportsVision(col.model);
-    const content = buildUserContent(prompt.trim(), useImages ? attachments : []);
+    const content = buildUserContent(prompt.trim(), attachments);
     const hasContent = !(typeof content === "string" && content.length === 0);
     if (hasContent) {
       const built = buildPlaygroundRequest(settings, [{ role: "user", content }], {

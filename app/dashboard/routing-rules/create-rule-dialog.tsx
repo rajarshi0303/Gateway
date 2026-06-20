@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Plus } from "lucide-react";
+import { Check, ChevronDown, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,29 +15,24 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { RuleField, RuleOperator } from "@/lib/validations/routing-rules";
 import { createRoutingRule } from "./actions";
 
-// Mirrors the backend catalog endpoint (GET /routing-rules/catalog) shape.
 export type CatalogModel = {
   provider: "openai" | "anthropic";
   model: string;
-  avgLatencyMs: number;
-  qualityScore: number;
-  contextWindow: number;
-  capabilities: {
-    reasoning: boolean;
-    coding: boolean;
-    vision: boolean;
-    tools: boolean;
-  };
-  costScorePer1K: number | null;
 };
 
 const NUMERIC_OPERATORS: { value: RuleOperator; label: string }[] = [
@@ -59,6 +54,9 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
   const [model, setModel] = useState("");
   const [priority, setPriority] = useState("100");
   const [enabled, setEnabled] = useState(true);
+  const [modelPickerOpen, setModelPickerOpen] = useState(false);
+  const [modelSearch, setModelSearch] = useState("");
+  const modelSearchRef = useRef<HTMLInputElement>(null);
 
   function reset() {
     setField("task");
@@ -191,21 +189,111 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
             <label className="text-sm font-medium text-foreground">
               Then route to
             </label>
-            <Select value={model} onValueChange={setModel}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a model" />
-              </SelectTrigger>
-              <SelectContent>
-                {catalog.map((m) => (
-                  <SelectItem key={`${m.provider}/${m.model}`} value={m.model}>
-                    <span className="font-mono text-xs">{m.model}</span>
-                    <span className="ml-2 text-muted-foreground">
-                      {m.provider} · q{m.qualityScore}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover
+              open={modelPickerOpen}
+              onOpenChange={(next) => {
+                setModelPickerOpen(next);
+                if (next) {
+                  setTimeout(() => modelSearchRef.current?.focus(), 15);
+                } else {
+                  setModelSearch("");
+                }
+              }}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-expanded={modelPickerOpen}
+                  className={cn(
+                    "flex h-9 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent px-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
+                    !model && "text-muted-foreground",
+                  )}
+                >
+                  {model ? (
+                    <span className="font-mono text-xs">{model}</span>
+                  ) : (
+                    <span>Select a model</span>
+                  )}
+                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-(--radix-popover-trigger-width) p-0"
+                align="start"
+              >
+                {/* Search bar */}
+                <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+                  <Search className="size-3.5 shrink-0 text-muted-foreground" />
+                  <input
+                    ref={modelSearchRef}
+                    value={modelSearch}
+                    onChange={(e) => setModelSearch(e.target.value)}
+                    placeholder="Search models…"
+                    className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  />
+                </div>
+                {/* Grouped model list */}
+                <div className="max-h-60 overflow-y-auto p-1">
+                  {(["openai", "anthropic"] as const)
+                    .map((provider) => ({
+                      provider,
+                      models: catalog.filter(
+                        (m) =>
+                          m.provider === provider &&
+                          (!modelSearch.trim() ||
+                            m.model
+                              .toLowerCase()
+                              .includes(modelSearch.trim().toLowerCase())),
+                      ),
+                    }))
+                    .filter((g) => g.models.length > 0)
+                    .map((g) => (
+                      <div key={g.provider}>
+                        <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          {g.provider}
+                        </p>
+                        {g.models.map((m) => (
+                          <button
+                            key={`${m.provider}/${m.model}`}
+                            type="button"
+                            onClick={() => {
+                              setModel(m.model);
+                              setModelPickerOpen(false);
+                              setModelSearch("");
+                            }}
+                            className={cn(
+                              "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
+                              model === m.model && "bg-accent/50",
+                            )}
+                          >
+                            <span className="truncate font-mono text-xs">
+                              {m.model}
+                            </span>
+                            {model === m.model && (
+                              <Check className="size-3.5 shrink-0 text-foreground" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  {catalog.length > 0 &&
+                    !catalog.some((m) =>
+                      m.model
+                        .toLowerCase()
+                        .includes(modelSearch.trim().toLowerCase()),
+                    ) && (
+                      <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                        No models match your search.
+                      </p>
+                    )}
+                  {catalog.length === 0 && (
+                    <p className="px-3 py-4 text-center text-xs text-muted-foreground">
+                      No models available — connect a provider key first.
+                    </p>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           {/* Priority + enabled */}
