@@ -719,7 +719,7 @@ export function PlaygroundSettingsPanel({
                       value={target.provider}
                       onValueChange={(v) => {
                         const provider = v as ProviderId;
-                        const firstModel = fallbackModelsByProvider[provider][0]?.id ?? "";
+                        const firstModel = (fallbackModelsByProvider[provider] ?? [])[0]?.id ?? "";
                         setFallbackTargets((prev) =>
                           prev.map((t, j) =>
                             j === i ? { provider, model: firstModel } : t,
@@ -751,7 +751,7 @@ export function PlaygroundSettingsPanel({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {fallbackModelsByProvider[target.provider].map((m) => (
+                        {(fallbackModelsByProvider[target.provider] ?? []).map((m) => (
                           <SelectItem key={m.id} value={m.id} className="text-xs">
                             {m.id}
                           </SelectItem>
@@ -778,7 +778,7 @@ export function PlaygroundSettingsPanel({
                     onClick={() =>
                       setFallbackTargets((prev) => [
                         ...prev,
-                        { provider: "openai", model: fallbackModelsByProvider.openai[0]?.id ?? "" },
+                        { provider: "openai", model: (fallbackModelsByProvider.openai ?? [])[0]?.id ?? "" },
                       ])
                     }
                     disabled={isStreaming}

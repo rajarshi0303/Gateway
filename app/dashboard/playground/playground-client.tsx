@@ -70,6 +70,7 @@ import {
 import { InspectTabs, type InspectTab } from "./components/inspect-tabs";
 import { PlaygroundContextBar } from "./components/playground-context-bar";
 import { CopyMessageButton } from "./components/copy-message-button";
+import { MarkdownContent } from "./components/markdown-content";
 import type { PromptTemplate } from "./template-state";
 import type {
   Message,
@@ -628,12 +629,20 @@ export function PlaygroundClient({
                             >
                             {/* Text content */}
                             {textContent.length > 0 && (
-                              <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
-                                {textContent}
-                                {isLast && msg.role === "assistant" && isStreaming && (
-                                  <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
-                                )}
-                              </pre>
+                              msg.role === "assistant" ? (
+                                isLast && isStreaming ? (
+                                  <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
+                                    {textContent}
+                                    <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse rounded-full bg-brand-strong" />
+                                  </pre>
+                                ) : (
+                                  <MarkdownContent content={textContent} />
+                                )
+                              ) : (
+                                <pre className="wrap-break-word whitespace-pre-wrap font-sans leading-relaxed">
+                                  {textContent}
+                                </pre>
+                              )
                             )}
                             {/* Image attachments (user messages) */}
                             {userImages.length > 0 && (
