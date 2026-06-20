@@ -19,6 +19,7 @@ import {
   GuardrailsPipeline,
   GuardrailsSetupBanner,
   headerBadge,
+  RECENT_VIOLATIONS_LIMIT,
 } from "./guardrails-overview";
 
 const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
@@ -69,7 +70,9 @@ async function fetchCatalog(): Promise<CatalogModel[]> {
 
 async function fetchViolations(): Promise<GuardrailViolation[]> {
   try {
-    const res = (await backend.get("/guardrails/violations?limit=50")) as {
+    const res = (await backend.get(
+      `/guardrails/violations?limit=${RECENT_VIOLATIONS_LIMIT}`,
+    )) as {
       data?: GuardrailViolation[];
     };
     return res?.data ?? [];
@@ -98,7 +101,7 @@ export default async function GuardrailsPage() {
         badge={headerBadge(settings)}
       />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {error ? (
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
@@ -108,8 +111,6 @@ export default async function GuardrailsPage() {
             {!settings.enabled ? <GuardrailsSetupBanner /> : null}
 
             <GuardrailsOverview settings={settings} violations={violations} />
-
-            <GuardrailsPipeline />
 
             <section className="flex flex-col gap-4">
               <div className="flex items-center gap-2.5 px-1">
@@ -134,11 +135,14 @@ export default async function GuardrailsPage() {
                 ) : null}
               </div>
               <p className="px-1 text-xs text-muted-foreground">
-                The 50 most recent guardrail actions across all API requests.
+                The {RECENT_VIOLATIONS_LIMIT} most recent guardrail actions across
+                all API requests.
                 Reasons never contain matched content.
               </p>
               <GuardrailViolationsTable rows={violations} />
             </section>
+
+            <GuardrailsPipeline />
 
             <GuardrailsBestPractices />
           </>

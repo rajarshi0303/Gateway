@@ -16,6 +16,8 @@ import type {
   GuardrailViolation,
 } from "@/lib/validations/guardrails";
 
+export const RECENT_VIOLATIONS_LIMIT = 10;
+
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
@@ -131,7 +133,7 @@ export function GuardrailsOverview({
         label="This week"
         value={String(week)}
         icon={Shield}
-        hint="Rolling 7-day violation count (last 50 shown below)"
+        hint={`Rolling 7-day violation count (last ${RECENT_VIOLATIONS_LIMIT} shown below)`}
       />
       <StatCard
         size="compact"
@@ -139,7 +141,7 @@ export function GuardrailsOverview({
         label="Blocked requests"
         value={String(blocked)}
         icon={Ban}
-        hint="Hard blocks in the most recent 50 violations"
+        hint={`Hard blocks in the most recent ${RECENT_VIOLATIONS_LIMIT} violations`}
         status={blocked > 0 ? "warning" : "ok"}
       />
     </div>

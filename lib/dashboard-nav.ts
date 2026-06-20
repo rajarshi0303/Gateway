@@ -34,7 +34,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         label: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
-        description: "Workspace overview and quick actions",
+        description: "Workspace overview",
       },
     ],
   },
