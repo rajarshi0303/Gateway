@@ -255,9 +255,10 @@ export function PlaygroundClient({
     setShowProviderOptions,
   } = settings;
 
-  // Images are supported in Chat mode. The gateway rejects images on text-only
-  // models with a clear error, so we show the attach button for all chat models.
-  const visionEnabled = !isResponsesMode && model !== "";
+  // Images are supported in Chat Completions mode (same as Compare). The gateway
+  // rejects images on text-only models with a clear error — attach UI stays
+  // visible so users can stage images before picking a model.
+  const visionEnabled = !isResponsesMode;
 
   // Auto-scroll to bottom whenever the transcript grows.
   useEffect(() => {
@@ -695,12 +696,12 @@ export function PlaygroundClient({
               </div>
             )}
 
-            {/* ── Input area ── */}
-            <div className="rounded-xl border border-border/70 bg-background shadow-sm transition-all duration-200 focus-within:border-brand-border focus-within:shadow-md focus-within:shadow-brand/10 focus-within:ring-2 focus-within:ring-brand/15">
-              {/* Staged image attachments */}
+            {/* ── Composer ── */}
+            <div className="rounded-xl border border-border/70 bg-background shadow-sm transition-all duration-200 focus-within:border-brand-border/80 focus-within:shadow-md focus-within:shadow-brand/5 focus-within:ring-2 focus-within:ring-brand/10">
               <StagedThumbnails
                 attachments={attachments}
                 onRemove={removeAttachment}
+                disabled={isStreaming}
                 className="px-3 pt-3"
               />
               <Textarea
@@ -715,20 +716,24 @@ export function PlaygroundClient({
                     void handleSend();
                   }
                 }}
-                placeholder="Type a message…"
-                className="min-h-20 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+                placeholder={
+                  visionEnabled
+                    ? "Message the gateway… (attach images with ⌘V or the buttons below)"
+                    : "Message the gateway… (images unavailable in Responses API mode)"
+                }
+                className="min-h-[72px] resize-none border-0 bg-transparent px-4 pt-3.5 text-sm shadow-none focus-visible:ring-0"
                 disabled={isStreaming}
               />
-              {/* Image URL input */}
               {visionEnabled && showUrlInput && (
                 <ImageUrlRow
                   urlInput={urlInput}
                   setUrlInput={setUrlInput}
                   onAdd={addUrlAttachment}
+                  disabled={isStreaming}
                   className="px-3 pb-2"
                 />
               )}
-              <div className="flex items-center justify-between gap-2 px-3 pb-2.5">
+              <div className="flex items-center justify-between gap-2 border-t border-border/40 px-3 py-2">
                 <div className="flex items-center gap-1.5">
                   {visionEnabled && (
                     <ImageButtons
@@ -743,7 +748,7 @@ export function PlaygroundClient({
                   </span>
                 </div>
                 {isStreaming ? (
-                  <Button variant="outline" size="sm" onClick={handleStop}>
+                  <Button variant="outline" size="sm" onClick={handleStop} className="h-8 gap-1.5">
                     <Square className="size-3.5" />
                     Stop
                   </Button>
@@ -751,7 +756,11 @@ export function PlaygroundClient({
                   <Button
                     size="sm"
                     onClick={handleSend}
-                    disabled={input.trim().length === 0 && attachments.length === 0}
+                    disabled={
+                      input.trim().length === 0 &&
+                      (!visionEnabled || attachments.length === 0)
+                    }
+                    className="h-8 gap-1.5 bg-brand-strong text-white hover:bg-brand-strong/90 dark:text-brand-foreground"
                   >
                     <Send className="size-3.5" />
                     Send
