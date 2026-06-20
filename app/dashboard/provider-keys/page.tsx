@@ -8,8 +8,10 @@ import {
   ProviderKeysCards,
   type ProviderKeyRow,
 } from "./provider-keys-cards";
+import { fetchProviderUsage } from "./fetch-provider-usage";
 import { ProviderKeysSetupBanner } from "./provider-keys-overview";
 import { ProviderKeysSecurityPanel } from "./provider-keys-security";
+import { currentMonthLabel } from "./provider-usage-types";
 
 const PROVIDER_ORDER: ProviderName[] = ["openai", "anthropic"];
 
@@ -53,7 +55,11 @@ export default async function ProviderKeysPage() {
   if (!userId || !orgId) redirect("/dashboard");
   if (orgRole !== "org:admin") redirect("/dashboard");
 
-  const { rows, error } = await fetchProviderKeys();
+  const [{ rows, error }, { usage, error: usageError }] = await Promise.all([
+    fetchProviderKeys(),
+    fetchProviderUsage(orgId),
+  ]);
+
   const byProvider = new Map(rows.map((r) => [r.provider, r]));
   const providers = PROVIDER_ORDER.map((provider) => ({
     provider,
@@ -61,6 +67,7 @@ export default async function ProviderKeysPage() {
   }));
   const connectedCount = rows.length;
   const allConnected = connectedCount === PROVIDER_ORDER.length;
+  const monthLabel = currentMonthLabel();
 
   return (
     <main className="flex w-full flex-1 flex-col">
@@ -84,11 +91,21 @@ export default async function ProviderKeysPage() {
           </div>
         ) : (
           <>
+            {usageError ? (
+              <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+                {usageError} Monthly usage sparklines may be incomplete.
+              </div>
+            ) : null}
+
             <ProviderKeysSetupBanner
               connectedCount={connectedCount}
               totalProviders={PROVIDER_ORDER.length}
             />
-            <ProviderKeysCards providers={providers} />
+            <ProviderKeysCards
+              providers={providers}
+              usageByProvider={usage}
+              monthLabel={monthLabel}
+            />
             <ProviderKeysSecurityPanel />
           </>
         )}

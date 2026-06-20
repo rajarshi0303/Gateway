@@ -6,6 +6,7 @@ import { backend, BackendError } from "@/lib/backend/client";
 import {
   deleteProviderKeySchema,
   saveProviderKeySchema,
+  type ProviderName,
 } from "@/lib/validations/provider-keys";
 import type { ActionState } from "./action-state";
 
@@ -69,4 +70,46 @@ export async function removeProviderKey(
 
   revalidatePath("/dashboard/provider-keys");
   return { success: "Provider key removed." };
+}
+
+type TestProviderKeyResponse = {
+  data?: {
+    ok: boolean;
+    provider: string;
+    model_count: number;
+    latency_ms: number;
+  };
+};
+
+export async function testProviderKey(
+  provider: ProviderName,
+): Promise<
+  | { ok: true; modelCount: number; latencyMs: number }
+  | { ok: false; error: string }
+> {
+  const guard = await requireAdminAuth();
+  if (!guard.ok) return { ok: false, error: guard.error };
+
+  const parsed = deleteProviderKeySchema.safeParse({ provider });
+  if (!parsed.success) return { ok: false, error: "Invalid provider." };
+
+  try {
+    const res = (await backend.post(
+      `/provider-keys/${parsed.data.provider}/test`,
+      {},
+    )) as TestProviderKeyResponse;
+
+    const data = res.data;
+    if (!data?.ok) {
+      return { ok: false, error: "Connection test failed." };
+    }
+
+    return {
+      ok: true,
+      modelCount: data.model_count,
+      latencyMs: data.latency_ms,
+    };
+  } catch (err) {
+    return { ok: false, error: mapBackendError(err) };
+  }
 }

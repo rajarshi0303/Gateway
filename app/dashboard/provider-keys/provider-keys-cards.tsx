@@ -27,6 +27,9 @@ import { cn } from "@/lib/utils";
 import { ConnectKeyDialog } from "./add-key-form";
 import { removeProviderKey } from "./actions";
 import { INITIAL_STATE } from "./action-state";
+import { ProviderUsageSparkline } from "./provider-usage-sparkline";
+import { TestConnectionButton } from "./test-connection-button";
+import type { ProviderUsageSummary } from "./provider-usage-types";
 
 export type ProviderKeyRow = {
   id: string;
@@ -44,6 +47,8 @@ type ProviderMeta = {
   accent: string;
   ring: string;
   glow: string;
+  sparklineStroke: string;
+  sparklineFill: string;
 };
 
 const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
@@ -55,6 +60,8 @@ const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
     accent: "border-emerald-200/60 dark:border-emerald-800/40",
     ring: "ring-emerald-500/20",
     glow: "from-emerald-500/8 via-transparent to-teal-500/5",
+    sparklineStroke: "text-emerald-600 dark:text-emerald-400",
+    sparklineFill: "text-emerald-500",
   },
   anthropic: {
     blurb: "Claude Opus, Sonnet, and Haiku models.",
@@ -64,6 +71,8 @@ const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
     accent: "border-orange-200/60 dark:border-orange-800/40",
     ring: "ring-orange-500/20",
     glow: "from-orange-500/8 via-transparent to-amber-500/5",
+    sparklineStroke: "text-orange-600 dark:text-orange-400",
+    sparklineFill: "text-orange-500",
   },
 };
 
@@ -177,9 +186,13 @@ function ModelPills({ models }: { models: string[] }) {
 function ProviderKeyCard({
   provider,
   row,
+  usage,
+  monthLabel,
 }: {
   provider: ProviderName;
   row: ProviderKeyRow | null;
+  usage: ProviderUsageSummary;
+  monthLabel: string;
 }) {
   const meta = PROVIDER_META[provider];
   const Icon = meta.icon;
@@ -261,6 +274,15 @@ function ProviderKeyCard({
               <span className="size-1 rounded-full bg-border" />
               <span>Updated {formatDate(row.updatedAt)}</span>
             </div>
+
+            <ProviderUsageSparkline
+              series={usage.series}
+              totalRequests={usage.totalRequests}
+              totalCost={usage.totalCost}
+              monthLabel={monthLabel}
+              strokeClass={meta.sparklineStroke}
+              fillClass={meta.sparklineFill}
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -274,14 +296,17 @@ function ProviderKeyCard({
 
         <div
           className={cn(
-            "mt-auto flex items-center gap-2 border-t border-border/50 pt-4",
+            "mt-auto flex flex-wrap items-center gap-2 border-t border-border/50 pt-4",
             connected ? "justify-between" : "justify-end",
           )}
         >
           {connected ? (
             <>
               <RemoveKeyDialog provider={provider} />
-              <ConnectKeyDialog provider={provider} mode="replace" />
+              <div className="flex flex-wrap items-center gap-2">
+                <TestConnectionButton provider={provider} />
+                <ConnectKeyDialog provider={provider} mode="replace" />
+              </div>
             </>
           ) : (
             <ConnectKeyDialog provider={provider} mode="connect" />
@@ -294,13 +319,23 @@ function ProviderKeyCard({
 
 export function ProviderKeysCards({
   providers,
+  usageByProvider,
+  monthLabel,
 }: {
   providers: { provider: ProviderName; row: ProviderKeyRow | null }[];
+  usageByProvider: Record<ProviderName, ProviderUsageSummary>;
+  monthLabel: string;
 }) {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {providers.map((p) => (
-        <ProviderKeyCard key={p.provider} provider={p.provider} row={p.row} />
+        <ProviderKeyCard
+          key={p.provider}
+          provider={p.provider}
+          row={p.row}
+          usage={usageByProvider[p.provider]}
+          monthLabel={monthLabel}
+        />
       ))}
     </div>
   );
