@@ -1,9 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Search, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -31,6 +38,7 @@ import {
 } from "@/components/ui/table";
 import { removeMember, updateMemberRole } from "./actions";
 import { INITIAL_STATE, type ActionState } from "./action-state";
+import { RoleBadge } from "./role-badge";
 
 export type MemberRow = {
   membershipId: string;
@@ -70,12 +78,12 @@ function Avatar({ member }: { member: MemberRow }) {
       <img
         src={member.imageUrl}
         alt={displayName(member)}
-        className="size-9 shrink-0 rounded-full border border-border/60 object-cover"
+        className="size-9 shrink-0 rounded-full border border-border/60 object-cover ring-2 ring-background"
       />
     );
   }
   return (
-    <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-strong">
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-brand-border bg-brand-subtle text-xs font-semibold text-brand-strong ring-2 ring-background">
       {initials(member)}
     </div>
   );
@@ -100,11 +108,7 @@ function RoleSelect({
   }, [state]);
 
   if (isSelf) {
-    return (
-      <Badge variant={member.role === "admin" ? "default" : "secondary"}>
-        {member.role}
-      </Badge>
-    );
+    return <RoleBadge role={member.role} />;
   }
 
   return (
@@ -118,7 +122,7 @@ function RoleSelect({
           formRef.current?.requestSubmit();
         }}
       >
-        <SelectTrigger className="w-32">
+        <SelectTrigger className="h-8 w-[7.5rem] text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -154,7 +158,7 @@ function RemoveMemberDialog({ member }: { member: MemberRow }) {
         <Button
           variant="ghost"
           size="sm"
-          className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="h-8 gap-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="size-3.5" />
           Remove
@@ -191,6 +195,15 @@ function RemoveMemberDialog({ member }: { member: MemberRow }) {
   );
 }
 
+function sortMembers(members: MemberRow[]): MemberRow[] {
+  return [...members].sort((a, b) => {
+    if (a.role !== b.role) {
+      return a.role === "admin" ? -1 : 1;
+    }
+    return displayName(a).localeCompare(displayName(b));
+  });
+}
+
 export function MembersTable({
   members,
   currentUserId,
@@ -198,16 +211,50 @@ export function MembersTable({
   members: MemberRow[];
   currentUserId: string;
 }) {
+  const [query, setQuery] = useState("");
+
+  const filteredMembers = useMemo(() => {
+    const sorted = sortMembers(members);
+    const q = query.trim().toLowerCase();
+    if (!q) return sorted;
+    return sorted.filter((m) => {
+      const name = displayName(m).toLowerCase();
+      return name.includes(q) || m.email.toLowerCase().includes(q);
+    });
+  }, [members, query]);
+
   if (members.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border bg-card/50 px-4 py-12 text-center text-sm text-muted-foreground">
-        No members yet.
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-12 text-center">
+        <div className="flex size-11 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground">
+          <Users className="size-5" />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-foreground">No members yet</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Invite your first teammate using the form above.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      {members.length > 3 ? (
+        <div className="border-b border-border/60 px-4 py-3">
+          <div className="relative max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search members…"
+              className="h-8 pl-8 text-xs"
+            />
+          </div>
+        </div>
+      ) : null}
+
       <Table>
         <TableHeader>
           <TableRow className="border-border/60 hover:bg-transparent">
@@ -217,7 +264,7 @@ export function MembersTable({
             <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Role
             </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground sm:table-cell">
               Joined
             </TableHead>
             <TableHead className="h-10 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -226,47 +273,60 @@ export function MembersTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {members.map((m) => {
-            const isSelf = m.userId === currentUserId;
-            return (
-              <TableRow
-                key={m.membershipId}
-                className="border-border/60 transition-colors hover:bg-muted/30"
+          {filteredMembers.length === 0 ? (
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={4}
+                className="py-10 text-center text-sm text-muted-foreground"
               >
-                <TableCell className="py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar member={m} />
-                    <div className="flex flex-col">
-                      <span className="font-medium text-foreground">
-                        {displayName(m)}
-                        {isSelf && (
-                          <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            (you)
+                No members match &ldquo;{query}&rdquo;.
+              </TableCell>
+            </TableRow>
+          ) : (
+            filteredMembers.map((m) => {
+              const isSelf = m.userId === currentUserId;
+              return (
+                <TableRow
+                  key={m.membershipId}
+                  className="border-border/60 transition-colors hover:bg-muted/30"
+                >
+                  <TableCell className="py-3.5">
+                    <div className="flex items-center gap-3">
+                      <Avatar member={m} />
+                      <div className="flex min-w-0 flex-col">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate font-medium text-foreground">
+                            {displayName(m)}
                           </span>
-                        )}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {m.email}
-                      </span>
+                          {isSelf ? (
+                            <span className="rounded-full border border-brand-border/60 bg-brand-subtle/60 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-brand-strong">
+                              You
+                            </span>
+                          ) : null}
+                        </div>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {m.email}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <RoleSelect member={m} isSelf={isSelf} />
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {formatDate(m.joinedAt)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {isSelf ? (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  ) : (
-                    <RemoveMemberDialog member={m} />
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
+                  </TableCell>
+                  <TableCell>
+                    <RoleSelect member={m} isSelf={isSelf} />
+                  </TableCell>
+                  <TableCell className="hidden text-sm text-muted-foreground sm:table-cell">
+                    {formatDate(m.joinedAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {isSelf ? (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    ) : (
+                      <RemoveMemberDialog member={m} />
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })
+          )}
         </TableBody>
       </Table>
     </div>
