@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import { ChevronRight } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -83,11 +84,6 @@ declare module "@tanstack/react-table" {
   }
 }
 
-// Humanize an error_type token for display: "rate_limit" → "rate limit".
-function formatErrorType(value: string): string {
-  return value.replace(/_/g, " ");
-}
-
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
   month: "short",
   day: "numeric",
@@ -102,8 +98,17 @@ function formatTokenCount(value: number): string {
   return value === 0 ? "—" : numberFormatter.format(value);
 }
 
-function truncate(value: string, max: number): string {
-  return value.length > max ? `${value.slice(0, max)}…` : value;
+function relativeTime(isoString: string): string {
+  const diffMs = Date.now() - new Date(isoString).getTime();
+  const s = Math.floor(diffMs / 1000);
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return dateFormatter.format(new Date(isoString));
 }
 
 // Pull a single key out of the metadata jsonb for its own column. jsonb can
@@ -259,9 +264,14 @@ export const columns: ColumnDef<RequestLog>[] = [
     accessorKey: "started_at",
     header: "Started",
     cell: ({ row }) => (
-      <span className="font-mono text-xs whitespace-nowrap text-foreground/80">
-        {dateFormatter.format(new Date(row.original.started_at))}
-      </span>
+      <div className="flex flex-col gap-0.5">
+        <span className="font-mono text-xs whitespace-nowrap text-foreground/80">
+          {dateFormatter.format(new Date(row.original.started_at))}
+        </span>
+        <span className="text-[10px] text-muted-foreground/60">
+          {relativeTime(row.original.started_at)}
+        </span>
+      </div>
     ),
   },
   {
@@ -312,52 +322,12 @@ export const columns: ColumnDef<RequestLog>[] = [
     ),
   },
   {
-    accessorKey: "input_tokens",
-    header: "Input",
-    meta: { align: "right" },
-    cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums">
-        {formatTokenCount(row.original.input_tokens)}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "output_tokens",
-    header: "Output",
-    meta: { align: "right" },
-    cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums">
-        {formatTokenCount(row.original.output_tokens)}
-      </span>
-    ),
-  },
-  {
     accessorKey: "total_tokens",
-    header: "Total",
+    header: "Total tokens",
     meta: { align: "right" },
     cell: ({ row }) => (
       <span className="font-mono text-xs font-medium tabular-nums">
         {formatTokenCount(row.original.total_tokens)}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "cached_input_tokens",
-    header: "Cached",
-    meta: { align: "right" },
-    cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums text-muted-foreground">
-        {formatTokenCount(row.original.cached_input_tokens)}
-      </span>
-    ),
-  },
-  {
-    accessorKey: "reasoning_tokens",
-    header: "Reasoning",
-    meta: { align: "right" },
-    cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums text-muted-foreground">
-        {formatTokenCount(row.original.reasoning_tokens)}
       </span>
     ),
   },
@@ -432,52 +402,12 @@ export const columns: ColumnDef<RequestLog>[] = [
     },
   },
   {
-    accessorKey: "provider_request_id",
-    header: "Request ID",
+    id: "inspect",
+    header: () => null,
     enableSorting: false,
-    cell: ({ row }) => {
-      const id = row.original.provider_request_id;
-      if (!id) return <EmptyCell />;
-      return (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="font-mono text-xs text-muted-foreground">
-              {truncate(id, 14)}
-            </span>
-          </TooltipTrigger>
-          <TooltipContent className="font-mono">{id}</TooltipContent>
-        </Tooltip>
-      );
-    },
-  },
-  {
-    accessorKey: "error_message",
-    header: "Error",
-    enableSorting: false,
-    cell: ({ row }) => {
-      const { error_type, error_message } = row.original;
-      if (!error_type && !error_message) return <EmptyCell />;
-      return (
-        <div className="flex items-center gap-1.5">
-          {error_type ? (
-            <Chip className="border-red-500/25 bg-red-500/10 capitalize text-red-700 dark:text-red-400">
-              {formatErrorType(error_type)}
-            </Chip>
-          ) : null}
-          {error_message ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="max-w-[220px] truncate text-xs text-red-600/90 dark:text-red-400/90">
-                  {error_message}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-sm">
-                {error_message}
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
-        </div>
-      );
-    },
+    meta: { align: "right" },
+    cell: () => (
+      <ChevronRight className="ml-auto size-3.5 text-muted-foreground/0 transition-all duration-150 group-hover:text-brand-strong/70 group-focus-visible:text-brand-strong" />
+    ),
   },
 ];

@@ -3,46 +3,81 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { ScrollText } from "lucide-react";
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { RequestLogsBestPractices } from "./request-logs-best-practices";
+import { RequestLogsOverview } from "./request-logs-overview";
 import { RequestLogsTable } from "./request-logs-table";
+
+const DAY_MS = 86_400_000;
+
+async function fetch24hRequestCount(orgId: string): Promise<number> {
+  try {
+    const since = new Date(Date.now() - DAY_MS).toISOString();
+    const supabase = getSupabaseAdmin();
+    const { count, error } = await supabase
+      .from("request_logs")
+      .select("*", { count: "exact", head: true })
+      .eq("clerk_org_id", orgId)
+      .gte("started_at", since);
+
+    if (error) return 0;
+    return count ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 export default async function RequestLogsPage() {
   const { userId, orgId } = await auth();
   if (!userId || !orgId) redirect("/dashboard");
 
+  const recentCount = await fetch24hRequestCount(orgId);
+
   return (
     <main className="flex w-full flex-1 flex-col">
-      {/* Branded page header */}
-      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-            <ScrollText className="size-5 text-brand-strong" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Request logs
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Token counts · Latency · Cost — click any row to inspect its payload
-            </p>
-          </div>
-        </div>
-      </div>
+      <DashboardPageHeader
+        icon={ScrollText}
+        title="Request logs"
+        description="Token counts · Latency · Cost — click any row to inspect its payload"
+        badge={
+          recentCount > 0
+            ? {
+                label: `${recentCount.toLocaleString()} in 24h`,
+                variant: "live",
+              }
+            : { label: "Awaiting traffic" }
+        }
+      />
 
-      {/* Content area — subtle dot grid gives the monitoring page a technical, instrument-like feel */}
-      <div
-        className="flex w-full flex-1 flex-col gap-4 px-4 py-6"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle, oklch(0.87 0.012 60 / 0.55) 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-        }}
-      >
-        {/* Suspense is required by Next.js App Router when a client component
-            uses useSearchParams — without it the page would deopt to full
-            client-side rendering. The fallback shows only during SSR hydration. */}
-        <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>
-          <RequestLogsTable />
-        </Suspense>
+      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+        <RequestLogsOverview />
+
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-1">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2.5">
+                <ScrollText className="size-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  Request history
+                </h2>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Server-paginated audit trail — filters sync to the URL for sharing
+              </p>
+            </div>
+          </div>
+
+          <Suspense
+            fallback={
+              <div className="h-96 animate-pulse rounded-xl border border-border/60 bg-muted/40" />
+            }
+          >
+            <RequestLogsTable />
+          </Suspense>
+        </section>
+
+        <RequestLogsBestPractices />
       </div>
     </main>
   );

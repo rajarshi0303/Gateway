@@ -20,6 +20,7 @@ import {
   Inbox,
   RotateCw,
   Search,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -186,8 +187,37 @@ async function fetchRequestLogs(
 
 function TableShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       {children}
+    </div>
+  );
+}
+
+function FilterPanel({
+  children,
+  activeCount,
+}: {
+  children: React.ReactNode;
+  activeCount: number;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+          <span className="text-xs font-semibold text-foreground">Filters</span>
+          {activeCount > 0 ? (
+            <span className="rounded-full border border-brand-border/60 bg-brand-subtle/50 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+              {activeCount} active
+            </span>
+          ) : (
+            <span className="text-[11px] text-muted-foreground/70">
+              Narrow by provider, status, model, or metadata
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="px-4 py-3">{children}</div>
     </div>
   );
 }
@@ -387,12 +417,15 @@ export function RequestLogsTable() {
   const activeProvider = filters.provider === ALL ? "" : filters.provider;
   const activeStatus   = filters.status   === ALL ? "" : filters.status;
 
-  const hasActiveFilters =
-    filters.provider !== ALL ||
-    filters.status !== ALL ||
-    !!filters.model ||
-    !!filters.env ||
-    !!filters.feature;
+  const activeFilterCount = [
+    filters.provider !== ALL,
+    filters.status !== ALL,
+    !!filters.model,
+    !!filters.env,
+    !!filters.feature,
+  ].filter(Boolean).length;
+
+  const hasActiveFilters = activeFilterCount > 0;
 
   const clearFilters = () =>
     setFilters({ provider: ALL, status: ALL, model: "", env: "", feature: "" });
@@ -532,9 +565,9 @@ export function RequestLogsTable() {
   return (
     <>
       <div className="flex flex-col gap-3">
-        {/* ── Toolbar ── */}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <FilterPanel activeCount={activeFilterCount}>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
             {/* Categorical filters */}
             <Select
               value={filters.provider}
@@ -651,20 +684,22 @@ export function RequestLogsTable() {
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-8"
+              className="ml-auto h-8 gap-1.5"
               onClick={() => refetch()}
               disabled={isFetching}
               aria-label="Refresh"
             >
-              <RotateCw className={cn(isFetching && "animate-spin")} />
+              <RotateCw className={cn("size-3.5", isFetching && "animate-spin")} />
               Refresh
             </Button>
-          </div>
+            </div>
 
           {/* Active filter chips — appear below the toolbar when any filter is active */}
           {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-muted-foreground/55 mr-0.5">Filtering by</span>
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2.5">
+              <span className="mr-0.5 text-[11px] text-muted-foreground/55">
+                Filtering by
+              </span>
               {activeProvider && (
                 <FilterChip
                   label="Provider"
@@ -702,7 +737,8 @@ export function RequestLogsTable() {
               )}
             </div>
           )}
-        </div>
+          </div>
+        </FilterPanel>
 
         {/* ── Table ── */}
         <TableShell>
@@ -715,7 +751,7 @@ export function RequestLogsTable() {
             )}
           >
             <table className="w-full border-separate border-spacing-0 text-sm">
-              <thead>
+              <thead className="sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
@@ -726,7 +762,7 @@ export function RequestLogsTable() {
                         <th
                           key={header.id}
                           className={cn(
-                            "h-10 border-b border-border bg-muted/60 px-3 align-middle text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase first:pl-4 last:pr-4",
+                            "h-10 border-b border-border bg-muted/90 px-3 align-middle text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase backdrop-blur-sm first:pl-4 last:pr-4",
                             // Active sort column gets amber text so it's immediately
                             // obvious which column is driving the current order.
                             sortDir
@@ -826,7 +862,7 @@ export function RequestLogsTable() {
           </div>
 
           {/* Footer: rows-per-page (left) · pagination (center) · range summary (right) */}
-          <div className="grid grid-cols-3 items-center border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+          <div className="grid grid-cols-1 items-center gap-3 border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground sm:grid-cols-3">
             {/* Left: rows-per-page */}
             <div className="flex items-center gap-2">
               <span>Rows</span>
