@@ -3,8 +3,12 @@
 import { useActionState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { changePassword, setPassword } from "./actions";
 import { INITIAL_STATE, type ActionState } from "./action-state";
+
+const labelClassName = "text-sm font-medium text-foreground";
 
 export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const action = hasPassword ? changePassword : setPassword;
@@ -24,41 +28,34 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   }, [state]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-3">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-5">
       <div
         className={
           hasPassword
-            ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
-            : "grid grid-cols-1 gap-3"
+            ? "grid grid-cols-1 gap-4 sm:grid-cols-2"
+            : "grid grid-cols-1 gap-4"
         }
       >
         {hasPassword && (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="current-password"
-              className="text-sm font-medium text-foreground"
-            >
+          <div className="flex flex-col gap-2">
+            <label htmlFor="current-password" className={labelClassName}>
               Current password
             </label>
-            <input
+            <Input
               id="current-password"
               name="currentPassword"
               type="password"
               required
               minLength={8}
               autoComplete="current-password"
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring"
             />
           </div>
         )}
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="new-password"
-            className="text-sm font-medium text-black dark:text-zinc-50"
-          >
+        <div className="flex flex-col gap-2">
+          <label htmlFor="new-password" className={labelClassName}>
             {hasPassword ? "New password" : "Password"}
           </label>
-          <input
+          <Input
             id="new-password"
             name="newPassword"
             type="password"
@@ -66,16 +63,19 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
             minLength={8}
             maxLength={72}
             autoComplete="new-password"
-            className="h-9 rounded-md border border-zinc-200 bg-white px-3 text-sm text-black outline-none placeholder:text-zinc-400 focus-visible:ring-2 focus-visible:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 dark:placeholder:text-zinc-600"
           />
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">
+
+      <p className="rounded-lg border border-border/60 bg-muted/25 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
         {hasPassword
           ? "Changing your password will sign you out of every other active session."
           : "Setting a password lets you sign in with email instead of your social account."}
       </p>
-      <div>
+
+      <Separator className="bg-border/60" />
+
+      <div className="flex justify-end">
         <Button type="submit" disabled={isPending}>
           {hasPassword
             ? isPending
