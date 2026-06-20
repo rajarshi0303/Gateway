@@ -1,4 +1,5 @@
-import { ShieldCheck, AlertTriangle } from "lucide-react";
+import { ExternalLink, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 
 import {
   Table,
@@ -100,67 +101,57 @@ export function GuardrailViolationsTable({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
-        <div className="flex size-12 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/20">
-          <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+        <div className="flex flex-col items-center gap-4 px-6 py-14 text-center">
+          <div className="flex size-12 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/20">
+            <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              No violations detected
+            </p>
+            <p className="mt-0.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              All recent requests passed your guardrail checks. Enable
+              detection rules above to start monitoring traffic.
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-semibold text-foreground">
-            No violations detected
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            All requests are passing your guardrail checks.
-          </p>
+        <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3">
+          <Link
+            href="/dashboard/request-logs"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Inspect full request history
+            <ExternalLink className="size-3" />
+          </Link>
         </div>
       </div>
     );
   }
 
-  const now = Date.now();
-  const todayCount = rows.filter(
-    (r) => now - new Date(r.created_at).getTime() < 86_400_000,
-  ).length;
-  const weekCount = rows.filter(
-    (r) => now - new Date(r.created_at).getTime() < 7 * 86_400_000,
-  ).length;
-
   return (
-    <div className="flex flex-col gap-4">
-      {/* Stats bar */}
-      <div className="flex items-center gap-0 overflow-hidden rounded-xl border border-border/60 bg-card divide-x divide-border/60">
-        <StatCell label="Total (last 50)" value={rows.length} />
-        <StatCell label="Today" value={todayCount} />
-        <StatCell label="This week" value={weekCount} />
-        <div className="flex flex-1 items-center justify-end gap-2 px-4 py-3">
-          <AlertTriangle className="size-3.5 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">
-            Reasons never contain matched content
-          </span>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="border-border/60 hover:bg-transparent">
+            <TableRow className="border-border/60 bg-muted/20 hover:bg-muted/20">
               <HeadCell>When</HeadCell>
               <HeadCell>Guardrail</HeadCell>
-              <HeadCell>Phase</HeadCell>
+              <HeadCell className="hidden sm:table-cell">Phase</HeadCell>
               <HeadCell>Action</HeadCell>
-              <HeadCell>Reason</HeadCell>
-              <HeadCell>Model</HeadCell>
+              <HeadCell className="hidden md:table-cell">Reason</HeadCell>
+              <HeadCell className="hidden lg:table-cell">Model</HeadCell>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow
                 key={row.id}
-                className="border-border/60 transition-colors hover:bg-brand-subtle/10"
+                className="group border-border/60 transition-colors hover:bg-brand-subtle/10"
               >
                 <TableCell className="py-3 whitespace-nowrap">
                   <span
-                    className="cursor-default text-sm text-foreground"
+                    className="cursor-default text-xs font-medium text-foreground sm:text-sm"
                     title={new Date(row.created_at).toLocaleString()}
                   >
                     {relativeTime(row.created_at)}
@@ -169,13 +160,13 @@ export function GuardrailViolationsTable({
                 <TableCell className="py-3">
                   <TypeBadge type={row.guardrail_type} />
                 </TableCell>
-                <TableCell className="py-3">
+                <TableCell className="hidden py-3 sm:table-cell">
                   <PhasePill phase={row.phase} />
                 </TableCell>
                 <TableCell className="py-3">
                   <ActionBadge action={row.action} />
                 </TableCell>
-                <TableCell className="max-w-xs py-3">
+                <TableCell className="hidden max-w-xs py-3 md:table-cell">
                   <span
                     className="block truncate text-xs text-muted-foreground"
                     title={row.reason}
@@ -183,7 +174,7 @@ export function GuardrailViolationsTable({
                     {row.reason}
                   </span>
                 </TableCell>
-                <TableCell className="py-3">
+                <TableCell className="hidden py-3 lg:table-cell">
                   <span className="font-mono text-xs text-muted-foreground">
                     {row.model ?? "—"}
                   </span>
@@ -193,27 +184,39 @@ export function GuardrailViolationsTable({
           </TableBody>
         </Table>
       </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/10 px-4 py-2.5">
+        <span className="text-[11px] text-muted-foreground">
+          Showing last {rows.length} violations
+        </span>
+        <Link
+          href="/dashboard/request-logs"
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground transition-colors hover:text-brand-strong"
+        >
+          Request logs
+          <ExternalLink className="size-3" />
+        </Link>
+      </div>
     </div>
   );
 }
 
-function HeadCell({ children }: { children: React.ReactNode }) {
+function HeadCell({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+    <TableHead
+      className={cn(
+        "h-10 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+        className,
+      )}
+    >
       {children}
     </TableHead>
   );
 }
 
-function StatCell({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col px-5 py-3">
-      <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
-      <span className="text-lg font-semibold tabular-nums text-foreground">
-        {value}
-      </span>
-    </div>
-  );
-}

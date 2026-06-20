@@ -176,15 +176,18 @@ export function GuardrailsForm({
   ].filter(Boolean).length;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="flex w-full flex-col gap-8">
 
       {/* ── Master toggle ──────────────────────────────────────────────────── */}
       <Card className={cn(
-        "border transition-all duration-200",
+        "relative overflow-hidden border transition-all duration-200",
         masterEnabled
           ? "border-brand-border/70 bg-linear-to-br from-brand-subtle/40 via-background to-background shadow-sm shadow-brand-border/20"
           : "border-border",
       )}>
+        {masterEnabled ? (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-border/50 to-transparent" />
+        ) : null}
         <CardContent className="flex items-center justify-between gap-6 py-5">
           <div className="flex items-center gap-4">
             <div className={cn(
@@ -570,9 +573,9 @@ export function GuardrailsForm({
 
       {/* ── Sticky save footer ─────────────────────────────────────────────── */}
       <div className={cn(
-        "sticky bottom-4 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-sm transition-all duration-300",
+        "sticky bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-md transition-all duration-300",
         hasChanges
-          ? "border-brand-border/60 shadow-brand-border/20"
+          ? "border-brand-border/60 shadow-brand-border/20 ring-1 ring-brand-border/20"
           : "border-border/60 shadow-black/5",
       )}>
         <div className="flex items-center gap-2.5">
@@ -696,10 +699,10 @@ function GuardrailCard({
 }) {
   return (
     <Card className={cn(
-      "flex flex-col overflow-hidden border transition-all duration-200",
+      "group flex flex-col overflow-hidden border transition-all duration-200 hover:shadow-sm",
       isActive
         ? "border-l-[3px] border-l-brand shadow-sm shadow-brand-border/15"
-        : "border-border",
+        : "border-border hover:border-border/80",
     )}>
       <CardHeader className="pb-4">
         {/* Icon row */}
@@ -764,8 +767,9 @@ function ActionGroup({
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
+          aria-pressed={value === opt.value}
           className={cn(
-            "flex-1 py-2 text-xs font-medium transition-all whitespace-nowrap",
+            "flex-1 py-2 text-xs font-medium transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
             i !== 0 && "border-l border-border",
             value === opt.value
               ? (opt.activeStyle ?? "bg-foreground text-background")

@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { ScrollText, ShieldCheck } from "lucide-react";
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -12,6 +13,13 @@ import {
 import { GuardrailsForm } from "./guardrails-form";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { GuardrailViolationsTable } from "./violations-table";
+import { GuardrailsBestPractices } from "./guardrails-best-practices";
+import {
+  GuardrailsOverview,
+  GuardrailsPipeline,
+  GuardrailsSetupBanner,
+  headerBadge,
+} from "./guardrails-overview";
 
 const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
 
@@ -30,8 +38,6 @@ async function fetchSettings(): Promise<{
   }
 }
 
-// Model catalog for the Cost-aware routing candidate picker. Failure is non-fatal —
-// the picker falls back to "use all configured models" (empty candidate list).
 async function fetchCatalog(): Promise<CatalogModel[]> {
   try {
     const supabase = getSupabaseAdmin();
@@ -85,45 +91,58 @@ export default async function GuardrailsPage() {
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      {/* Branded page header */}
-      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-            <ShieldCheck className="size-5 text-brand-strong" />
-          </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-foreground">
-              Guardrails
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Safety · Privacy · Usage controls — enforced on every request
-            </p>
-          </div>
-        </div>
-      </div>
+      <DashboardPageHeader
+        icon={ShieldCheck}
+        title="Guardrails"
+        description="Safety · Privacy · Usage controls — enforced on every request"
+        badge={headerBadge(settings)}
+      />
 
-      <div className="flex w-full flex-1 flex-col gap-10 px-6 py-8 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         ) : (
-          <GuardrailsForm initialSettings={settings} catalog={catalog} />
-        )}
+          <>
+            {!settings.enabled ? <GuardrailsSetupBanner /> : null}
 
-        <section className="flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Recent violations
-              </h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+            <GuardrailsOverview settings={settings} violations={violations} />
+
+            <GuardrailsPipeline />
+
+            <section className="flex flex-col gap-4">
+              <div className="flex items-center gap-2.5 px-1">
+                <ShieldCheck className="size-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  Configuration
+                </h2>
+              </div>
+              <GuardrailsForm initialSettings={settings} catalog={catalog} />
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center gap-2.5 px-1">
+                <ScrollText className="size-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  Recent violations
+                </h2>
+                {violations.length > 0 ? (
+                  <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    {violations.length}
+                  </span>
+                ) : null}
+              </div>
+              <p className="px-1 text-xs text-muted-foreground">
                 The 50 most recent guardrail actions across all API requests.
+                Reasons never contain matched content.
               </p>
-            </div>
-          </div>
-          <GuardrailViolationsTable rows={violations} />
-        </section>
+              <GuardrailViolationsTable rows={violations} />
+            </section>
+
+            <GuardrailsBestPractices />
+          </>
+        )}
       </div>
     </main>
   );
