@@ -38,7 +38,11 @@ const SELECT_COLUMNS = [
 // free-text ids cannot be efficiently sorted server-side.
 const SORTABLE = new Set([
   "started_at",   // covered by request_logs_org_started_idx
+  "input_tokens",
+  "output_tokens",
   "total_tokens",
+  "cached_input_tokens",
+  "reasoning_tokens",
   "cost_usd",
   "latency_ms",
 ]);

@@ -6,6 +6,7 @@ import {
   type OnChangeFn,
   type PaginationState,
   type SortingState,
+  type VisibilityState,
   flexRender,
   getCoreRowModel,
   useReactTable,
@@ -26,6 +27,14 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -40,6 +49,51 @@ import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
 const PAGE_SIZES = [25, 50, 100] as const;
 const DEFAULT_PAGE_SIZE = 25;
+
+// Column-visibility preferences are persisted per-browser. Only hideable
+// columns are stored; locked columns (started_at/provider/model/status/inspect)
+// are immune by construction (see HIDEABLE_COLUMN_IDS sanitization below).
+const COLUMN_VISIBILITY_STORAGE_KEY = "request-logs:column-visibility";
+
+// Default visibility when the user has no saved preference. Columns listed as
+// false start hidden but remain toggleable from the Columns menu; every other
+// column is visible by default. The detailed token/id/error columns are hidden
+// to keep the default table scannable — they're surfaced in the detail drawer.
+const DEFAULT_COLUMN_VISIBILITY: VisibilityState = {
+  routing: false,
+  env: false,
+  input_tokens: false,
+  output_tokens: false,
+  cached_input_tokens: false,
+  reasoning_tokens: false,
+  provider_request_id: false,
+  error_message: false,
+};
+
+// The set of columns the user may hide — derived from the column defs so it
+// stays in sync if columns change. A column's id is its explicit `id` or, for
+// accessor columns, its `accessorKey` (TanStack's id-derivation rule). Used to
+// sanitize persisted data so a corrupt/stale entry can never hide a locked
+// column (started_at/provider/model/status/inspect set enableHiding: false).
+const HIDEABLE_COLUMN_IDS = new Set(
+  columns
+    .filter((col) => col.enableHiding !== false)
+    .map((col) =>
+      "accessorKey" in col && col.accessorKey
+        ? String(col.accessorKey)
+        : col.id,
+    )
+    .filter((id): id is string => Boolean(id)),
+);
+
+// Keep only the visibility entries for columns that are actually hideable.
+function sanitizeVisibility(state: VisibilityState): VisibilityState {
+  const result: VisibilityState = {};
+  for (const [id, visible] of Object.entries(state)) {
+    if (HIDEABLE_COLUMN_IDS.has(id)) result[id] = visible;
+  }
+  return result;
+}
 
 // ── API types ────────────────────────────────────────────────────────────────
 
@@ -459,6 +513,41 @@ export function RequestLogsTable() {
     setPagination(p => ({ ...p, pageIndex: 0 }));
   }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature]);
 
+  // ── Column visibility ───────────────────────────────────────────────────────
+  // The saved preference is read synchronously in the initializer so the very
+  // first render already reflects it — there is no default-then-load step that a
+  // persist effect could clobber. Defaults are merged underneath so columns
+  // added after a preference was saved fall back to their default visibility.
+  // Safe to touch localStorage here: this component is client-only (it sits
+  // behind a Suspense boundary because of useSearchParams), so it never renders
+  // on the server and there is no hydration mismatch to guard against.
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(
+    () => {
+      if (typeof window === "undefined") return DEFAULT_COLUMN_VISIBILITY;
+      try {
+        const stored = window.localStorage.getItem(COLUMN_VISIBILITY_STORAGE_KEY);
+        if (!stored) return DEFAULT_COLUMN_VISIBILITY;
+        const parsed = JSON.parse(stored) as VisibilityState;
+        return { ...DEFAULT_COLUMN_VISIBILITY, ...sanitizeVisibility(parsed) };
+      } catch {
+        console.warn(
+          "[request-logs] Ignoring malformed column-visibility preference.",
+        );
+        return DEFAULT_COLUMN_VISIBILITY;
+      }
+    },
+  );
+
+  // Persist on change. The first run writes the just-loaded value straight back,
+  // which is idempotent — no risk of overwriting the saved preference.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(
+      COLUMN_VISIBILITY_STORAGE_KEY,
+      JSON.stringify(sanitizeVisibility(columnVisibility)),
+    );
+  }, [columnVisibility]);
+
   // ── Sorting ───────────────────────────────────────────────────────────────
   // Single-column, defaulting to newest-first.
   const [sorting, setSorting] = React.useState<SortingState>([
@@ -532,9 +621,10 @@ export function RequestLogsTable() {
   const table = useReactTable({
     data: rows,
     columns,
-    state: { sorting, pagination },
+    state: { sorting, pagination, columnVisibility },
     onSortingChange,
     onPaginationChange,
+    onColumnVisibilityChange: setColumnVisibility,
     manualSorting: true,
     manualPagination: true,
     pageCount: totalPages,
@@ -680,11 +770,42 @@ export function RequestLogsTable() {
               </Button>
             )}
 
-            {/* Refresh — pushed to the far right */}
+            {/* Columns + Refresh — pushed to the far right */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="ml-auto h-8 gap-1.5">
+                  <SlidersHorizontal className="size-3.5" />
+                  Columns
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {table
+                  .getAllColumns()
+                  .filter((column) => column.getCanHide())
+                  .map((column) => (
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(!!value)
+                      }
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      {typeof column.columnDef.header === "string"
+                        ? column.columnDef.header
+                        : column.id}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button
               variant="outline"
               size="sm"
-              className="ml-auto h-8 gap-1.5"
+              className="h-8 gap-1.5"
               onClick={() => refetch()}
               disabled={isFetching}
               aria-label="Refresh"
@@ -807,7 +928,7 @@ export function RequestLogsTable() {
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={columns.length}>
+                    <td colSpan={table.getVisibleLeafColumns().length}>
                       <EmptyState filtered={hasActiveFilters} />
                     </td>
                   </tr>
