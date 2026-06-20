@@ -226,3 +226,16 @@
       transparent
     );
 }
+
+/* Dashboard top bar — subtle glass edge (Linear / Vercel style) */
+.dashboard-header {
+  box-shadow:
+    inset 0 -1px 0 oklch(0.923 0.003 48.717 / 35%),
+    0 1px 0 oklch(1 0 0 / 40%);
+}
+
+.dark .dashboard-header {
+  box-shadow:
+    inset 0 -1px 0 oklch(1 0 0 / 6%),
+    0 1px 0 oklch(0 0 0 / 20%);
+}

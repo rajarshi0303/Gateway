@@ -1,12 +1,9 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardSidebar } from "@/components/dashboard-sidebar";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { syncOrganization } from "@/lib/sync-organization";
 
 export default async function DashboardLayout({
@@ -43,20 +40,7 @@ export default async function DashboardLayout({
         userImageUrl={userImageUrl}
       />
       <SidebarInset className="dashboard-shell">
-        {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-md supports-backdrop-filter:bg-background/70">
-          <SidebarTrigger className="shrink-0 text-muted-foreground hover:text-foreground" />
-          <div className="h-4 w-px bg-border/80" />
-          <div className="flex flex-1 items-center gap-2 min-w-0">
-            <span className="truncate text-sm font-medium text-foreground">
-              {orgName}
-            </span>
-            <span className="hidden text-muted-foreground/40 sm:block">·</span>
-            <span className="hidden text-xs text-muted-foreground sm:block">
-              AI Gateway
-            </span>
-          </div>
-        </header>
+        <DashboardHeader isAdmin={isAdmin} />
         {children}
       </SidebarInset>
     </SidebarProvider>

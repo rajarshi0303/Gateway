@@ -4,22 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
 import {
-  BookOpen,
   ChevronsUpDown,
-  Code,
-  KeyRound,
-  LayoutDashboard,
   LogOut,
-  PiggyBank,
-  ScrollText,
-  Settings,
-  ShieldCheck,
-  Sparkles,
   UserCog,
-  Users,
-  Workflow,
 } from "lucide-react";
 
+import { ProductMark } from "@/components/dashboard/product-mark";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -44,84 +34,11 @@ import {
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
+import {
+  getVisibleNavSections,
+  isNavItemActive,
+} from "@/lib/dashboard-nav";
 import { cn } from "@/lib/utils";
-
-type NavItem = {
-  label: string;
-  href: string;
-  icon: typeof LayoutDashboard;
-  adminOnly?: boolean;
-};
-
-type NavSection = {
-  label: string;
-  items: NavItem[];
-};
-
-const NAV_SECTIONS: NavSection[] = [
-  {
-    label: "Overview",
-    items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
-  },
-  {
-    label: "Resources",
-    items: [
-      {
-        label: "Playground",
-        href: "/dashboard/playground",
-        icon: Sparkles,
-      },
-      {
-        label: "Provider Keys",
-        href: "/dashboard/provider-keys",
-        icon: KeyRound,
-        adminOnly: true,
-      },
-      {
-        label: "API Keys",
-        href: "/dashboard/api-keys",
-        icon: Code,
-        adminOnly: true,
-      },
-      {
-        label: "Routing Rules",
-        href: "/dashboard/routing-rules",
-        icon: Workflow,
-        adminOnly: true,
-      },
-      {
-        label: "Guardrails",
-        href: "/dashboard/guardrails",
-        icon: ShieldCheck,
-        adminOnly: true,
-      },
-      {
-        label: "Cost Governance",
-        href: "/dashboard/cost-governance",
-        icon: PiggyBank,
-        adminOnly: true,
-      },
-      {
-        label: "Request Logs",
-        href: "/dashboard/request-logs",
-        icon: ScrollText,
-      },
-      { label: "Docs", href: "/docs", icon: BookOpen },
-    ],
-  },
-  {
-    label: "Organization",
-    items: [
-      { label: "Team", href: "/dashboard/team", icon: Users, adminOnly: true },
-      {
-        label: "Settings",
-        href: "/dashboard/settings",
-        icon: Settings,
-        adminOnly: true,
-      },
-    ],
-  },
-];
 
 function getInitials(name: string) {
   return name
@@ -148,67 +65,64 @@ export function DashboardSidebar({
   const pathname = usePathname();
   const { isMobile } = useSidebar();
 
-  const sections = NAV_SECTIONS.map((section) => ({
-    ...section,
-    items: section.items.filter((item) => !item.adminOnly || isAdmin),
-  })).filter((section) => section.items.length > 0);
+  const sections = getVisibleNavSections(isAdmin);
   const initials = getInitials(userName) || "U";
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
-        <div className="flex items-center gap-2.5 px-2 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <div className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white shadow-sm ring-1 ring-white/10">
-            {orgName.charAt(0).toUpperCase()}
-          </div>
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
+      <SidebarHeader className="border-b border-sidebar-border/60 pb-3">
+        <Link
+          href="/dashboard"
+          className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <ProductMark label={orgName} size="md" />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold leading-tight text-foreground">
+            <span className="truncate text-sm font-semibold leading-tight text-foreground transition-colors group-hover:text-brand-strong">
               {orgName}
             </span>
-            <span className="truncate text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
               AI Gateway
             </span>
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
 
-      <SidebarSeparator />
-
-      <SidebarContent>
-        {sections.map((section) => (
-          <SidebarGroup key={section.label}>
-            <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground/70">
+      <SidebarContent className="gap-0 px-1 pt-2">
+        {sections.map((section, sectionIndex) => (
+          <SidebarGroup key={section.label} className="py-1">
+            {sectionIndex > 0 ? (
+              <SidebarSeparator className="mx-2 mb-2 opacity-60" />
+            ) : null}
+            <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/65">
               {section.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5">
+              <SidebarMenu className="gap-0.5 px-1">
                 {section.items.map((item) => {
-                  const isActive =
-                    item.href === "/dashboard"
-                      ? pathname === "/dashboard"
-                      : pathname.startsWith(item.href);
+                  const isActive = isNavItemActive(pathname, item.href);
                   return (
                     <SidebarMenuItem key={item.href} className="relative">
-                      {/* Branded active accent bar */}
-                      {isActive && (
-                        <span className="pointer-events-none absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand group-data-[collapsible=icon]:hidden" />
-                      )}
+                      {isActive ? (
+                        <span className="pointer-events-none absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand shadow-[0_0_8px_var(--brand)] group-data-[collapsible=icon]:hidden" />
+                      ) : null}
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
                         tooltip={item.label}
                         className={cn(
-                          "group-data-[collapsible=icon]:justify-center",
-                          isActive &&
-                            "bg-brand-subtle font-medium text-brand-strong hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand",
+                          "h-9 rounded-lg transition-all group-data-[collapsible=icon]:justify-center",
+                          isActive
+                            ? "bg-brand-subtle font-medium text-brand-strong shadow-sm shadow-brand-border/20 hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand"
+                            : "text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground",
                         )}
                       >
                         <Link href={item.href}>
                           <item.icon
                             className={cn(
-                              "transition-colors",
-                              !isActive &&
-                                "text-muted-foreground group-hover/menu-button:text-foreground",
+                              "size-4 transition-colors",
+                              isActive
+                                ? "text-brand-strong dark:text-brand"
+                                : "text-muted-foreground group-hover/menu-button:text-foreground",
                             )}
                           />
                           <span>{item.label}</span>
@@ -223,20 +137,20 @@ export function DashboardSidebar({
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/60 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
+                  className="rounded-xl border border-transparent transition-all hover:border-sidebar-border/70 hover:bg-sidebar-accent/70 data-[state=open]:border-sidebar-border/70 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
                 >
-                  <Avatar className="h-8 w-8 rounded-lg">
+                  <Avatar className="h-8 w-8 rounded-lg ring-1 ring-border/40">
                     {userImageUrl ? (
                       <AvatarImage src={userImageUrl} alt={userName} />
                     ) : null}
-                    <AvatarFallback className="rounded-lg bg-linear-to-br from-indigo-500 to-fuchsia-500 text-white">
+                    <AvatarFallback className="rounded-lg bg-linear-to-br from-brand to-brand-strong text-xs font-semibold text-white">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
@@ -246,22 +160,22 @@ export function DashboardSidebar({
                       {userEmail}
                     </span>
                   </div>
-                  <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
+                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
-                className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+                className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-xl border-border/70 p-1 shadow-lg"
                 side={isMobile ? "bottom" : "right"}
                 align="end"
-                sideOffset={4}
+                sideOffset={6}
               >
                 <DropdownMenuLabel className="p-0 font-normal">
-                  <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                  <div className="flex items-center gap-2 rounded-lg bg-muted/30 px-2 py-2 text-left text-sm">
                     <Avatar className="h-8 w-8 rounded-lg">
                       {userImageUrl ? (
                         <AvatarImage src={userImageUrl} alt={userName} />
                       ) : null}
-                      <AvatarFallback className="rounded-lg bg-linear-to-br from-indigo-500 to-fuchsia-500 text-white">
+                      <AvatarFallback className="rounded-lg bg-linear-to-br from-brand to-brand-strong text-xs font-semibold text-white">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
@@ -275,7 +189,7 @@ export function DashboardSidebar({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem asChild className="rounded-lg">
                     <Link href="/dashboard/account">
                       <UserCog />
                       Account
@@ -284,7 +198,7 @@ export function DashboardSidebar({
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <SignOutButton redirectUrl="/">
-                  <DropdownMenuItem>
+                  <DropdownMenuItem className="rounded-lg text-destructive focus:text-destructive">
                     <LogOut />
                     Log out
                   </DropdownMenuItem>
