@@ -1,9 +1,16 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Code } from "lucide-react";
+import { KeyRound } from "lucide-react";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { ApiKeysTable, type ApiKeyRow } from "./api-keys-table";
+import {
+  ApiKeysOverview,
+  ApiKeysSetupBanner,
+} from "./api-keys-overview";
+import { ApiKeysQuickStart } from "./api-keys-quick-start";
+import { ApiKeysSecurityPanel } from "./api-keys-security";
 
 type BackendListResponse = {
   data: Array<{
@@ -48,36 +55,56 @@ export default async function ApiKeysPage() {
   if (orgRole !== "org:admin") redirect("/dashboard");
 
   const { rows, error } = await fetchApiKeys();
+  const hasKeys = rows.length > 0;
+  const usedRecently = rows.some((r) => {
+    if (!r.lastUsedAt) return false;
+    const t = new Date(r.lastUsedAt).getTime();
+    return !Number.isNaN(t) && Date.now() - t <= 7 * 86_400_000;
+  });
 
   return (
     <main className="flex w-full flex-1 flex-col">
-      {/* Branded page header */}
-      <div className="border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-              <Code className="size-5 text-brand-strong" />
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-foreground">
-                API keys
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                Issue gateway credentials · {rows.length > 0 ? `${rows.length} active` : "none yet"}
-              </p>
-            </div>
-          </div>
-          <CreateKeyDialog />
-        </div>
-      </div>
+      <DashboardPageHeader
+        icon={KeyRound}
+        title="API keys"
+        description="Issue gateway credentials for apps, scripts, and CI pipelines"
+        badge={
+          hasKeys
+            ? usedRecently
+              ? { label: `${rows.length} active · live traffic`, variant: "live" }
+              : { label: `${rows.length} active` }
+            : { label: "No keys yet" }
+        }
+        actions={<CreateKeyDialog />}
+      />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-6 sm:px-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         ) : (
-          <ApiKeysTable rows={rows} />
+          <>
+            {!hasKeys ? <ApiKeysSetupBanner /> : <ApiKeysOverview rows={rows} />}
+
+            <section className="flex flex-col gap-3">
+              <div className="flex items-center gap-2.5 px-1">
+                <KeyRound className="size-4 text-muted-foreground" />
+                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  Your keys
+                </h2>
+                {hasKeys ? (
+                  <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    {rows.length}
+                  </span>
+                ) : null}
+              </div>
+              <ApiKeysTable rows={rows} />
+            </section>
+
+            <ApiKeysQuickStart />
+            <ApiKeysSecurityPanel />
+          </>
         )}
       </div>
     </main>
