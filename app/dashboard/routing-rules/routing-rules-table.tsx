@@ -3,12 +3,12 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  ArrowRight,
   Hash,
   MoreHorizontal,
   Tag,
   Trash2,
   Workflow,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,15 +25,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import {
-  Table,
-  TableBody,
+  GovernanceDataRow,
+  GovernanceDataTable,
+  GovernanceStatusPill,
+  GovernanceTimeCell,
+  GovernanceTypeIcon,
   TableCell,
   TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+  governanceTableCellClass,
+  governanceTableHeadClass,
+} from "../cost-governance/governance-table-primitives";
 import { deleteRoutingRule } from "./actions";
 import { CreateRuleDialog, type CatalogModel } from "./create-rule-dialog";
 
@@ -43,6 +46,8 @@ export type RoutingRuleRow = {
   priority: number;
   condition: { field: string; operator: string; value: string | number };
   action: { model: string; provider?: "openai" | "anthropic" };
+  created_at?: string;
+  updated_at?: string;
 };
 
 const OPERATOR_LABEL: Record<string, string> = {
@@ -53,11 +58,17 @@ const OPERATOR_LABEL: Record<string, string> = {
   lte: "≤",
 };
 
-const PROVIDER_STYLES: Record<string, string> = {
-  openai:
-    "border-sky-200/80 bg-sky-50 text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-400",
-  anthropic:
-    "border-amber-200/80 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400",
+const FIELD_META: Record<
+  string,
+  { icon: LucideIcon; label: string; initial: string }
+> = {
+  task: { icon: Tag, label: "Task", initial: "T" },
+  prompt_tokens: { icon: Hash, label: "Tokens", initial: "P" },
+};
+
+const PROVIDER_LABEL: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
 };
 
 function describeCondition(c: RoutingRuleRow["condition"]): string {
@@ -65,47 +76,50 @@ function describeCondition(c: RoutingRuleRow["condition"]): string {
   return `${c.field} ${op} ${c.value}`;
 }
 
-function RuleStatusBadge({ enabled }: { enabled: boolean }) {
-  if (enabled) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
-        </span>
-        Active
-      </span>
-    );
-  }
+function ConditionCell({ row }: { row: RoutingRuleRow }) {
+  const meta = FIELD_META[row.condition.field] ?? {
+    icon: Workflow,
+    label: row.condition.field,
+    initial: row.condition.field.slice(0, 1).toUpperCase(),
+  };
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-      <span className="size-1.5 rounded-full bg-muted-foreground/50" />
-      Disabled
-    </span>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
+        {meta.initial}
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="truncate text-sm font-medium text-foreground">
+            {describeCondition(row.condition)}
+          </span>
+          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {meta.label}
+          </span>
+          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+            P{row.priority}
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function ConditionFieldBadge({
-  field,
-}: {
-  field: RoutingRuleRow["condition"]["field"];
-}) {
-  const isTask = field === "task";
-  const Icon = isTask ? Tag : Hash;
+function DestinationCell({ row }: { row: RoutingRuleRow }) {
+  const providerLabel = row.action.provider
+    ? PROVIDER_LABEL[row.action.provider]
+    : null;
 
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-        isTask
-          ? "border-violet-200/80 bg-violet-50 text-violet-700 dark:border-violet-900/50 dark:bg-violet-950/40 dark:text-violet-400"
-          : "border-sky-200/80 bg-sky-50 text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-400",
-      )}
-    >
-      <Icon className="size-2.5" />
-      {field}
-    </span>
+    <div className="min-w-0">
+      <p className="text-sm text-foreground">
+        Route to{" "}
+        <span className="font-mono font-medium">{row.action.model}</span>
+      </p>
+      {providerLabel ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">{providerLabel}</p>
+      ) : null}
+    </div>
   );
 }
 
@@ -205,6 +219,14 @@ function RuleRowActions({ row }: { row: RoutingRuleRow }) {
   );
 }
 
+function RuleTimeCell({ row }: { row: RoutingRuleRow }) {
+  const iso = row.created_at ?? row.updated_at;
+  if (!iso) {
+    return <span className="text-sm text-muted-foreground">—</span>;
+  }
+  return <GovernanceTimeCell iso={iso} />;
+}
+
 export function RoutingRulesTable({
   rows,
   catalog,
@@ -238,89 +260,55 @@ export function RoutingRulesTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-      <Table>
-        <TableHeader>
-          <TableRow className="border-border/60 bg-muted/20 hover:bg-muted/20">
-            <TableHead className="h-10 w-16 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Order
-            </TableHead>
-            <TableHead className="h-10 w-20 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Priority
-            </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Condition
-            </TableHead>
-            <TableHead className="h-10 w-10 text-center text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span className="sr-only">Route</span>
-            </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Destination
-            </TableHead>
-            <TableHead className="h-10 w-28 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Status
-            </TableHead>
-            <TableHead className="h-10 w-14 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row, index) => (
-            <TableRow
-              key={row.id}
-              className={cn(
-                "border-border/60 transition-colors hover:bg-muted/30",
-                !row.enabled && "opacity-70",
-              )}
+    <GovernanceDataTable
+      isEmpty={false}
+      emptyMessage="No rules configured."
+      head={
+        <>
+          <TableHead className={governanceTableHeadClass}>Type</TableHead>
+          <TableHead className={governanceTableHeadClass}>Time</TableHead>
+          <TableHead className={governanceTableHeadClass}>Condition</TableHead>
+          <TableHead className={governanceTableHeadClass}>Action</TableHead>
+          <TableHead className={governanceTableHeadClass}>Status</TableHead>
+          <TableHead className={cn(governanceTableHeadClass, "text-right")}>
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </>
+      }
+    >
+      {rows.map((row) => {
+        const fieldMeta = FIELD_META[row.condition.field];
+        return (
+          <GovernanceDataRow
+            key={row.id}
+            className={cn(!row.enabled && "opacity-70")}
+          >
+            <TableCell className={governanceTableCellClass}>
+              <GovernanceTypeIcon icon={fieldMeta?.icon ?? Workflow} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <RuleTimeCell row={row} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <ConditionCell row={row} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <DestinationCell row={row} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <GovernanceStatusPill
+                label={row.enabled ? "Active" : "Disabled"}
+                tone={row.enabled ? "success" : "neutral"}
+              />
+            </TableCell>
+            <TableCell
+              className={cn(governanceTableCellClass, "text-right")}
             >
-              <TableCell className="py-3">
-                <span className="inline-flex size-6 items-center justify-center rounded-md border border-border/60 bg-muted/40 font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
-                  {index + 1}
-                </span>
-              </TableCell>
-              <TableCell className="py-3 font-mono text-sm tabular-nums text-foreground/80">
-                {row.priority}
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-col gap-1.5">
-                  <ConditionFieldBadge field={row.condition.field} />
-                  <code className="w-fit rounded-md border border-border/50 bg-muted/40 px-2 py-1 font-mono text-xs text-foreground/90">
-                    {describeCondition(row.condition)}
-                  </code>
-                </div>
-              </TableCell>
-              <TableCell className="text-center">
-                <ArrowRight className="mx-auto size-4 text-muted-foreground/60" />
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-col gap-1">
-                  <span className="font-mono text-xs font-medium text-foreground">
-                    {row.action.model}
-                  </span>
-                  {row.action.provider ? (
-                    <span
-                      className={cn(
-                        "w-fit rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-                        PROVIDER_STYLES[row.action.provider] ??
-                          "border-border/70 bg-muted/50 text-muted-foreground",
-                      )}
-                    >
-                      {row.action.provider}
-                    </span>
-                  ) : null}
-                </div>
-              </TableCell>
-              <TableCell>
-                <RuleStatusBadge enabled={row.enabled} />
-              </TableCell>
-              <TableCell className="text-right">
-                <RuleRowActions row={row} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+              <RuleRowActions row={row} />
+            </TableCell>
+          </GovernanceDataRow>
+        );
+      })}
+    </GovernanceDataTable>
   );
 }

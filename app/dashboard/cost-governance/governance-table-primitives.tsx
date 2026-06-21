@@ -33,9 +33,10 @@ const dateOnlyFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 export const governanceTableHeadClass =
-  "h-11 px-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-5 last:pr-5";
+  "h-11 px-4 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-5 last:pr-5";
 
-export const governanceTableCellClass = "px-4 py-4 align-middle first:pl-5 last:pr-5";
+export const governanceTableCellClass =
+  "px-4 py-4 text-left align-middle first:pl-5 last:pr-5";
 
 export function formatBudgetPeriod(periodStart: string): string {
   const [year, month] = periodStart.split("-");
