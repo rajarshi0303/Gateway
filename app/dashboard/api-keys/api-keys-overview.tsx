@@ -1,6 +1,6 @@
 import { Activity, KeyRound, ShieldOff, Zap } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type { ApiKeyRow } from "./api-keys-table";
 
 const SEVEN_DAYS_MS = 7 * 86_400_000;
@@ -50,44 +50,53 @@ export function ApiKeysSetupBanner() {
 
 export function ApiKeysOverview({ rows }: { rows: ApiKeyRow[] }) {
   const { activeCount, usedRecently, neverUsed } = computeStats(rows);
+  const usageRate =
+    activeCount > 0 ? Math.round((usedRecently / activeCount) * 100) : 0;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <StatCard
-        size="compact"
-        accent="indigo"
+    <div className="grid items-start gap-4 sm:grid-cols-3">
+      <MetricOverviewCard
         label="Active keys"
         value={String(activeCount)}
         icon={KeyRound}
+        iconClassName="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
         hint="Gateway credentials scoped to your organization"
       />
-      <StatCard
-        size="compact"
-        accent="emerald"
+      <MetricOverviewCard
         label="Used this week"
         value={String(usedRecently)}
         icon={Activity}
-        hint="Keys with traffic in the last 7 days"
-        delta={
+        iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        valueClassName={
           usedRecently > 0
-            ? { label: "Live", tone: "good" }
+            ? undefined
             : activeCount > 0
-              ? { label: "Idle", tone: "neutral" }
+              ? "text-muted-foreground"
               : undefined
         }
+        progress={activeCount > 0 ? usageRate : undefined}
+        progressClassName={
+          usageRate >= 100 ? "bg-emerald-500" : undefined
+        }
+        hint="Keys with traffic in the last 7 days"
       />
-      <StatCard
-        size="compact"
-        accent="amber"
+      <MetricOverviewCard
         label="Never used"
         value={String(neverUsed)}
         icon={neverUsed > 0 ? ShieldOff : Zap}
+        iconClassName={
+          neverUsed > 2
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+        }
+        valueClassName={
+          neverUsed > 2 ? "text-amber-600 dark:text-amber-500" : undefined
+        }
         hint={
           neverUsed > 0
             ? "Rotate or revoke keys you no longer need"
             : "All keys have seen at least one request"
         }
-        status={neverUsed > 2 ? "warning" : "ok"}
       />
     </div>
   );

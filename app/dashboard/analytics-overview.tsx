@@ -22,11 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { formatCostUsd } from "@/lib/utils";
-import {
-  StatCard,
-  type StatDelta,
-  type StatStatus,
-} from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import { RateLimitPanel } from "./rate-limit-panel";
 import { RateLimitedByProvider } from "./rate-limited-by-provider";
 import { SpendInsights } from "./spend-insights";
@@ -53,30 +49,6 @@ const numberFormatter = new Intl.NumberFormat();
 const compactFormatter = new Intl.NumberFormat(undefined, {
   notation: "compact",
 });
-
-function computeDelta(
-  current: number,
-  previous: number,
-  higherIsBetter?: boolean,
-): StatDelta | undefined {
-  if (previous === 0) {
-    return current > 0 ? { label: "new vs prev", tone: "neutral" } : undefined;
-  }
-  const pct = ((current - previous) / previous) * 100;
-  if (Math.abs(pct) < 0.5)
-    return { label: "no change vs prev", tone: "neutral" };
-  const up = pct > 0;
-  const tone: StatDelta["tone"] =
-    higherIsBetter === undefined
-      ? "neutral"
-      : up === higherIsBetter
-        ? "good"
-        : "bad";
-  return {
-    label: `${up ? "↑" : "↓"} ${Math.abs(pct).toFixed(0)}% vs prev`,
-    tone,
-  };
-}
 
 type Filters = {
   provider?: string;
@@ -271,11 +243,11 @@ function LoadingSkeleton() {
       <div className="flex flex-col gap-4">
         <SectionLabel />
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <PulseSlab className="h-[88px]" />
-          <PulseSlab className="h-[88px]" />
-          <PulseSlab className="h-[88px]" />
-          <PulseSlab className="h-[88px]" />
-          <PulseSlab className="h-[88px]" />
+          <PulseSlab className="h-[76px]" />
+          <PulseSlab className="h-[76px]" />
+          <PulseSlab className="h-[76px]" />
+          <PulseSlab className="h-[76px]" />
+          <PulseSlab className="h-[76px]" />
         </div>
       </div>
       <div className="flex flex-col gap-4">
@@ -350,19 +322,14 @@ function AnalyticsContent({
   data: AnalyticsResponse;
   bucket: Bucket;
 }) {
-  const { summary, summary_prev: prev } = data;
+  const { summary } = data;
 
   const errorRate = summary.total_requests
     ? (summary.error_count / summary.total_requests) * 100
     : 0;
-  const prevErrorRate = prev.total_requests
-    ? (prev.error_count / prev.total_requests) * 100
-    : 0;
   const cacheHitRate = summary.total_input_tokens
     ? (summary.cached_tokens / summary.total_input_tokens) * 100
     : 0;
-  const errorStatus: StatStatus =
-    errorRate >= 5 ? "critical" : errorRate >= 1 ? "warning" : "ok";
 
   return (
     <>
@@ -371,48 +338,61 @@ function AnalyticsContent({
         title="Overview"
         description="Headline usage, cost, and reliability for the selected range."
       >
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          <StatCard
-            size="compact"
-            accent="amber"
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <MetricOverviewCard
             label="Total cost"
             value={formatCostUsd(summary.total_cost)}
             icon={DollarSign}
-            delta={computeDelta(summary.total_cost, prev.total_cost, false)}
+            iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            hint="Upstream spend for the selected range"
           />
-          <StatCard
-            size="compact"
-            accent="emerald"
+          <MetricOverviewCard
             label="Total requests"
             value={numberFormatter.format(summary.total_requests)}
             icon={Activity}
-            delta={computeDelta(summary.total_requests, prev.total_requests)}
+            iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            hint="Gateway traffic in the selected period"
           />
-          <StatCard
-            size="compact"
-            status={errorStatus}
+          <MetricOverviewCard
             label="Error rate"
             value={`${errorRate.toFixed(1)}%`}
             icon={AlertTriangle}
-            delta={computeDelta(errorRate, prevErrorRate, false)}
+            iconClassName={
+              errorRate >= 5
+                ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                : errorRate >= 1
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            }
+            valueClassName={
+              errorRate >= 5
+                ? "text-red-600 dark:text-red-400"
+                : errorRate >= 1
+                  ? "text-amber-600 dark:text-amber-500"
+                  : undefined
+            }
+            progress={errorRate}
+            progressClassName={
+              errorRate >= 5
+                ? "bg-red-500"
+                : errorRate >= 1
+                  ? "bg-amber-500"
+                  : "bg-emerald-500"
+            }
             hint={`${numberFormatter.format(summary.error_count)} error${summary.error_count === 1 ? "" : "s"} · ${formatCostUsd(summary.failed_cost)} wasted`}
           />
-          <StatCard
-            size="compact"
-            accent="violet"
+          <MetricOverviewCard
             label="Avg latency"
             value={`${numberFormatter.format(Math.round(summary.avg_latency))} ms`}
             icon={Clock}
-            delta={computeDelta(summary.avg_latency, prev.avg_latency, false)}
-            hint={`p95 ${numberFormatter.format(Math.round(summary.p95_latency))} ms · p99 ${numberFormatter.format(Math.round(summary.p99_latency))} ms`}
+            iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+            hint={`P95 ${numberFormatter.format(Math.round(summary.p95_latency))} ms · P99 ${numberFormatter.format(Math.round(summary.p99_latency))} ms`}
           />
-          <StatCard
-            size="compact"
-            accent="sky"
+          <MetricOverviewCard
             label="Total tokens"
             value={compactFormatter.format(summary.total_tokens)}
             icon={Coins}
-            delta={computeDelta(summary.total_tokens, prev.total_tokens)}
+            iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
             hint={`${cacheHitRate.toFixed(1)}% cached · ${compactFormatter.format(summary.cached_tokens)} tokens`}
           />
         </div>

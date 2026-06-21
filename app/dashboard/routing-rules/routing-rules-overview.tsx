@@ -8,21 +8,20 @@ import {
   Workflow,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type { CatalogModel } from "./create-rule-dialog";
 import type { RoutingRuleRow } from "./routing-rules-table";
 
 function computeStats(rows: RoutingRuleRow[]) {
   const total = rows.length;
   const enabled = rows.filter((r) => r.enabled).length;
-  const disabled = total - enabled;
   const uniqueModels = new Set(rows.map((r) => r.action.model)).size;
   const taskRules = rows.filter((r) => r.condition.field === "task").length;
   const tokenRules = rows.filter(
     (r) => r.condition.field === "prompt_tokens",
   ).length;
 
-  return { total, enabled, disabled, uniqueModels, taskRules, tokenRules };
+  return { total, enabled, uniqueModels, taskRules, tokenRules };
 }
 
 export function RoutingRulesSetupBanner({
@@ -98,58 +97,60 @@ export function RoutingRulesOverview({
   rows: RoutingRuleRow[];
   catalog: CatalogModel[];
 }) {
-  const { total, enabled, disabled, uniqueModels, taskRules, tokenRules } =
+  const { total, enabled, uniqueModels, taskRules, tokenRules } =
     computeStats(rows);
+  const activeRate = total > 0 ? Math.round((enabled / total) * 100) : 0;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard
-        size="compact"
-        accent="indigo"
+    <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricOverviewCard
         label="Active rules"
         value={String(enabled)}
         icon={CheckCircle2}
-        hint="Enabled rules evaluated on every auto-routed request"
-        delta={
-          enabled > 0
-            ? { label: "Live", tone: "good" }
-            : total > 0
-              ? { label: "Paused", tone: "neutral" }
-              : undefined
+        iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        progress={activeRate}
+        progressClassName={
+          activeRate >= 100 ? "bg-emerald-500" : undefined
         }
+        hint="Enabled rules evaluated on every auto-routed request"
       />
-      <StatCard
-        size="compact"
-        accent="violet"
+      <MetricOverviewCard
         label="Evaluation order"
         value={String(total)}
         icon={ListOrdered}
+        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
         hint="Lower priority number runs first — first match wins"
       />
-      <StatCard
-        size="compact"
-        accent="sky"
+      <MetricOverviewCard
         label="Target models"
         value={String(uniqueModels)}
         icon={Layers}
+        iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
         hint={
           uniqueModels > 0
             ? `${uniqueModels} distinct model${uniqueModels === 1 ? "" : "s"} across your rules`
             : "Models you route to when a rule matches"
         }
       />
-      <StatCard
-        size="compact"
-        accent="emerald"
+      <MetricOverviewCard
         label="Catalog available"
         value={String(catalog.length)}
         icon={Sparkles}
+        iconClassName={
+          catalog.length === 0
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+        }
+        valueClassName={
+          catalog.length === 0
+            ? "text-amber-600 dark:text-amber-500"
+            : undefined
+        }
         hint={
           catalog.length > 0
             ? `${taskRules} task · ${tokenRules} token rules`
             : "Connect provider keys to populate the model picker"
         }
-        status={catalog.length === 0 ? "warning" : "ok"}
       />
     </div>
   );
