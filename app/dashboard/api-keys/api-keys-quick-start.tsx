@@ -5,14 +5,6 @@ import { ArrowUpRight, Terminal } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
 
-const CURL_SNIPPET = `curl https://api.your-domain.com/openai/v1/chat/completions \\
-  -H "Authorization: Bearer $AI_GATE_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "gpt-4o",
-    "messages": [{ "role": "user", "content": "Hello!" }]
-  }'`;
-
 const NODE_SNIPPET = `import OpenAI from "openai";
 
 const client = new OpenAI({
@@ -56,9 +48,8 @@ export function ApiKeysQuickStart() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-4 p-5">
+        <div className="p-5">
           <CodeBlock language="Node.js" code={NODE_SNIPPET} />
-          <CodeBlock language="cURL" code={CURL_SNIPPET} />
         </div>
 
         <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/20 px-5 py-3">

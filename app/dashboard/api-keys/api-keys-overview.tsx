@@ -1,22 +1,4 @@
-import { Activity, KeyRound, ShieldOff, Zap } from "lucide-react";
-
-import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
-import type { ApiKeyRow } from "./api-keys-table";
-
-const SEVEN_DAYS_MS = 7 * 86_400_000;
-
-function computeStats(rows: ApiKeyRow[]) {
-  const now = Date.now();
-  const activeCount = rows.length;
-  const usedRecently = rows.filter((r) => {
-    if (!r.lastUsedAt) return false;
-    const t = new Date(r.lastUsedAt).getTime();
-    return !Number.isNaN(t) && now - t <= SEVEN_DAYS_MS;
-  }).length;
-  const neverUsed = rows.filter((r) => !r.lastUsedAt).length;
-
-  return { activeCount, usedRecently, neverUsed };
-}
+import { KeyRound } from "lucide-react";
 
 export function ApiKeysSetupBanner() {
   return (
@@ -44,60 +26,6 @@ export function ApiKeysSetupBanner() {
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function ApiKeysOverview({ rows }: { rows: ApiKeyRow[] }) {
-  const { activeCount, usedRecently, neverUsed } = computeStats(rows);
-  const usageRate =
-    activeCount > 0 ? Math.round((usedRecently / activeCount) * 100) : 0;
-
-  return (
-    <div className="grid items-start gap-4 sm:grid-cols-3">
-      <MetricOverviewCard
-        label="Active keys"
-        value={String(activeCount)}
-        icon={KeyRound}
-        iconClassName="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-        hint="Gateway credentials scoped to your organization"
-      />
-      <MetricOverviewCard
-        label="Used this week"
-        value={String(usedRecently)}
-        icon={Activity}
-        iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        valueClassName={
-          usedRecently > 0
-            ? undefined
-            : activeCount > 0
-              ? "text-muted-foreground"
-              : undefined
-        }
-        progress={activeCount > 0 ? usageRate : undefined}
-        progressClassName={
-          usageRate >= 100 ? "bg-emerald-500" : undefined
-        }
-        hint="Keys with traffic in the last 7 days"
-      />
-      <MetricOverviewCard
-        label="Never used"
-        value={String(neverUsed)}
-        icon={neverUsed > 0 ? ShieldOff : Zap}
-        iconClassName={
-          neverUsed > 2
-            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
-        }
-        valueClassName={
-          neverUsed > 2 ? "text-amber-600 dark:text-amber-500" : undefined
-        }
-        hint={
-          neverUsed > 0
-            ? "Rotate or revoke keys you no longer need"
-            : "All keys have seen at least one request"
-        }
-      />
     </div>
   );
 }
