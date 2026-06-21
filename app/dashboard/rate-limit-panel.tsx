@@ -28,18 +28,6 @@ function severityOf(values: Array<number | null>): Severity {
   return "ok";
 }
 
-const SEVERITY_CARD: Record<Severity, string> = {
-  critical: "border-red-300/70 dark:border-red-900/60",
-  warning: "border-amber-300/70 dark:border-amber-900/50",
-  ok: "",
-};
-
-const SEVERITY_ACCENT: Record<Severity, string> = {
-  critical: "bg-red-500",
-  warning: "bg-amber-400 dark:bg-amber-500",
-  ok: "",
-};
-
 const SEVERITY_ICON: Record<Severity, string> = {
   critical: "text-red-600 dark:text-red-400",
   warning: "text-amber-600 dark:text-amber-400",
@@ -53,16 +41,14 @@ const SEVERITY_ICON_BG: Record<Severity, string> = {
 };
 
 const SEVERITY_BADGE: Record<Severity, string> = {
-  critical:
-    "border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300",
-  warning:
-    "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
-  ok: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
+  critical: "bg-red-500/10 text-red-600 dark:text-red-400",
+  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  ok: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
 };
 
 const SEVERITY_BAR: Record<Severity, string> = {
   critical: "bg-red-500",
-  warning: "bg-amber-400",
+  warning: "bg-amber-500",
   ok: "bg-emerald-500",
 };
 
@@ -89,17 +75,16 @@ function LimiterBar({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="font-mono text-xs font-medium tabular-nums text-foreground">
+        <span className="text-[11px] text-muted-foreground">{label}</span>
+        <span className="text-[11px] font-medium tabular-nums text-foreground">
           {percentage.toFixed(0)}%
-          <span className="ml-1 font-normal text-muted-foreground/70">
+          <span className="ml-1 font-normal text-muted-foreground">
             ({numberFormatter.format(remaining!)} /{" "}
             {numberFormatter.format(limit!)})
           </span>
         </span>
       </div>
-      {/* Progress bar */}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C2340]/90 dark:bg-muted">
         <div
           className={cn(
             "h-full rounded-full transition-all",
@@ -124,57 +109,38 @@ function HeadroomCard({ row }: { row: HeadroomRow }) {
         : AlertTriangle;
 
   return (
-    <Card
-      className={cn(
-        "relative overflow-hidden gap-0 py-4",
-        SEVERITY_CARD[severity],
-      )}
-    >
-      {/* Left accent */}
-      {severity !== "ok" && (
-        <div
-          className={cn(
-            "absolute inset-y-0 left-0 w-[3px] rounded-l-[inherit]",
-            SEVERITY_ACCENT[severity],
-          )}
-        />
-      )}
-
-      <CardContent
-        className={cn("flex flex-col gap-3", severity !== "ok" && "pl-5")}
-      >
-        {/* Header row */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold capitalize text-foreground">
-              {row.provider}
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground">
-              {row.model}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={cn(
-                "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                SEVERITY_BADGE[severity],
-              )}
-            >
-              {SEVERITY_LABEL[severity]}
-            </span>
+    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+      <CardContent className="flex flex-col gap-2.5 px-4 py-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <div
               className={cn(
-                "flex size-7 items-center justify-center rounded-lg",
+                "flex size-7 shrink-0 items-center justify-center rounded-md",
                 SEVERITY_ICON_BG[severity],
               )}
             >
               <Icon className={cn("size-3.5", SEVERITY_ICON[severity])} />
             </div>
+            <div className="min-w-0">
+              <p className="text-xs font-medium capitalize text-foreground">
+                {row.provider}
+              </p>
+              <p className="truncate font-mono text-[11px] text-muted-foreground">
+                {row.model}
+              </p>
+            </div>
           </div>
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium",
+              SEVERITY_BADGE[severity],
+            )}
+          >
+            {SEVERITY_LABEL[severity]}
+          </span>
         </div>
 
-        {/* Limiter bars */}
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           <LimiterBar
             label="Tokens / min"
             remaining={row.tokens_remaining}
@@ -187,23 +153,20 @@ function HeadroomCard({ row }: { row: HeadroomRow }) {
             limit={row.requests_limit}
             severity={severity}
           />
-          {tpm == null && rpm == null && (
-            <span className="text-xs text-muted-foreground">
+          {tpm == null && rpm == null ? (
+            <span className="text-[11px] text-muted-foreground">
               No limit headers reported yet.
             </span>
-          )}
+          ) : null}
         </div>
 
-        {/* Footer timestamps */}
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground/70">
+        <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
           <span>
-            snapshot at {timeFormatter.format(new Date(row.captured_at))}
+            Snapshot {timeFormatter.format(new Date(row.captured_at))}
           </span>
-          {row.reset_at && (
-            <span>
-              resets {timeFormatter.format(new Date(row.reset_at))}
-            </span>
-          )}
+          {row.reset_at ? (
+            <span>Resets {timeFormatter.format(new Date(row.reset_at))}</span>
+          ) : null}
         </div>
       </CardContent>
     </Card>
@@ -214,31 +177,48 @@ export function RateLimitPanel({ data }: { data: AnalyticsResponse }) {
   const { headroom } = data;
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex items-start gap-2.5">
-        <div className="mt-[3px] h-4 w-[3px] shrink-0 rounded-sm bg-primary" />
-        <div className="flex flex-col gap-0.5">
-          <h3 className="text-[13px] font-semibold text-foreground">
-            Rate-limit headroom
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Reflects the last hour, independent of the selected range.
-          </p>
-        </div>
-      </div>
+    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+      <CardContent className="px-4 py-3.5">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-2">
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <Gauge className="size-3.5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Rate-limit headroom
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                  Last hour of limit headers — independent of the selected range
+                </p>
+              </div>
+            </div>
 
-      {headroom.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-4 text-sm text-muted-foreground">
-          No rate-limit headers observed in the last hour — headroom is unknown
-          until the next proxied request returns limit headers.
+            <div className="flex shrink-0 flex-col items-end gap-0.5">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Models tracked
+              </span>
+              <span className="text-lg font-bold tabular-nums leading-none tracking-tight text-foreground">
+                {numberFormatter.format(headroom.length)}
+              </span>
+            </div>
+          </div>
+
+          {headroom.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-3 text-[11px] leading-snug text-muted-foreground">
+              No rate-limit headers observed in the last hour — headroom is
+              unknown until the next proxied request returns limit headers.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {headroom.map((row) => (
+                <HeadroomCard key={`${row.provider}-${row.model}`} row={row} />
+              ))}
+            </div>
+          )}
         </div>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {headroom.map((row) => (
-            <HeadroomCard key={`${row.provider}-${row.model}`} row={row} />
-          ))}
-        </div>
-      )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -2,21 +2,20 @@
 
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { AnalyticsResponse } from "./analytics-charts";
 
 const numberFormatter = new Intl.NumberFormat();
 
+const PROVIDER_BAR: Record<string, string> = {
+  openai: "bg-emerald-500",
+  anthropic: "bg-violet-500",
+};
+
 const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
-  anthropic: "bg-[#92400E]",
+  anthropic: "bg-violet-500",
 };
 
 export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
@@ -24,72 +23,105 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
   const max = by_provider[0]?.count ?? 0;
 
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
-      <CardHeader>
-        <CardTitle className="text-[15px] text-[#2C2C2C] dark:text-card-foreground">
-          Rate limits by provider
-        </CardTitle>
-        <CardDescription className="text-[#999999] dark:text-muted-foreground">
-          429 responses in this range, attributed to the provider that throttled
-          the request.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {total === 0 ? (
-          <div className="flex items-center gap-2 text-sm text-[#666666] dark:text-muted-foreground">
-            <ShieldCheck className="size-4 shrink-0 text-[#1DBF73] dark:text-emerald-400" />
-            No rate limits (429s) in this range.
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="size-4 shrink-0 text-[#92400E] dark:text-amber-400" />
-              <span className="text-[#555555] dark:text-foreground">
-                <span className="font-semibold tabular-nums text-[#2C2C2C] dark:text-foreground">
-                  {numberFormatter.format(total)}
-                </span>{" "}
-                rate limit{total === 1 ? "" : "s"} across{" "}
-                {by_provider.length} provider{by_provider.length === 1 ? "" : "s"}
+    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+      <CardContent className="px-4 py-3.5">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-2">
+              <div
+                className={cn(
+                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+                  total > 0
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                )}
+              >
+                {total > 0 ? (
+                  <AlertTriangle className="size-3.5" />
+                ) : (
+                  <ShieldCheck className="size-3.5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Rate limits by provider
+                </p>
+                <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                  429 responses in this range, attributed to the throttling
+                  provider
+                </p>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-col items-end gap-0.5">
+              <span className="text-[11px] font-medium text-muted-foreground">
+                Period total
+              </span>
+              <span
+                className={cn(
+                  "text-lg font-bold tabular-nums leading-none tracking-tight",
+                  total > 0
+                    ? "text-amber-600 dark:text-amber-500"
+                    : "text-emerald-600 dark:text-emerald-500",
+                )}
+              >
+                {numberFormatter.format(total)}
               </span>
             </div>
-            <div className="flex flex-col gap-3">
-              {by_provider.map((row) => {
-                const share = max > 0 ? (row.count / max) * 100 : 0;
-                return (
-                  <div key={row.provider} className="flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="flex items-center gap-1.5 text-xs">
-                        <span
-                          className={cn(
-                            "size-1.5 shrink-0 rounded-full",
-                            PROVIDER_DOT[row.provider] ?? "bg-zinc-400",
-                          )}
-                        />
-                        <span className="capitalize text-[#2C2C2C] dark:text-foreground">
-                          {row.provider}
-                        </span>
-                      </span>
-                      <span className="font-mono text-xs font-medium tabular-nums text-[#2C2C2C] dark:text-foreground">
-                        {numberFormatter.format(row.count)}
-                        <span className="ml-1 font-normal text-[#999999] dark:text-muted-foreground/70">
-                          {((row.count / total) * 100).toFixed(0)}%
-                        </span>
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EDE5DA] dark:bg-muted">
-                      <div
-                        className="h-full rounded-full bg-[#92400E] transition-all dark:bg-amber-500"
-                        style={{ width: `${Math.max(share, 2)}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
           </div>
-        )}
+
+          {total === 0 ? (
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              No rate limits (429s) in this range.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              <p className="text-[11px] text-muted-foreground">
+                {numberFormatter.format(total)} rate limit
+                {total === 1 ? "" : "s"} across {by_provider.length} provider
+                {by_provider.length === 1 ? "" : "s"}
+              </p>
+              <div className="flex flex-col gap-2.5">
+                {by_provider.map((row) => {
+                  const share = max > 0 ? (row.count / max) * 100 : 0;
+                  const barColor =
+                    PROVIDER_BAR[row.provider] ?? "bg-amber-500";
+
+                  return (
+                    <div key={row.provider} className="flex flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs text-foreground">
+                          <span
+                            className={cn(
+                              "size-1.5 shrink-0 rounded-full",
+                              PROVIDER_DOT[row.provider] ?? "bg-muted-foreground",
+                            )}
+                          />
+                          <span className="capitalize">{row.provider}</span>
+                        </span>
+                        <span className="text-xs font-medium tabular-nums text-foreground">
+                          {numberFormatter.format(row.count)}
+                          <span className="ml-1 font-normal text-muted-foreground">
+                            {((row.count / total) * 100).toFixed(0)}%
+                          </span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C2340]/90 dark:bg-muted">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all",
+                            barColor,
+                          )}
+                          style={{ width: `${Math.max(share, 2)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

@@ -174,22 +174,38 @@ export function GovernanceDataTable({
   children,
   emptyMessage,
   isEmpty,
+  embedded = false,
 }: {
   head: ReactNode;
   children: ReactNode;
   emptyMessage: string;
   isEmpty: boolean;
+  embedded?: boolean;
 }) {
   if (isEmpty) {
     return (
-      <div className="rounded-lg border border-border/60 bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+      <div
+        className={cn(
+          "px-4 py-10 text-center text-sm text-muted-foreground",
+          embedded
+            ? "bg-card"
+            : "rounded-lg border border-border/60 bg-card",
+        )}
+      >
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+    <div
+      className={cn(
+        "overflow-hidden bg-card",
+        embedded
+          ? "border-0"
+          : "rounded-lg border border-border/60",
+      )}
+    >
       <Table>
         <TableHeader>
           <TableRow className="border-border/60 bg-muted/20 hover:bg-muted/20">

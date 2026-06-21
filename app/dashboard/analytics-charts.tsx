@@ -13,7 +13,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { TrendingUp } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  Clock,
+  DollarSign,
+  TrendingUp,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import {
   Card,
@@ -29,7 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatCostUsd } from "@/lib/utils";
+import { cn, formatCostUsd } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -172,6 +179,178 @@ const axisProps = {
   axisLine: false,
 } as const;
 
+const COST_CHART_COLOR = "#10b981";
+const BREAKDOWN_COST_COLOR = "#6366f1";
+const BREAKDOWN_REQUESTS_COLOR = "#0ea5e9";
+const REQUEST_OK_COLOR = "#10b981";
+const REQUEST_ERROR_COLOR = "#ef4444";
+const REQUEST_RATE_LIMIT_COLOR = "#f59e0b";
+const LATENCY_CHART_COLOR = "#8b5cf6";
+const FAILURE_BAR_FILL = "#ef4444";
+
+const cleanAxisTick = {
+  fill: "var(--muted-foreground)",
+  fontSize: 11,
+};
+
+const cleanGrid = {
+  stroke: "var(--border)",
+  strokeOpacity: 0.45,
+  strokeDasharray: "4 4",
+} as const;
+
+function CostChartTooltip({
+  active,
+  payload,
+  label,
+  bucket,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: string;
+  bucket: Bucket;
+}) {
+  if (!active || !payload?.length) return null;
+
+  const value = Number(payload[0]?.value ?? 0);
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2 shadow-md">
+      <p className="text-[11px] font-medium text-muted-foreground">
+        {formatBucket(String(label ?? ""), bucket)}
+      </p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+        {formatCostUsd(value)}
+      </p>
+    </div>
+  );
+}
+
+function LatencyChartTooltip({
+  active,
+  payload,
+  label,
+  bucket,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: string;
+  bucket: Bucket;
+}) {
+  if (!active || !payload?.length) return null;
+
+  const value = Number(payload[0]?.value ?? 0);
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2 shadow-md">
+      <p className="text-[11px] font-medium text-muted-foreground">
+        {formatBucket(String(label ?? ""), bucket)}
+      </p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+        {numberFormatter.format(Math.round(value))} ms
+      </p>
+    </div>
+  );
+}
+
+function RequestsChartTooltip({
+  active,
+  payload,
+  label,
+  bucket,
+}: {
+  active?: boolean;
+  payload?: Array<{ name?: string; value?: number; color?: string }>;
+  label?: string;
+  bucket: Bucket;
+}) {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2 shadow-md">
+      <p className="text-[11px] font-medium text-muted-foreground">
+        {formatBucket(String(label ?? ""), bucket)}
+      </p>
+      <div className="mt-1.5 flex flex-col gap-1">
+        {payload.map((entry) => (
+          <div
+            key={String(entry.name)}
+            className="flex items-center justify-between gap-4 text-xs"
+          >
+            <span className="flex items-center gap-1.5 text-muted-foreground">
+              <span
+                className="size-2 rounded-sm"
+                style={{ background: entry.color }}
+              />
+              {REQUEST_SERIES_LABELS[String(entry.name)] ?? String(entry.name)}
+            </span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {numberFormatter.format(Number(entry.value ?? 0))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FailuresChartTooltip({
+  active,
+  payload,
+  label,
+  isRate,
+}: {
+  active?: boolean;
+  payload?: Array<{
+    value?: number;
+    payload?: { errors?: number; requests?: number };
+  }>;
+  label?: string;
+  isRate: boolean;
+}) {
+  if (!active || !payload?.length) return null;
+
+  const value = Number(payload[0]?.value ?? 0);
+  const row = payload[0]?.payload;
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2 shadow-md">
+      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+        {isRate
+          ? `${value.toFixed(1)}% (${numberFormatter.format(row?.errors ?? 0)} / ${numberFormatter.format(row?.requests ?? 0)})`
+          : numberFormatter.format(value)}
+      </p>
+    </div>
+  );
+}
+
+function BreakdownChartTooltip({
+  active,
+  payload,
+  label,
+  measure,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: number }>;
+  label?: string;
+  measure: "cost" | "requests";
+}) {
+  if (!active || !payload?.length) return null;
+
+  const value = Number(payload[0]?.value ?? 0);
+  const isCost = measure === "cost";
+
+  return (
+    <div className="rounded-lg border border-border/60 bg-card px-3 py-2 shadow-md">
+      <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums text-foreground">
+        {isCost ? formatCostUsd(value) : numberFormatter.format(value)}
+      </p>
+    </div>
+  );
+}
+
 function AreaGradient({
   id,
   color,
@@ -218,6 +397,10 @@ function ChartCard({
   height = 260,
   headerRight,
   isEmpty = false,
+  variant = "warm",
+  icon: Icon,
+  iconClassName,
+  summary,
   children,
 }: {
   title: string;
@@ -225,24 +408,83 @@ function ChartCard({
   height?: number;
   headerRight?: React.ReactNode;
   isEmpty?: boolean;
+  variant?: "warm" | "clean";
+  icon?: LucideIcon;
+  iconClassName?: string;
+  summary?: string;
   children: React.ReactNode;
 }) {
+  const isClean = variant === "clean";
+
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
-      <CardHeader className="gap-1 pb-2">
+    <Card
+      className={cn(
+        "relative overflow-hidden",
+        isClean
+          ? "gap-0 border-border/60 bg-card py-0 shadow-sm"
+          : "border-[#CDB99F] bg-[#F7F3EE] transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:border-border dark:bg-card dark:hover:shadow-black/25",
+      )}
+    >
+      {!isClean ? (
+        <>
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
+        </>
+      ) : null}
+      <CardHeader className={cn(isClean ? "gap-2 px-4 pt-4 pb-2" : "gap-1 pb-2")}>
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
-              {title}
-            </CardTitle>
-            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">{description}</CardDescription>
+          <div className="flex min-w-0 items-start gap-2">
+            {isClean && Icon ? (
+              <div
+                className={cn(
+                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground",
+                  iconClassName,
+                )}
+              >
+                <Icon className="size-3.5" />
+              </div>
+            ) : null}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <CardTitle
+                className={cn(
+                  "text-sm font-semibold tracking-tight",
+                  isClean
+                    ? "text-foreground"
+                    : "text-[#2C2C2C] dark:text-card-foreground",
+                )}
+              >
+                {title}
+              </CardTitle>
+              <CardDescription
+                className={cn(
+                  "text-xs",
+                  isClean
+                    ? "text-muted-foreground"
+                    : "text-[#999999] dark:text-muted-foreground",
+                )}
+              >
+                {description}
+              </CardDescription>
+            </div>
           </div>
-          {headerRight}
+          {summary || headerRight ? (
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              {summary ? (
+                <div className="flex flex-col items-end gap-0.5">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Period total
+                  </span>
+                  <span className="text-lg font-bold tabular-nums leading-none tracking-tight text-foreground">
+                    {summary}
+                  </span>
+                </div>
+              ) : null}
+              {headerRight}
+            </div>
+          ) : null}
         </div>
       </CardHeader>
-      <CardContent className="pb-5 pt-1">
+      <CardContent className={cn(isClean ? "px-4 pb-4 pt-0" : "pb-5 pt-1")}>
         {isEmpty ? (
           <EmptyChart height={height} />
         ) : (
@@ -265,42 +507,78 @@ export function CostOverTimeChart({
   bucket: Bucket;
 }) {
   const empty = !hasActivity(data);
+  const totalCost = data.reduce((sum, point) => sum + point.cost, 0);
+
   return (
     <ChartCard
+      variant="clean"
+      icon={DollarSign}
+      iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
       title="Cost over time"
-      description="Total spend per bucket (USD)."
+      description="Daily spend trend for the selected range"
+      summary={formatCostUsd(totalCost)}
       isEmpty={empty}
+      height={240}
     >
       <AreaChart
         data={data}
-        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        margin={{ top: 4, right: 4, left: -8, bottom: 0 }}
       >
-        <AreaGradient id="costFill" color="var(--chart-line)" opacity={0.45} />
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
+        <AreaGradient id="costFill" color={COST_CHART_COLOR} opacity={0.28} />
+        <CartesianGrid
+          vertical={false}
+          stroke="var(--border)"
+          strokeOpacity={0.45}
+          strokeDasharray="4 4"
+        />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
-          {...axisProps}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tickLine={false}
+          axisLine={false}
+          dy={8}
         />
         <YAxis
           tickFormatter={(v) => formatCostUsd(Number(v))}
-          width={72}
-          {...axisProps}
+          width={64}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tickLine={false}
+          axisLine={false}
         />
         <Tooltip
-          contentStyle={tooltipStyle}
-          labelFormatter={(v) => formatBucket(String(v), bucket)}
-          formatter={(value) => [formatCostUsd(Number(value)), "Cost"]}
-          cursor={{ stroke: "var(--chart-line)", strokeWidth: 1, strokeOpacity: 0.5 }}
+          content={(props) => (
+            <CostChartTooltip
+              active={props.active}
+              payload={
+                props.payload as unknown as
+                  | Array<{ value?: number }>
+                  | undefined
+              }
+              label={props.label as string | undefined}
+              bucket={bucket}
+            />
+          )}
+          cursor={{
+            stroke: COST_CHART_COLOR,
+            strokeWidth: 1,
+            strokeOpacity: 0.35,
+            strokeDasharray: "4 4",
+          }}
         />
         <Area
           type="monotone"
           dataKey="cost"
-          stroke="var(--chart-line)"
-          strokeWidth={2.5}
+          stroke={COST_CHART_COLOR}
+          strokeWidth={2}
           fill="url(#costFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-line)" }}
+          activeDot={{
+            r: 4,
+            strokeWidth: 2,
+            stroke: "var(--card)",
+            fill: COST_CHART_COLOR,
+          }}
         />
       </AreaChart>
     </ChartCard>
@@ -327,56 +605,85 @@ export function RequestsOverTimeChart({
   });
 
   const empty = !hasActivity(data);
+  const totalRequests = data.reduce((sum, point) => sum + point.requests, 0);
+
+  const legend = !empty ? (
+    <div className="flex flex-wrap items-center justify-end gap-2.5 text-[10px] text-muted-foreground">
+      <span className="flex items-center gap-1.5">
+        <span
+          className="inline-block size-2 rounded-sm"
+          style={{ background: REQUEST_OK_COLOR }}
+        />
+        OK
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span
+          className="inline-block size-2 rounded-sm"
+          style={{ background: REQUEST_ERROR_COLOR }}
+        />
+        Errors
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span
+          className="inline-block size-2 rounded-sm"
+          style={{ background: REQUEST_RATE_LIMIT_COLOR }}
+        />
+        Rate limited
+      </span>
+    </div>
+  ) : undefined;
+
   return (
     <ChartCard
+      variant="clean"
+      icon={Activity}
+      iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
       title="Requests over time"
-      description="Request volume per bucket — failures and rate limits highlighted."
+      description="Request volume with failures and rate limits highlighted"
+      summary={numberFormatter.format(totalRequests)}
+      headerRight={legend}
       isEmpty={empty}
-      headerRight={!empty ? (
-        <div className="flex shrink-0 items-center gap-3 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-success)" }} />
-            OK
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-error)" }} />
-            Errors
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block size-2 rounded-sm" style={{ background: "var(--chart-warning)" }} />
-            Rate limited
-          </span>
-        </div>
-      ) : undefined}
+      height={240}
     >
       <BarChart
         data={rows}
-        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        margin={{ top: 4, right: 4, left: -8, bottom: 0 }}
       >
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
+        <CartesianGrid vertical={false} {...cleanGrid} />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
-          {...axisProps}
+          tick={cleanAxisTick}
+          tickLine={false}
+          axisLine={false}
+          dy={8}
         />
         <YAxis
           tickFormatter={(v) => numberFormatter.format(Number(v))}
           width={48}
-          {...axisProps}
+          tick={cleanAxisTick}
+          tickLine={false}
+          axisLine={false}
         />
         <Tooltip
-          contentStyle={tooltipStyle}
-          cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-          labelFormatter={(v) => formatBucket(String(v), bucket)}
-          formatter={(value, name) => [
-            numberFormatter.format(Number(value)),
-            REQUEST_SERIES_LABELS[String(name)] ?? String(name),
-          ]}
+          content={(props) => (
+            <RequestsChartTooltip
+              active={props.active}
+              payload={
+                props.payload as unknown as
+                  | Array<{ name?: string; value?: number; color?: string }>
+                  | undefined
+              }
+              label={props.label as string | undefined}
+              bucket={bucket}
+            />
+          )}
+          cursor={{ fill: "var(--muted)", opacity: 0.25 }}
         />
         <Bar
           dataKey="successful"
           stackId="a"
-          fill="var(--chart-success)"
+          fill={REQUEST_OK_COLOR}
           stroke="var(--card)"
           strokeWidth={1}
           radius={[0, 0, 0, 0]}
@@ -384,7 +691,7 @@ export function RequestsOverTimeChart({
         <Bar
           dataKey="other_errors"
           stackId="a"
-          fill="var(--chart-error)"
+          fill={REQUEST_ERROR_COLOR}
           stroke="var(--card)"
           strokeWidth={1}
           radius={[0, 0, 0, 0]}
@@ -392,7 +699,7 @@ export function RequestsOverTimeChart({
         <Bar
           dataKey="rate_limited"
           stackId="a"
-          fill="var(--chart-warning)"
+          fill={REQUEST_RATE_LIMIT_COLOR}
           stroke="var(--card)"
           strokeWidth={1}
           radius={[3, 3, 0, 0]}
@@ -410,47 +717,80 @@ export function LatencyTrendChart({
   bucket: Bucket;
 }) {
   const empty = !hasActivity(data);
+  const latencyPoints = data.filter((point) => point.avg_latency != null);
+  const avgLatency =
+    latencyPoints.length > 0
+      ? latencyPoints.reduce((sum, point) => sum + (point.avg_latency ?? 0), 0) /
+        latencyPoints.length
+      : 0;
+
   return (
     <ChartCard
+      variant="clean"
+      icon={Clock}
+      iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
       title="Latency trend"
-      description="Average upstream latency per bucket (ms)."
+      description="Average upstream latency for the selected range"
+      summary={`${numberFormatter.format(Math.round(avgLatency))} ms`}
       isEmpty={empty}
+      height={240}
     >
       <AreaChart
         data={data}
-        margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+        margin={{ top: 4, right: 4, left: -8, bottom: 0 }}
       >
-        <AreaGradient id="latencyFill" color="var(--chart-line)" opacity={0.30} />
-        <CartesianGrid vertical={false} stroke="var(--border)" strokeOpacity={0.6} />
+        <AreaGradient id="latencyFill" color={LATENCY_CHART_COLOR} opacity={0.28} />
+        <CartesianGrid vertical={false} {...cleanGrid} />
         <XAxis
           dataKey="bucket"
           tickFormatter={(v) => formatBucket(v, bucket)}
-          {...axisProps}
+          tick={cleanAxisTick}
+          tickLine={false}
+          axisLine={false}
+          dy={8}
         />
         <YAxis
           tickFormatter={(v) =>
             numberFormatter.format(Math.round(Number(v)))
           }
           width={56}
-          {...axisProps}
+          tick={cleanAxisTick}
+          tickLine={false}
+          axisLine={false}
         />
         <Tooltip
-          contentStyle={tooltipStyle}
-          labelFormatter={(v) => formatBucket(String(v), bucket)}
-          formatter={(value) => [
-            `${numberFormatter.format(Math.round(Number(value)))} ms`,
-            "Avg latency",
-          ]}
-          cursor={{ stroke: "var(--chart-line)", strokeWidth: 1, strokeOpacity: 0.4 }}
+          content={(props) => (
+            <LatencyChartTooltip
+              active={props.active}
+              payload={
+                props.payload as unknown as
+                  | Array<{ value?: number }>
+                  | undefined
+              }
+              label={props.label as string | undefined}
+              bucket={bucket}
+            />
+          )}
+          cursor={{
+            stroke: LATENCY_CHART_COLOR,
+            strokeWidth: 1,
+            strokeOpacity: 0.35,
+            strokeDasharray: "4 4",
+          }}
         />
         <Area
           type="monotone"
           dataKey="avg_latency"
-          stroke="var(--chart-line)"
-          strokeWidth={2.5}
+          stroke={LATENCY_CHART_COLOR}
+          strokeWidth={2}
           fill="url(#latencyFill)"
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 0, fill: "var(--chart-line)" }}
+          activeDot={{
+            r: 4,
+            strokeWidth: 2,
+            stroke: "var(--card)",
+            fill: LATENCY_CHART_COLOR,
+          }}
           connectNulls
         />
       </AreaChart>
@@ -458,21 +798,19 @@ export function LatencyTrendChart({
   );
 }
 
-const FAILURE_BAR_FILL = "var(--chart-error)";
-
 const STATUS_CODE_COLORS: Record<string, string> = {
-  "Rate limited (429)": "var(--chart-warning)",
-  "Client (4xx)": "var(--chart-error)",
-  "Server (5xx)": "var(--chart-5)",
-  "No response": "var(--chart-3)",
+  "Rate limited (429)": REQUEST_RATE_LIMIT_COLOR,
+  "Client (4xx)": REQUEST_ERROR_COLOR,
+  "Server (5xx)": "#6366f1",
+  "No response": "#64748b",
 };
 
 type FailureMode = "type" | "status" | "model";
 
 const FAILURE_DESCRIPTIONS: Record<FailureMode, string> = {
-  type: "Failed requests grouped by failure class.",
-  status: "Whose fault: throttling, your request, or the provider.",
-  model: "Share of each model's requests that failed.",
+  type: "Failed requests grouped by failure class",
+  status: "Throttling, client errors, and provider failures",
+  model: "Share of each model's requests that failed",
 };
 
 type FailureRow = {
@@ -518,100 +856,93 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
     }
   })();
 
+  const modeSelect = (
+    <Select value={mode} onValueChange={(v) => setMode(v as FailureMode)}>
+      <SelectTrigger
+        size="sm"
+        className="h-7 w-36 border-border/60 bg-background text-xs"
+        aria-label="Break down by"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="type">By type</SelectItem>
+        <SelectItem value="status">By status code</SelectItem>
+        <SelectItem value="model">By model</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
-      <CardHeader className="gap-1 pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
-              Failures
-            </CardTitle>
-            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">
-              {FAILURE_DESCRIPTIONS[mode]}
-            </CardDescription>
-          </div>
-          <Select
-            value={mode}
-            onValueChange={(v) => setMode(v as FailureMode)}
-          >
-            <SelectTrigger
-              size="sm"
-              className="h-7 w-36 text-xs"
-              aria-label="Break down by"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="type">By type</SelectItem>
-              <SelectItem value="status">By status code</SelectItem>
-              <SelectItem value="model">By model</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </CardHeader>
-      <CardContent className="pb-5 pt-1">
-        {rows.length === 0 ? (
-          <EmptyChart height={260} />
-        ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart
-              data={rows}
-              layout="vertical"
-              margin={{ top: 4, right: 12, left: 8, bottom: 4 }}
-            >
-              <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.6} />
-              <XAxis
-                type="number"
-                unit={isRate ? "%" : undefined}
-                allowDecimals={isRate}
-                tickFormatter={(v) =>
-                  isRate
-                    ? Number(v).toFixed(0)
-                    : numberFormatter.format(Number(v))
-                }
-                {...axisProps}
-              />
-              <YAxis
-                type="category"
-                dataKey="key"
-                width={140}
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                formatter={(value, _name, item) => {
-                  if (isRate) {
-                    const p = item?.payload as FailureRow | undefined;
-                    return [
-                      `${Number(value).toFixed(1)}%  (${numberFormatter.format(p?.errors ?? 0)} / ${numberFormatter.format(p?.requests ?? 0)})`,
-                      "Error rate",
-                    ];
-                  }
-                  return [numberFormatter.format(Number(value)), "Requests"];
-                }}
-              />
-              <Bar
-                dataKey="value"
-                fill={FAILURE_BAR_FILL}
-                radius={[0, 4, 4, 0]}
-              >
-                {rows.map((row) => (
-                  <Cell
-                    key={row.key}
-                    fill={row.fill ?? FAILURE_BAR_FILL}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </CardContent>
-    </Card>
+    <ChartCard
+      variant="clean"
+      icon={AlertTriangle}
+      iconClassName={
+        data.summary.error_count > 0
+          ? "bg-red-500/10 text-red-600 dark:text-red-400"
+          : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      }
+      title="Failures"
+      description={FAILURE_DESCRIPTIONS[mode]}
+      summary={numberFormatter.format(data.summary.error_count)}
+      headerRight={modeSelect}
+      isEmpty={rows.length === 0}
+      height={240}
+    >
+      <BarChart
+        data={rows}
+        layout="vertical"
+        margin={{ top: 4, right: 8, left: 4, bottom: 0 }}
+      >
+        <CartesianGrid horizontal={false} {...cleanGrid} />
+        <XAxis
+          type="number"
+          unit={isRate ? "%" : undefined}
+          allowDecimals={isRate}
+          tickFormatter={(v) =>
+            isRate
+              ? Number(v).toFixed(0)
+              : numberFormatter.format(Number(v))
+          }
+          tick={cleanAxisTick}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis
+          type="category"
+          dataKey="key"
+          width={132}
+          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tickLine={false}
+          axisLine={false}
+        />
+        <Tooltip
+          content={(props) => (
+            <FailuresChartTooltip
+              active={props.active}
+              payload={
+                props.payload as unknown as
+                  | Array<{ value?: number; payload?: FailureRow }>
+                  | undefined
+              }
+              label={props.label as string | undefined}
+              isRate={isRate}
+            />
+          )}
+          cursor={{ fill: "var(--muted)", opacity: 0.25 }}
+        />
+        <Bar
+          dataKey="value"
+          fill={FAILURE_BAR_FILL}
+          radius={[0, 4, 4, 0]}
+          barSize={18}
+        >
+          {rows.map((row) => (
+            <Cell key={row.key} fill={row.fill ?? FAILURE_BAR_FILL} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ChartCard>
   );
 }
 
@@ -673,108 +1004,127 @@ export function DimensionBreakdownChart({
     .sort((a, b) => b.value - a.value)
     .slice(0, 10);
 
+  const totalValue = source.reduce(
+    (sum, row) => sum + (isCost ? row.cost : row.requests),
+    0,
+  );
+  const summary = isCost
+    ? formatCostUsd(totalValue)
+    : numberFormatter.format(totalValue);
+  const barColor = isCost ? BREAKDOWN_COST_COLOR : BREAKDOWN_REQUESTS_COLOR;
+
+  const filterControls = (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <Select
+        value={measure}
+        onValueChange={(v) => setMeasure(v as Measure)}
+      >
+        <SelectTrigger
+          size="sm"
+          className="h-7 w-24 border-border/60 bg-background text-xs"
+          aria-label="Measure"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="cost">Cost</SelectItem>
+          <SelectItem value="requests">Requests</SelectItem>
+        </SelectContent>
+      </Select>
+      <Select
+        value={dimension}
+        onValueChange={(v) => setDimension(v as CostDimension)}
+      >
+        <SelectTrigger
+          size="sm"
+          className="h-7 w-32 border-border/60 bg-background text-xs"
+          aria-label="Group by"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="feature">Feature</SelectItem>
+          <SelectItem value="env">Environment</SelectItem>
+          <SelectItem value="model">Model</SelectItem>
+          <SelectItem value="provider">Provider</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
-      <CardHeader className="gap-1 pb-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <CardTitle className="text-sm font-semibold tracking-tight text-[#2C2C2C] dark:text-card-foreground">
-              {MEASURE_LABELS[measure]} by {DIMENSION_LABELS[dimension]}
-            </CardTitle>
-            <CardDescription className="text-xs text-[#999999] dark:text-muted-foreground">
-              {isCost
-                ? "Spend attributed by dimension (USD)."
-                : "Request volume attributed by dimension."}
-            </CardDescription>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Select
-              value={measure}
-              onValueChange={(v) => setMeasure(v as Measure)}
-            >
-              <SelectTrigger
-                size="sm"
-                className="h-7 w-24 text-xs"
-                aria-label="Measure"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cost">Cost</SelectItem>
-                <SelectItem value="requests">Requests</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={dimension}
-              onValueChange={(v) => setDimension(v as CostDimension)}
-            >
-              <SelectTrigger
-                size="sm"
-                className="h-7 w-32 text-xs"
-                aria-label="Group by"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="feature">Feature</SelectItem>
-                <SelectItem value="env">Environment</SelectItem>
-                <SelectItem value="model">Model</SelectItem>
-                <SelectItem value="provider">Provider</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="pb-5 pt-1">
-        {rows.length === 0 ? (
-          <EmptyChart height={260} />
-        ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart
-              data={rows}
-              layout="vertical"
-              margin={{ top: 4, right: 12, left: 8, bottom: 4 }}
-            >
-              <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.6} />
-              <XAxis
-                type="number"
-                allowDecimals={isCost}
-                tickFormatter={(v) =>
-                  isCost
-                    ? formatCostUsd(Number(v))
-                    : numberFormatter.format(Number(v))
-                }
-                {...axisProps}
-              />
-              <YAxis
-                type="category"
-                dataKey="key"
-                width={120}
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
-                formatter={(value) => [
-                  isCost
-                    ? formatCostUsd(Number(value))
-                    : numberFormatter.format(Number(value)),
-                  MEASURE_LABELS[measure],
-                ]}
-              />
-              <Bar
-                dataKey="value"
-                fill="var(--chart-bar)"
-                radius={[0, 4, 4, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </CardContent>
-    </Card>
+    <ChartCard
+      variant="clean"
+      icon={isCost ? DollarSign : Activity}
+      iconClassName={
+        isCost
+          ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+          : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+      }
+      title={`${MEASURE_LABELS[measure]} by ${DIMENSION_LABELS[dimension]}`}
+      description={
+        isCost
+          ? "Spend breakdown for the selected range"
+          : "Request volume breakdown for the selected range"
+      }
+      summary={summary}
+      headerRight={filterControls}
+      isEmpty={rows.length === 0}
+      height={240}
+    >
+      <BarChart
+        data={rows}
+        layout="vertical"
+        margin={{ top: 4, right: 8, left: 4, bottom: 0 }}
+      >
+        <CartesianGrid
+          horizontal={false}
+          stroke="var(--border)"
+          strokeOpacity={0.45}
+          strokeDasharray="4 4"
+        />
+        <XAxis
+          type="number"
+          allowDecimals={isCost}
+          tickFormatter={(v) =>
+            isCost
+              ? formatCostUsd(Number(v))
+              : numberFormatter.format(Number(v))
+          }
+          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis
+          type="category"
+          dataKey="key"
+          width={108}
+          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          tickLine={false}
+          axisLine={false}
+        />
+        <Tooltip
+          content={(props) => (
+            <BreakdownChartTooltip
+              active={props.active}
+              payload={
+                props.payload as unknown as
+                  | Array<{ value?: number }>
+                  | undefined
+              }
+              label={props.label as string | undefined}
+              measure={measure}
+            />
+          )}
+          cursor={{ fill: "var(--muted)", opacity: 0.25 }}
+        />
+        <Bar
+          dataKey="value"
+          fill={barColor}
+          radius={[0, 4, 4, 0]}
+          barSize={18}
+        />
+      </BarChart>
+    </ChartCard>
   );
 }

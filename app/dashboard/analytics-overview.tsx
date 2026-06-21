@@ -106,7 +106,7 @@ function FilterSelect({
     >
       <SelectTrigger
         size="sm"
-        className="h-7 w-32 rounded-md text-xs"
+        className="h-7 w-32 rounded-md border-border/60 bg-background text-xs"
         aria-label={label}
       >
         <SelectValue placeholder={label} />
@@ -143,7 +143,7 @@ export function AnalyticsOverview() {
     <div className="flex flex-col gap-8">
       {/* ── Sticky toolbar ── */}
       <div className="sticky top-14 z-10 -mx-1 px-1">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#CDB99F]/90 bg-[#FEFDFB]/90 px-4 py-3 shadow-sm shadow-black/3 backdrop-blur-md dark:border-border/60 dark:bg-card/85 dark:shadow-black/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md supports-backdrop-filter:bg-card/90">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
               <SlidersHorizontal className="size-3.5" />
@@ -190,7 +190,7 @@ export function AnalyticsOverview() {
             ) : null}
             <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
               <SelectTrigger
-                className="h-7 w-40 text-xs"
+                className="h-7 w-40 border-border/60 bg-background text-xs"
                 aria-label="Date range"
               >
                 <SelectValue />
@@ -270,11 +270,10 @@ function LoadingSkeleton() {
 
 function SectionLabel() {
   return (
-    <div className="flex items-start gap-3 border-b border-[#CDB99F] pb-4 dark:border-border/40">
-      <div className="mt-[3px] h-5 w-1 shrink-0 animate-pulse rounded-sm bg-[#D4C4B0] dark:bg-muted" />
+    <div className="border-b border-border/60 pb-3">
       <div className="flex flex-col gap-1.5">
-        <div className="h-3.5 w-28 animate-pulse rounded bg-[#EDE5DA] dark:bg-muted" />
-        <div className="h-2.5 w-44 animate-pulse rounded bg-[#EDE5DA] dark:bg-muted" />
+        <div className="h-3.5 w-28 animate-pulse rounded bg-muted/60" />
+        <div className="h-2.5 w-44 animate-pulse rounded bg-muted/40" />
       </div>
     </div>
   );
@@ -295,18 +294,15 @@ function Section({
 }) {
   return (
     <section id={id} className="flex scroll-mt-36 flex-col gap-5">
-      <div className="flex items-start gap-3.5 border-b border-[#CDB99F] pb-4 dark:border-border/40">
-        <div className="mt-[3px] h-5 w-1 shrink-0 rounded-sm bg-[#78350F] dark:bg-primary" />
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-[15px] font-semibold tracking-tight text-[#2C2C2C] dark:text-foreground">
-            {title}
-          </h2>
-          {description && (
-            <p className="text-xs leading-relaxed text-[#999999] dark:text-muted-foreground">
-              {description}
-            </p>
-          )}
-        </div>
+      <div className="border-b border-border/60 pb-3">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          {title}
+        </h2>
+        {description ? (
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
       </div>
       {children}
     </section>
