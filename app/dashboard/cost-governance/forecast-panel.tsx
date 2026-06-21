@@ -151,8 +151,8 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
   const models = snapshot.breakdown.by_model.filter((m) => m.spend_to_date > 0);
 
   return (
-    <Card className="relative overflow-hidden border-[#E0D4C4] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/30 to-transparent dark:via-primary/40" />
+    <Card className="relative overflow-hidden border-[#CDB99F] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/30 to-transparent dark:via-primary/40" />
       <CardContent className="flex flex-col gap-5 pt-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
@@ -231,9 +231,9 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#D4883B] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#D4883B] to-[#C4883B]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}

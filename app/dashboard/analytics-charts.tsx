@@ -228,9 +228,9 @@ function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -519,9 +519,9 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
   })();
 
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
@@ -674,9 +674,9 @@ export function DimensionBreakdownChart({
     .slice(0, 10);
 
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
       <CardHeader className="gap-1 pb-2">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">

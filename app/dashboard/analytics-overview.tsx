@@ -171,7 +171,7 @@ export function AnalyticsOverview() {
     <div className="flex flex-col gap-8">
       {/* ── Sticky toolbar ── */}
       <div className="sticky top-14 z-10 -mx-1 px-1">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E0D4C4]/90 bg-[#FEFDFB]/90 px-4 py-3 shadow-sm shadow-black/3 backdrop-blur-md dark:border-border/60 dark:bg-card/85 dark:shadow-black/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#CDB99F]/90 bg-[#FEFDFB]/90 px-4 py-3 shadow-sm shadow-black/3 backdrop-blur-md dark:border-border/60 dark:bg-card/85 dark:shadow-black/10">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
               <SlidersHorizontal className="size-3.5" />
@@ -298,7 +298,7 @@ function LoadingSkeleton() {
 
 function SectionLabel() {
   return (
-    <div className="flex items-start gap-3 border-b border-[#E0D4C4] pb-4 dark:border-border/40">
+    <div className="flex items-start gap-3 border-b border-[#CDB99F] pb-4 dark:border-border/40">
       <div className="mt-[3px] h-5 w-1 shrink-0 animate-pulse rounded-sm bg-[#D4C4B0] dark:bg-muted" />
       <div className="flex flex-col gap-1.5">
         <div className="h-3.5 w-28 animate-pulse rounded bg-[#EDE5DA] dark:bg-muted" />
@@ -323,8 +323,8 @@ function Section({
 }) {
   return (
     <section id={id} className="flex scroll-mt-36 flex-col gap-5">
-      <div className="flex items-start gap-3.5 border-b border-[#E0D4C4] pb-4 dark:border-border/40">
-        <div className="mt-[3px] h-5 w-1 shrink-0 rounded-sm bg-[#8B7355] dark:bg-primary" />
+      <div className="flex items-start gap-3.5 border-b border-[#CDB99F] pb-4 dark:border-border/40">
+        <div className="mt-[3px] h-5 w-1 shrink-0 rounded-sm bg-[#78350F] dark:bg-primary" />
         <div className="flex flex-col gap-0.5">
           <h2 className="text-[15px] font-semibold tracking-tight text-[#2C2C2C] dark:text-foreground">
             {title}

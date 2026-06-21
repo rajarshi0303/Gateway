@@ -46,9 +46,9 @@ export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
     status.limitUsd != null ? Math.max(status.spendUsd - status.limitUsd, 0) : 0;
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-[#E0D4C4] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/40 to-transparent dark:via-primary/50" />
+    <div className="group relative overflow-hidden rounded-xl border border-[#CDB99F] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/40 to-transparent dark:via-primary/50" />
 
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -154,9 +154,9 @@ export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#D4883B] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#D4883B] to-[#C4883B]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}

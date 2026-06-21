@@ -28,7 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 
 const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
-  anthropic: "bg-[#D4883B]",
+  anthropic: "bg-[#92400E]",
 };
 
 function StatusPill({ status }: { status: "ok" | "error" }) {
@@ -69,9 +69,9 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
         </div>
       </div>
 
-      <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
+      <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
 
         <CardContent className="p-0">
           {expensive.length === 0 ? (
@@ -82,7 +82,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-b border-[#E0D4C4] bg-[#F5F1ED] hover:bg-[#F5F1ED] dark:border-border/60 dark:bg-muted/30 dark:hover:bg-muted/30">
+                  <TableRow className="border-b border-[#CDB99F] bg-[#F0E8DE] hover:bg-[#F0E8DE] dark:border-border/60 dark:bg-muted/30 dark:hover:bg-muted/30">
                     <TableHead className="pl-6 text-[11px] font-semibold uppercase tracking-wider text-[#666666] dark:text-muted-foreground">
                       Time
                     </TableHead>
@@ -126,7 +126,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
                               PROVIDER_DOT[row.provider] ?? "bg-zinc-400",
                             )}
                           />
-                          <span className="max-w-[160px] truncate font-mono text-xs text-[#8B7355] dark:text-amber-400/80">
+                          <span className="max-w-[160px] truncate font-mono text-xs text-[#78350F] dark:text-amber-400/80">
                             {row.model}
                           </span>
                         </div>
@@ -140,7 +140,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
                       <TableCell className="text-right font-mono text-xs tabular-nums text-[#888888] dark:text-muted-foreground">
                         {numberFormatter.format(row.latency_ms)} ms
                       </TableCell>
-                      <TableCell className="pr-6 text-right font-mono text-xs font-semibold tabular-nums text-[#D4883B] dark:text-amber-400">
+                      <TableCell className="pr-6 text-right font-mono text-xs font-semibold tabular-nums text-[#92400E] dark:text-amber-400">
                         {formatCostUsd(row.cost_usd)}
                       </TableCell>
                     </TableRow>

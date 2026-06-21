@@ -16,7 +16,7 @@ const numberFormatter = new Intl.NumberFormat();
 
 const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
-  anthropic: "bg-[#D4883B]",
+  anthropic: "bg-[#92400E]",
 };
 
 export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
@@ -24,9 +24,9 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
   const max = by_provider[0]?.count ?? 0;
 
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F9F7F4] border-[#E0D4C4] dark:bg-card dark:border-border">
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/20 via-transparent to-transparent dark:from-primary/4" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#D4883B]/45 to-transparent dark:via-primary/60" />
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/25 bg-[#F7F3EE] border-[#CDB99F] dark:bg-card dark:border-border">
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
       <CardHeader>
         <CardTitle className="text-[15px] text-[#2C2C2C] dark:text-card-foreground">
           Rate limits by provider
@@ -45,7 +45,7 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-2 text-sm">
-              <AlertTriangle className="size-4 shrink-0 text-[#D4883B] dark:text-amber-400" />
+              <AlertTriangle className="size-4 shrink-0 text-[#92400E] dark:text-amber-400" />
               <span className="text-[#555555] dark:text-foreground">
                 <span className="font-semibold tabular-nums text-[#2C2C2C] dark:text-foreground">
                   {numberFormatter.format(total)}
@@ -80,7 +80,7 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EDE5DA] dark:bg-muted">
                       <div
-                        className="h-full rounded-full bg-[#D4883B] transition-all dark:bg-amber-500"
+                        className="h-full rounded-full bg-[#92400E] transition-all dark:bg-amber-500"
                         style={{ width: `${Math.max(share, 2)}%` }}
                       />
                     </div>
