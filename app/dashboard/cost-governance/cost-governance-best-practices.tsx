@@ -7,6 +7,17 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+
 const PRACTICES = [
   {
     icon: Bell,
@@ -38,24 +49,26 @@ export function CostGovernanceBestPractices() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-        <div className="flex items-start gap-3 border-b border-border/50 bg-brand-subtle/30 px-5 py-4 dark:bg-brand-subtle/10">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
-            <CircleDollarSign className="size-4" />
+      <Card className="rounded-lg gap-0 overflow-hidden py-0">
+        <CardHeader className="border-b border-border/50 bg-brand-subtle/30 dark:bg-brand-subtle/10">
+          <div className="flex items-start gap-3">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
+              <CircleDollarSign className="size-4" />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <CardTitle className="text-sm">
+                Enable enforcement before tuning policies
+              </CardTitle>
+              <CardDescription className="text-xs leading-relaxed">
+                The master toggle must be on for spend tracking, alerts, and
+                over-budget behavior to take effect. Save after each change —
+                settings apply to the next request immediately.
+              </CardDescription>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">
-              Enable enforcement before tuning policies
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              The master toggle must be on for spend tracking, alerts, and
-              over-budget behavior to take effect. Save after each change —
-              settings apply to the next request immediately.
-            </p>
-          </div>
-        </div>
+        </CardHeader>
 
-        <div className="grid divide-y divide-border/50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <CardContent className="grid divide-y divide-border/50 p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {PRACTICES.map((item) => {
             const Icon = item.icon;
             return (
@@ -72,22 +85,21 @@ export function CostGovernanceBestPractices() {
               </div>
             );
           })}
-        </div>
+        </CardContent>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/20 px-5 py-3">
+        <CardFooter className="justify-between gap-3 border-t border-border/50 bg-muted/20 py-3">
           <p className="text-[11px] text-muted-foreground">
             Per-request cost caps live in Guardrails — combine both for full
             coverage.
           </p>
-          <Link
-            href="/dashboard/guardrails"
-            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-foreground transition-colors hover:text-brand-strong"
-          >
-            Open guardrails
-            <ArrowUpRight className="size-3" />
-          </Link>
-        </div>
-      </div>
+          <Button variant="ghost" size="xs" asChild className="shrink-0 text-[11px]">
+            <Link href="/dashboard/guardrails">
+              Open guardrails
+              <ArrowUpRight className="size-3" />
+            </Link>
+          </Button>
+        </CardFooter>
+      </Card>
     </section>
   );
 }
