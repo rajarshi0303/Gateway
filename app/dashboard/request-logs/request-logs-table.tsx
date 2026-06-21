@@ -44,6 +44,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import {
+  governanceTableCellClass,
+  governanceTableHeadClass,
+} from "../cost-governance/governance-table-primitives";
 import { columns, type RequestLog, type RateLimitSnapshot, type RetryEvent } from "./columns";
 import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
@@ -241,7 +245,7 @@ async function fetchRequestLogs(
 
 function TableShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
       {children}
     </div>
   );
@@ -878,18 +882,13 @@ export function RequestLogsTable() {
                     {headerGroup.headers.map((header) => {
                       const canSort = header.column.getCanSort();
                       const sortDir = header.column.getIsSorted();
-                      const align = header.column.columnDef.meta?.align;
                       return (
                         <th
                           key={header.id}
                           className={cn(
-                            "h-10 border-b border-border bg-muted/90 px-3 align-middle text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase backdrop-blur-sm first:pl-4 last:pr-4",
-                            // Active sort column gets amber text so it's immediately
-                            // obvious which column is driving the current order.
-                            sortDir
-                              ? "text-brand-strong"
-                              : "text-muted-foreground",
-                            align === "right" ? "text-right" : "text-left",
+                            governanceTableHeadClass,
+                            "sticky top-0 z-10 border-b border-border/60 bg-muted/20 backdrop-blur-sm",
+                            sortDir && "text-foreground",
                           )}
                         >
                           {header.isPlaceholder ? null : canSort ? (
@@ -897,8 +896,7 @@ export function RequestLogsTable() {
                               type="button"
                               onClick={header.column.getToggleSortingHandler()}
                               className={cn(
-                                "group inline-flex items-center gap-1 transition-colors hover:text-brand-strong",
-                                align === "right" && "flex-row-reverse",
+                                "group inline-flex w-full items-center justify-start gap-1 text-left transition-colors hover:text-brand-strong",
                               )}
                             >
                               {flexRender(
@@ -934,7 +932,6 @@ export function RequestLogsTable() {
                   </tr>
                 ) : (
                   table.getRowModel().rows.map((row) => {
-                    const isError = row.original.status === "error";
                     return (
                       <tr
                         key={row.id}
@@ -947,24 +944,16 @@ export function RequestLogsTable() {
                           }
                         }}
                         className={cn(
-                          "group cursor-pointer outline-none transition-all duration-100",
-                          "odd:bg-transparent even:bg-muted/30",
+                          "group cursor-pointer outline-none transition-colors hover:bg-muted/20",
                           "focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-brand",
-                          // Error rows: persistent red left border so they're
-                          // immediately scannable without reading every cell.
-                          isError
-                            ? "[box-shadow:inset_3px_0_0_var(--destructive)] hover:bg-red-50/50 hover:[box-shadow:inset_3px_0_0_var(--destructive)] dark:hover:bg-red-950/20"
-                            : "hover:bg-brand-subtle/70 hover:[box-shadow:inset_3px_0_0_var(--brand-strong)] focus-visible:bg-brand-subtle focus-visible:[box-shadow:inset_3px_0_0_var(--brand)]",
                         )}
                       >
-                        {row.getVisibleCells().map((cell) => {
-                          const align = cell.column.columnDef.meta?.align;
-                          return (
+                        {row.getVisibleCells().map((cell) => (
                             <td
                               key={cell.id}
                               className={cn(
-                                "border-b border-border/60 px-3 py-2.5 align-middle whitespace-nowrap first:pl-4 last:pr-4",
-                                align === "right" && "text-right",
+                                governanceTableCellClass,
+                                "border-b border-border/50 whitespace-nowrap",
                               )}
                             >
                               {flexRender(
@@ -972,8 +961,7 @@ export function RequestLogsTable() {
                                 cell.getContext(),
                               )}
                             </td>
-                          );
-                        })}
+                          ))}
                       </tr>
                     );
                   })

@@ -1,13 +1,18 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { ChevronRight } from "lucide-react";
+import { Asterisk, ChevronRight, Sparkles, type LucideIcon } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn, formatCostUsd } from "@/lib/utils";
+import {
+  GovernanceStatusPill,
+  GovernanceTimeCell,
+  GovernanceTypeIcon,
+} from "../cost-governance/governance-table-primitives";
 
 // One limiter's state from the normalized rate_limit snapshot (migration 015).
 // resetAt is an absolute ISO timestamp (OpenAI durations + Anthropic RFC 3339
@@ -73,26 +78,24 @@ export type RequestLog = {
   routing_reason: string | null;
 };
 
-// Per-column layout hints consumed by the table renderer (right-align numerics,
-// keep header label aligned with its cells). TanStack types are augmented so
-// `meta.align` is type-checked at the column definition site.
+// Per-column layout hints consumed by the table renderer. TanStack types are
+// augmented so `meta.headerLabel` is type-checked at the column definition site.
 declare module "@tanstack/react-table" {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData, TValue> {
-    align?: "left" | "right";
     headerLabel?: string;
   }
 }
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-});
-
 const numberFormatter = new Intl.NumberFormat();
+
+const PROVIDER_META: Record<
+  string,
+  { icon: LucideIcon; label: string }
+> = {
+  openai: { icon: Sparkles, label: "OpenAI" },
+  anthropic: { icon: Asterisk, label: "Anthropic" },
+};
 
 function formatTokenCount(value: number): string {
   return value === 0 ? "—" : numberFormatter.format(value);
@@ -107,17 +110,97 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 
-function relativeTime(isoString: string): string {
-  const diffMs = Date.now() - new Date(isoString).getTime();
-  const s = Math.floor(diffMs / 1000);
-  if (s < 60) return `${s}s ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
-  return dateFormatter.format(new Date(isoString));
+function ProviderTypeCell({ provider }: { provider: string }) {
+  const meta = PROVIDER_META[provider] ?? { icon: Sparkles, label: provider };
+
+  return (
+    <GovernanceTypeIcon
+      icon={meta.icon}
+      className={
+        provider === "openai"
+          ? "text-emerald-600 dark:text-emerald-400"
+          : provider === "anthropic"
+            ? "text-orange-600 dark:text-orange-400"
+            : undefined
+      }
+    />
+  );
+}
+
+function ModelCell({
+  model,
+  provider,
+}: {
+  model: string;
+  provider: string;
+}) {
+  const providerLabel = PROVIDER_META[provider]?.label;
+
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
+        {model.slice(0, 1).toUpperCase()}
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="max-w-[180px] truncate font-mono text-sm font-medium text-foreground">
+                {model}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="font-mono">{model}</TooltipContent>
+          </Tooltip>
+          {providerLabel ? (
+            <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {providerLabel}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RequestStatusCell({
+  status,
+  providerStatusCode,
+  errorType,
+}: {
+  status: RequestLog["status"];
+  providerStatusCode: number | null;
+  errorType: string | null;
+}) {
+  const isOk = status === "ok";
+  const isRateLimited =
+    errorType === "rate_limit" || providerStatusCode === 429;
+
+  const label = isOk
+    ? "OK"
+    : isRateLimited
+      ? "Rate limited"
+      : providerStatusCode != null
+        ? String(providerStatusCode)
+        : "Error";
+
+  const tone = isOk
+    ? "success"
+    : isRateLimited
+      ? "warning"
+      : "danger";
+
+  const pill = <GovernanceStatusPill label={label} tone={tone} />;
+
+  if (providerStatusCode == null) return pill;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="inline-flex">{pill}</span>
+      </TooltipTrigger>
+      <TooltipContent>HTTP {providerStatusCode}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 // Pull a single key out of the metadata jsonb for its own column. jsonb can
@@ -155,76 +238,6 @@ function Chip({
     >
       {children}
     </span>
-  );
-}
-
-const Dot = ({ className }: { className?: string }) => (
-  <span className={cn("size-1.5 shrink-0 rounded-full", className)} />
-);
-
-// Brand-consistent provider identity: neutral chip + a provider-keyed color dot
-// so providers stay distinguishable without competing with the amber accent.
-const PROVIDER_DOT: Record<string, string> = {
-  openai: "bg-emerald-500",
-  anthropic: "bg-orange-500",
-};
-
-function ProviderBadge({ provider }: { provider: string }) {
-  return (
-    <Chip className="border-border bg-muted/40 capitalize text-foreground">
-      <Dot className={PROVIDER_DOT[provider] ?? "bg-zinc-400"} />
-      {provider}
-    </Chip>
-  );
-}
-
-// Status semantics: ok → emerald, rate-limit/429 → amber (back-pressure, not a
-// hard failure), everything else → red. The upstream HTTP code is shown on
-// errors when we have it (far more actionable than a generic "error").
-function StatusBadge({
-  status,
-  providerStatusCode,
-  errorType,
-}: {
-  status: RequestLog["status"];
-  providerStatusCode: number | null;
-  errorType: string | null;
-}) {
-  const isOk = status === "ok";
-  const isRateLimited =
-    errorType === "rate_limit" || providerStatusCode === 429;
-
-  const label = isOk
-    ? "OK"
-    : providerStatusCode != null
-      ? String(providerStatusCode)
-      : "error";
-
-  const tone = isOk
-    ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-    : isRateLimited
-      ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-      : "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400";
-
-  const dot = isOk
-    ? "bg-emerald-500"
-    : isRateLimited
-      ? "bg-amber-500"
-      : "bg-red-500";
-
-  const badge = (
-    <Chip className={cn("tabular-nums", tone)}>
-      <Dot className={dot} />
-      {label}
-    </Chip>
-  );
-
-  if (providerStatusCode == null) return badge;
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{badge}</TooltipTrigger>
-      <TooltipContent>HTTP {providerStatusCode}</TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -270,26 +283,19 @@ function RoutingCell({
 
 export const columns: ColumnDef<RequestLog>[] = [
   {
-    accessorKey: "started_at",
-    header: "Started",
-    enableHiding: false,
-    cell: ({ row }) => (
-      <div className="flex flex-col gap-0.5">
-        <span className="font-mono text-xs whitespace-nowrap text-foreground/80">
-          {dateFormatter.format(new Date(row.original.started_at))}
-        </span>
-        <span className="text-[10px] text-muted-foreground/60">
-          {relativeTime(row.original.started_at)}
-        </span>
-      </div>
-    ),
-  },
-  {
     accessorKey: "provider",
-    header: "Provider",
+    header: "Type",
     enableSorting: false,
     enableHiding: false,
-    cell: ({ row }) => <ProviderBadge provider={row.original.provider} />,
+    cell: ({ row }) => <ProviderTypeCell provider={row.original.provider} />,
+  },
+  {
+    accessorKey: "started_at",
+    header: "Time",
+    enableHiding: false,
+    cell: ({ row }) => (
+      <GovernanceTimeCell iso={row.original.started_at} />
+    ),
   },
   {
     accessorKey: "model",
@@ -297,16 +303,10 @@ export const columns: ColumnDef<RequestLog>[] = [
     enableSorting: false,
     enableHiding: false,
     cell: ({ row }) => (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="inline-block max-w-[180px] truncate rounded-md bg-muted/50 px-1.5 py-0.5 align-middle font-mono text-[11px] text-foreground/90">
-            {row.original.model}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent className="font-mono">
-          {row.original.model}
-        </TooltipContent>
-      </Tooltip>
+      <ModelCell
+        model={row.original.model}
+        provider={row.original.provider}
+      />
     ),
   },
   {
@@ -327,7 +327,7 @@ export const columns: ColumnDef<RequestLog>[] = [
     enableSorting: false,
     enableHiding: false,
     cell: ({ row }) => (
-      <StatusBadge
+      <RequestStatusCell
         status={row.original.status}
         providerStatusCode={row.original.provider_status_code}
         errorType={row.original.error_type}
@@ -337,9 +337,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "input_tokens",
     header: "Input",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums">
+      <span className="font-mono text-sm tabular-nums">
         {formatTokenCount(row.original.input_tokens)}
       </span>
     ),
@@ -347,9 +346,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "output_tokens",
     header: "Output",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums">
+      <span className="font-mono text-sm tabular-nums">
         {formatTokenCount(row.original.output_tokens)}
       </span>
     ),
@@ -357,9 +355,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "total_tokens",
     header: "Total tokens",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs font-medium tabular-nums">
+      <span className="font-mono text-sm font-medium tabular-nums">
         {formatTokenCount(row.original.total_tokens)}
       </span>
     ),
@@ -367,9 +364,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "cached_input_tokens",
     header: "Cached",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+      <span className="font-mono text-sm tabular-nums text-muted-foreground">
         {formatTokenCount(row.original.cached_input_tokens)}
       </span>
     ),
@@ -377,9 +373,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "reasoning_tokens",
     header: "Reasoning",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+      <span className="font-mono text-sm tabular-nums text-muted-foreground">
         {formatTokenCount(row.original.reasoning_tokens)}
       </span>
     ),
@@ -387,9 +382,8 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "cost_usd",
     header: "Cost",
-    meta: { align: "right" },
     cell: ({ row }) => (
-      <span className="font-mono text-xs font-medium tabular-nums">
+      <span className="font-mono text-sm font-medium tabular-nums">
         {formatCostUsd(row.original.cost_usd)}
       </span>
     ),
@@ -397,11 +391,10 @@ export const columns: ColumnDef<RequestLog>[] = [
   {
     accessorKey: "latency_ms",
     header: "Latency",
-    meta: { align: "right" },
     cell: ({ row }) => (
       <span
         className={cn(
-          "font-mono text-xs tabular-nums",
+          "font-mono text-sm tabular-nums",
           latencyTone(row.original.latency_ms),
         )}
       >
@@ -413,7 +406,6 @@ export const columns: ColumnDef<RequestLog>[] = [
     accessorKey: "retry_count",
     header: "Retries",
     enableSorting: false,
-    meta: { align: "right" },
     cell: ({ row }) => {
       const count = row.original.retry_count;
       if (count === 0) return <EmptyCell />;
@@ -508,9 +500,8 @@ export const columns: ColumnDef<RequestLog>[] = [
     header: () => null,
     enableSorting: false,
     enableHiding: false,
-    meta: { align: "right" },
     cell: () => (
-      <ChevronRight className="ml-auto size-3.5 text-muted-foreground/0 transition-all duration-150 group-hover:text-brand-strong/70 group-focus-visible:text-brand-strong" />
+      <ChevronRight className="size-3.5 text-muted-foreground/0 transition-all duration-150 group-hover:text-brand-strong/70 group-focus-visible:text-brand-strong" />
     ),
   },
 ];

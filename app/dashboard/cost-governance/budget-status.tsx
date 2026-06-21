@@ -1,17 +1,35 @@
 import {
   Activity,
   AlertTriangle,
+  ArrowRightLeft,
+  Ban,
+  Bell,
   CheckCircle2,
+  TrendingUp,
   TriangleAlert,
+  type LucideIcon,
 } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   ENFORCEMENT_POLICY_LABELS,
   type BudgetAction,
   type BudgetStatus,
 } from "@/lib/validations/budget";
+import {
+  GovernanceDataRow,
+  GovernanceDataTable,
+  GovernancePeriodCell,
+  GovernanceStatusPill,
+  GovernanceTimeCell,
+  GovernanceTypeIcon,
+  TableCell,
+  TableHead,
+  governanceTableCellClass,
+  governanceTableHeadClass,
+} from "./governance-table-primitives";
 
 function usd(n: number): string {
   return `$${n.toFixed(2)}`;
@@ -39,18 +57,28 @@ function getSpendTone(status: BudgetStatus): SpendTone {
   return "healthy";
 }
 
-export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
+export function BudgetStatusPanel({
+  status,
+  embedded = false,
+}: {
+  status: BudgetStatus;
+  embedded?: boolean;
+}) {
   const pct = status.usagePercent ?? 0;
   const tone = getSpendTone(status);
   const exceededBy =
     status.limitUsd != null ? Math.max(status.spendUsd - status.limitUsd, 0) : 0;
 
-  return (
-    <div className="group relative overflow-hidden rounded-xl border border-[#E0D4C4] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#F4E4D0]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/40 to-transparent dark:via-primary/50" />
+  const body = (
+    <>
+      {!embedded ? (
+        <>
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/40 to-transparent dark:via-primary/50" />
+        </>
+      ) : null}
 
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <div
               className={cn(
@@ -154,9 +182,9 @@ export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#D4883B] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#D4883B] to-[#C4883B]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -170,63 +198,164 @@ export function BudgetStatusPanel({ status }: { status: BudgetStatus }) {
             </p>
           </div>
         )}
+    </>
+  );
+
+  if (embedded) {
+    return <div className="relative">{body}</div>;
+  }
+
+  return (
+    <div className="group relative overflow-hidden rounded-lg border border-[#CDB99F] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
+      {body}
     </div>
   );
 }
 
 const RECENT_ACTIONS_LIMIT = 10;
 
+type ActionMeta = {
+  icon: LucideIcon;
+  label: string;
+  statusLabel: string;
+  statusTone: "success" | "warning" | "danger" | "neutral" | "info" | "scheduled";
+};
+
+function getActionMeta(action: BudgetAction): ActionMeta {
+  switch (action.action) {
+    case "alert_sent": {
+      const threshold = action.threshold ?? 0;
+      if (threshold >= 100) {
+        return {
+          icon: Bell,
+          label: "Threshold alert",
+          statusLabel: "Limit reached",
+          statusTone: "danger",
+        };
+      }
+      if (threshold >= 90) {
+        return {
+          icon: Bell,
+          label: "Threshold alert",
+          statusLabel: "Critical",
+          statusTone: "warning",
+        };
+      }
+      return {
+        icon: Bell,
+        label: "Threshold alert",
+        statusLabel: "Sent",
+        statusTone: "success",
+      };
+    }
+    case "forecast_alert":
+      return {
+        icon: TrendingUp,
+        label: "Forecast alert",
+        statusLabel: "Projected",
+        statusTone: "warning",
+      };
+    case "fallback_applied":
+      return {
+        icon: ArrowRightLeft,
+        label: "Fallback applied",
+        statusLabel: "Applied",
+        statusTone: "success",
+      };
+    case "request_blocked":
+      return {
+        icon: Ban,
+        label: "Request blocked",
+        statusLabel: "Blocked",
+        statusTone: "danger",
+      };
+    default:
+      return {
+        icon: Activity,
+        label: action.action.replace(/_/g, " "),
+        statusLabel: "Recorded",
+        statusTone: "neutral",
+      };
+  }
+}
+
 export function BudgetRecentActions({
   recentActions,
+  embedded = false,
 }: {
   recentActions: BudgetAction[];
+  embedded?: boolean;
 }) {
   const visible = recentActions.slice(0, RECENT_ACTIONS_LIMIT);
 
+  const table = (
+    <GovernanceDataTable
+      isEmpty={visible.length === 0}
+      emptyMessage="No budget actions yet — alerts and enforcement events appear here."
+      head={
+        <>
+          <TableHead className={governanceTableHeadClass}>Type</TableHead>
+          <TableHead className={governanceTableHeadClass}>Time</TableHead>
+          <TableHead className={governanceTableHeadClass}>Period</TableHead>
+          <TableHead className={governanceTableHeadClass}>Action</TableHead>
+          <TableHead className={governanceTableHeadClass}>Status</TableHead>
+        </>
+      }
+    >
+      {visible.map((action) => {
+        const meta = getActionMeta(action);
+        return (
+          <GovernanceDataRow key={action.id}>
+            <TableCell className={governanceTableCellClass}>
+              <GovernanceTypeIcon icon={meta.icon} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <GovernanceTimeCell iso={action.created_at} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <GovernancePeriodCell periodStart={action.period_start} />
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <span className="text-sm text-foreground">
+                {meta.label}
+                {action.threshold != null ? ` · ${action.threshold}%` : ""}
+              </span>
+            </TableCell>
+            <TableCell className={governanceTableCellClass}>
+              <GovernanceStatusPill
+                label={meta.statusLabel}
+                tone={meta.statusTone}
+              />
+            </TableCell>
+          </GovernanceDataRow>
+        );
+      })}
+    </GovernanceDataTable>
+  );
+
+  if (embedded) {
+    return table;
+  }
+
   return (
-    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+    <Card className="overflow-hidden rounded-lg border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
       <CardContent className="p-0">
-        <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-4 py-3">
+        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 bg-muted/20 px-4 py-3">
           <div className="flex items-center gap-2">
             <Activity className="size-4 text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">
-              Recent alerts &amp; actions
-            </span>
+            <CardTitle className="text-sm">Recent alerts &amp; actions</CardTitle>
           </div>
           {visible.length > 0 && (
-            <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <Badge variant="outline" className="text-[10px] font-medium">
               {visible.length}
               {recentActions.length > RECENT_ACTIONS_LIMIT
                 ? ` of ${recentActions.length}`
                 : ""}{" "}
               {visible.length === 1 ? "event" : "events"}
-            </span>
+            </Badge>
           )}
-        </div>
-        <div className="px-4 py-2">
-          {visible.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-border/60">
-              {visible.map((a) => (
-                <li
-                  key={a.id}
-                  className="flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/20"
-                >
-                  <span className="text-sm capitalize text-foreground">
-                    {a.action.replace(/_/g, " ")}
-                    {a.threshold != null ? ` — ${a.threshold}%` : ""}
-                  </span>
-                  <span className="truncate text-right text-xs text-muted-foreground">
-                    {a.detail ?? ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No budget actions yet — alerts and enforcement events appear here.
-            </p>
-          )}
-        </div>
+        </CardHeader>
+        <div className="p-4">{table}</div>
       </CardContent>
     </Card>
   );

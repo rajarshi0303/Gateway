@@ -52,7 +52,7 @@ export function CompareSummaryBar({
       </span>
       {fastest && (
         <span className="inline-flex items-center gap-1.5 text-foreground">
-          <Trophy className="size-3.5 text-amber-500" />
+          <Trophy className="size-3.5 text-brand-strong" />
           <span className="text-muted-foreground">Fastest:</span>
           <span className="font-medium">{fastest.label}</span>
           <span className="text-muted-foreground">({Math.round(fastest.latencyMs!)} ms)</span>

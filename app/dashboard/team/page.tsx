@@ -10,7 +10,6 @@ import {
   PendingInvitations,
   type InvitationRow,
 } from "./pending-invitations";
-import { TeamOverview } from "./team-overview";
 import { TeamRolesPanel } from "./team-roles-panel";
 
 type ClerkSystemRole = "org:admin" | "org:member";
@@ -60,7 +59,6 @@ export default async function TeamPage() {
     expiresAt: typeof i.expiresAt === "number" ? i.expiresAt : null,
   }));
 
-  const adminCount = members.filter((m) => m.role === "admin").length;
   const memberLabel = members.length === 1 ? "member" : "members";
 
   return (
@@ -79,12 +77,6 @@ export default async function TeamPage() {
       />
 
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        <TeamOverview
-          memberCount={members.length}
-          adminCount={adminCount}
-          pendingCount={pending.length}
-        />
-
         {/* ── Invite a user ── */}
         <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
           <div className="flex items-start gap-3 border-b border-border/60 bg-linear-to-r from-brand-subtle/30 via-transparent to-transparent px-6 py-5">

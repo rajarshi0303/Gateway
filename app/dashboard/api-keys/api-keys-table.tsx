@@ -17,7 +17,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -25,15 +24,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import {
-  Table,
-  TableBody,
+  GovernanceDataRow,
+  GovernanceDataTable,
+  GovernanceStatusPill,
+  GovernanceTimeCell,
+  GovernanceTypeIcon,
   TableCell,
   TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+  governanceTableCellClass,
+  governanceTableHeadClass,
+} from "../cost-governance/governance-table-primitives";
 import { revokeApiKey } from "./actions";
 import { CreateKeyDialog } from "./create-key-dialog";
 
@@ -46,61 +48,38 @@ export type ApiKeyRow = {
   lastUsedAt: string | null;
 };
 
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function timeAgo(iso: string | null): string {
-  if (!iso) return "Never used";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const ms = Date.now() - d.getTime();
-  if (ms < 60_000) return "just now";
-  if (ms < 3_600_000) return `${Math.floor(ms / 60_000)}m ago`;
-  if (ms < 86_400_000) return `${Math.floor(ms / 3_600_000)}h ago`;
-  const days = Math.floor(ms / 86_400_000);
-  if (days < 30) return `${days}d ago`;
-  return formatDate(iso);
-}
-
-function KeyStatusBadge({ lastUsedAt }: { lastUsedAt: string | null }) {
-  const used = lastUsedAt != null && !Number.isNaN(new Date(lastUsedAt).getTime());
+function keyStatus(lastUsedAt: string | null): {
+  label: string;
+  tone: "success" | "warning" | "neutral";
+} {
+  const used =
+    lastUsedAt != null && !Number.isNaN(new Date(lastUsedAt).getTime());
   const recent =
     used &&
     Date.now() - new Date(lastUsedAt).getTime() <= 7 * 86_400_000;
 
-  if (recent) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-          <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
-        </span>
-        Active
-      </span>
-    );
-  }
+  if (recent) return { label: "Active", tone: "success" };
+  if (used) return { label: "Idle", tone: "neutral" };
+  return { label: "Unused", tone: "warning" };
+}
 
-  if (used) {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <span className="size-1.5 rounded-full bg-muted-foreground/50" />
-        Idle
-      </span>
-    );
-  }
-
+function NameCell({ name }: { name: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-amber-200/80 bg-amber-50/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400">
-      <span className="size-1.5 rounded-full bg-amber-500/70" />
-      Unused
-    </span>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
+        {name.slice(0, 1).toUpperCase()}
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="truncate text-sm font-medium text-foreground">
+            {name}
+          </span>
+          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Key
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -120,9 +99,7 @@ function CopyKeyPreview({ prefix, last4 }: { prefix: string; last4: string }) {
 
   return (
     <div className="group/preview flex items-center gap-1.5">
-      <code className="rounded-md border border-border/50 bg-muted/40 px-2.5 py-1 font-mono text-xs text-muted-foreground">
-        {preview}
-      </code>
+      <code className="font-mono text-sm text-foreground">{preview}</code>
       <Button
         type="button"
         variant="ghost"
@@ -139,6 +116,14 @@ function CopyKeyPreview({ prefix, last4 }: { prefix: string; last4: string }) {
       </Button>
     </div>
   );
+}
+
+function LastUsedCell({ lastUsedAt }: { lastUsedAt: string | null }) {
+  if (!lastUsedAt || Number.isNaN(new Date(lastUsedAt).getTime())) {
+    return <span className="text-sm text-muted-foreground">Never used</span>;
+  }
+
+  return <GovernanceTimeCell iso={lastUsedAt} />;
 }
 
 function KeyRowActions({ row }: { row: ApiKeyRow }) {
@@ -264,83 +249,69 @@ export function ApiKeysTable({ rows }: { rows: ApiKeyRow[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-      <div className="hidden border-b border-border/50 bg-muted/20 px-5 py-2.5 sm:block">
-        <p className="text-[11px] text-muted-foreground">
-          Full secrets are shown once at creation. Only prefix and last four
-          digits are stored for display.
-        </p>
-      </div>
-      <Table>
-        <TableHeader>
-          <TableRow className="border-border/60 hover:bg-transparent">
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Name
-            </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Key
-            </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Status
-            </TableHead>
-            <TableHead className="hidden h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground md:table-cell">
-              Created
-            </TableHead>
-            <TableHead className="h-10 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-3">
+      <p className="hidden px-1 text-[11px] text-muted-foreground sm:block">
+        Full secrets are shown once at creation. Only prefix and last four digits
+        are stored for display.
+      </p>
+
+      <GovernanceDataTable
+        isEmpty={false}
+        emptyMessage="No API keys yet."
+        head={
+          <>
+            <TableHead className={governanceTableHeadClass}>Type</TableHead>
+            <TableHead className={governanceTableHeadClass}>Time</TableHead>
+            <TableHead className={governanceTableHeadClass}>Name</TableHead>
+            <TableHead className={governanceTableHeadClass}>Key</TableHead>
+            <TableHead className={governanceTableHeadClass}>Status</TableHead>
+            <TableHead className={cn(governanceTableHeadClass, "hidden md:table-cell")}>
               Last used
             </TableHead>
-            <TableHead className="h-10 w-12 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <TableHead className={governanceTableHeadClass}>
               <span className="sr-only">Actions</span>
             </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((row) => (
-            <TableRow
-              key={row.id}
-              className="group border-border/60 transition-colors hover:bg-muted/25"
-            >
-              <TableCell className="py-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-linear-to-br from-muted/60 to-muted/30 text-muted-foreground transition-colors group-hover:border-brand-border/40 group-hover:text-brand-strong">
-                    <KeyRound className="size-4" />
-                  </div>
-                  <span className="font-medium text-foreground">{row.name}</span>
-                </div>
+          </>
+        }
+      >
+        {rows.map((row) => {
+          const status = keyStatus(row.lastUsedAt);
+
+          return (
+            <GovernanceDataRow key={row.id} className="group">
+              <TableCell className={governanceTableCellClass}>
+                <GovernanceTypeIcon icon={KeyRound} />
               </TableCell>
-              <TableCell>
+              <TableCell className={governanceTableCellClass}>
+                <GovernanceTimeCell iso={row.createdAt} />
+              </TableCell>
+              <TableCell className={governanceTableCellClass}>
+                <NameCell name={row.name} />
+              </TableCell>
+              <TableCell className={governanceTableCellClass}>
                 <CopyKeyPreview prefix={row.keyPrefix} last4={row.last4} />
               </TableCell>
-              <TableCell>
-                <KeyStatusBadge lastUsedAt={row.lastUsedAt} />
+              <TableCell className={governanceTableCellClass}>
+                <GovernanceStatusPill
+                  label={status.label}
+                  tone={status.tone}
+                />
               </TableCell>
-              <TableCell className="hidden text-sm text-muted-foreground md:table-cell">
-                {formatDate(row.createdAt)}
+              <TableCell
+                className={cn(
+                  governanceTableCellClass,
+                  "hidden md:table-cell",
+                )}
+              >
+                <LastUsedCell lastUsedAt={row.lastUsedAt} />
               </TableCell>
-              <TableCell>
-                <span
-                  className={cn(
-                    "text-xs tabular-nums",
-                    row.lastUsedAt
-                      ? "text-foreground"
-                      : "text-muted-foreground",
-                  )}
-                  title={
-                    row.lastUsedAt
-                      ? new Date(row.lastUsedAt).toLocaleString()
-                      : undefined
-                  }
-                >
-                  {timeAgo(row.lastUsedAt)}
-                </span>
-              </TableCell>
-              <TableCell className="text-right">
+              <TableCell className={governanceTableCellClass}>
                 <KeyRowActions row={row} />
               </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+            </GovernanceDataRow>
+          );
+        })}
+      </GovernanceDataTable>
     </div>
   );
 }

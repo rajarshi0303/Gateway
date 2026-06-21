@@ -3,26 +3,26 @@
 import { useEffect, useState } from "react";
 import { Receipt } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   budgetPeriodsResponseSchema,
   type BudgetPeriod,
 } from "@/lib/validations/budget";
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+import {
+  GovernanceDataRow,
+  GovernanceDataTable,
+  GovernancePeriodCell,
+  GovernanceStatusPill,
+  GovernanceTimeCell,
+  GovernanceTypeIcon,
+  TableCell,
+  TableHead,
+  governanceTableCellClass,
+  governanceTableHeadClass,
+} from "./governance-table-primitives";
 
 const BILLING_HISTORY_LIMIT = 10;
-
-function formatPeriod(periodStart: string): string {
-  const [year, month] = periodStart.split("-");
-  const idx = Number(month) - 1;
-  const name = idx >= 0 && idx < 12 ? MONTHS[idx] : month;
-  return `${name} ${year}`;
-}
 
 function usd(n: number): string {
   return `$${n.toFixed(2)}`;
@@ -30,22 +30,20 @@ function usd(n: number): string {
 
 function BillingSkeleton() {
   return (
-    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] dark:bg-card">
-      <CardContent className="p-0">
-        <div className="border-b border-border/60 bg-muted/20 px-4 py-3">
-          <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-        </div>
-        <div className="space-y-3 px-4 py-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-8 animate-pulse rounded bg-muted/40" />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+      <div className="space-y-0 border-b border-border/60 bg-muted/20 px-5 py-3">
+        <Skeleton className="h-4 w-32" />
+      </div>
+      <div className="space-y-3 px-5 py-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    </div>
   );
 }
 
-export function BillingHistory() {
+export function BillingHistory({ embedded = false }: { embedded?: boolean }) {
   const [periods, setPeriods] = useState<BudgetPeriod[] | null>(null);
 
   useEffect(() => {
@@ -73,70 +71,61 @@ export function BillingHistory() {
 
   const visible = periods.slice(0, BILLING_HISTORY_LIMIT);
 
+  const table = (
+    <GovernanceDataTable
+      isEmpty={visible.length === 0}
+      emptyMessage="No billing periods yet — historical spend appears here after your first tracked month."
+      head={
+        <>
+          <TableHead className={governanceTableHeadClass}>Type</TableHead>
+          <TableHead className={governanceTableHeadClass}>Time</TableHead>
+          <TableHead className={governanceTableHeadClass}>Period</TableHead>
+          <TableHead className={governanceTableHeadClass}>Spend</TableHead>
+          <TableHead className={governanceTableHeadClass}>Status</TableHead>
+        </>
+      }
+    >
+      {visible.map((period) => (
+        <GovernanceDataRow key={period.period_start}>
+          <TableCell className={governanceTableCellClass}>
+            <GovernanceTypeIcon icon={Receipt} />
+          </TableCell>
+          <TableCell className={governanceTableCellClass}>
+            <GovernanceTimeCell iso={period.period_start} dateOnly />
+          </TableCell>
+          <TableCell className={governanceTableCellClass}>
+            <GovernancePeriodCell periodStart={period.period_start} />
+          </TableCell>
+          <TableCell className={governanceTableCellClass}>
+            <span className="text-sm font-medium tabular-nums text-foreground">
+              {usd(period.spend_usd)}
+            </span>
+          </TableCell>
+          <TableCell className={governanceTableCellClass}>
+            <GovernanceStatusPill
+              label={period.over_budget ? "Over budget" : "Within budget"}
+              tone={period.over_budget ? "danger" : "success"}
+            />
+          </TableCell>
+        </GovernanceDataRow>
+      ))}
+    </GovernanceDataTable>
+  );
+
+  if (embedded) {
+    return table;
+  }
+
   return (
-    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+    <Card className="rounded-lg gap-0 overflow-hidden py-0 shadow-sm">
       <CardContent className="p-0">
-        <div className="flex items-center justify-between border-b border-border/60 bg-muted/20 px-4 py-3">
+        <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 bg-muted/20 px-4 py-3">
           <div className="flex items-center gap-2">
             <Receipt className="size-4 text-muted-foreground" />
-            <span className="text-sm font-semibold text-foreground">Billing history</span>
+            <CardTitle className="text-sm">Billing history</CardTitle>
           </div>
-          {visible.length > 0 && (
-            <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              {visible.length}
-              {periods.length > BILLING_HISTORY_LIMIT
-                ? ` of ${periods.length}`
-                : ""}{" "}
-              {visible.length === 1 ? "period" : "periods"}
-            </span>
-          )}
-        </div>
-
-        {visible.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            No billing periods yet — historical spend appears here after your first
-            tracked month.
-          </p>
-        ) : (
-          <div className="overflow-x-auto px-4 py-2">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="pb-2 text-left font-semibold">Month</th>
-                  <th className="pb-2 text-right font-semibold">Spend</th>
-                  <th className="pb-2 text-right font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((p) => (
-                  <tr
-                    key={p.period_start}
-                    className="border-b border-border/60 transition-colors last:border-0 hover:bg-muted/20"
-                  >
-                    <td className="py-2.5 text-sm text-foreground">
-                      {formatPeriod(p.period_start)}
-                    </td>
-                    <td className="py-2.5 text-right font-mono text-sm tabular-nums text-foreground">
-                      {usd(p.spend_usd)}
-                    </td>
-                    <td className="py-2.5 text-right">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-                          p.over_budget
-                            ? "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300"
-                            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
-                        )}
-                      >
-                        {p.over_budget ? "Over budget" : "Within budget"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        </CardHeader>
+        <div className="p-4">{table}</div>
       </CardContent>
     </Card>
   );

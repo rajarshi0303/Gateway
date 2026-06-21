@@ -1,22 +1,4 @@
-import { Activity, KeyRound, ShieldOff, Zap } from "lucide-react";
-
-import { StatCard } from "@/components/dashboard/stat-card";
-import type { ApiKeyRow } from "./api-keys-table";
-
-const SEVEN_DAYS_MS = 7 * 86_400_000;
-
-function computeStats(rows: ApiKeyRow[]) {
-  const now = Date.now();
-  const activeCount = rows.length;
-  const usedRecently = rows.filter((r) => {
-    if (!r.lastUsedAt) return false;
-    const t = new Date(r.lastUsedAt).getTime();
-    return !Number.isNaN(t) && now - t <= SEVEN_DAYS_MS;
-  }).length;
-  const neverUsed = rows.filter((r) => !r.lastUsedAt).length;
-
-  return { activeCount, usedRecently, neverUsed };
-}
+import { KeyRound } from "lucide-react";
 
 export function ApiKeysSetupBanner() {
   return (
@@ -44,51 +26,6 @@ export function ApiKeysSetupBanner() {
           </span>
         </div>
       </div>
-    </div>
-  );
-}
-
-export function ApiKeysOverview({ rows }: { rows: ApiKeyRow[] }) {
-  const { activeCount, usedRecently, neverUsed } = computeStats(rows);
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <StatCard
-        size="compact"
-        accent="indigo"
-        label="Active keys"
-        value={String(activeCount)}
-        icon={KeyRound}
-        hint="Gateway credentials scoped to your organization"
-      />
-      <StatCard
-        size="compact"
-        accent="emerald"
-        label="Used this week"
-        value={String(usedRecently)}
-        icon={Activity}
-        hint="Keys with traffic in the last 7 days"
-        delta={
-          usedRecently > 0
-            ? { label: "Live", tone: "good" }
-            : activeCount > 0
-              ? { label: "Idle", tone: "neutral" }
-              : undefined
-        }
-      />
-      <StatCard
-        size="compact"
-        accent="amber"
-        label="Never used"
-        value={String(neverUsed)}
-        icon={neverUsed > 0 ? ShieldOff : Zap}
-        hint={
-          neverUsed > 0
-            ? "Rotate or revoke keys you no longer need"
-            : "All keys have seen at least one request"
-        }
-        status={neverUsed > 2 ? "warning" : "ok"}
-      />
     </div>
   );
 }

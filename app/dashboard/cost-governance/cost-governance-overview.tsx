@@ -10,6 +10,13 @@ import {
 } from "lucide-react";
 
 import { StatCard } from "@/components/dashboard/stat-card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   ENFORCEMENT_POLICY_LABELS,
@@ -49,30 +56,31 @@ export function headerBadge(
 
 export function CostGovernanceSetupBanner() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-      <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="rounded-lg gap-0 py-0 shadow-sm">
+      <CardContent className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-amber-200/70 bg-amber-50 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
             <CircleDollarSign className="size-4" />
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="text-sm">
               Enable budget enforcement to protect spend at scale
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            </CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
               Without enforcement, every request passes through unchecked — no
               monthly caps, threshold alerts, or over-budget policies are applied.
-            </p>
+            </CardDescription>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/20 px-3 py-2">
+        <Badge
+          variant="outline"
+          className="shrink-0 gap-2 border-dashed px-3 py-1.5 text-xs font-medium text-muted-foreground"
+        >
           <span className="size-1.5 rounded-full bg-amber-500" />
-          <span className="text-xs font-medium text-muted-foreground">
-            Enforcement inactive
-          </span>
-        </div>
-      </div>
-    </div>
+          Enforcement inactive
+        </Badge>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -214,7 +222,7 @@ const TONE_STYLES = {
 
 export function CostGovernancePipeline() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
       <div className="border-b border-border/50 bg-muted/20 px-5 py-3.5">
         <p className="text-xs font-semibold text-foreground">
           Cost enforcement pipeline
@@ -234,7 +242,7 @@ export function CostGovernancePipeline() {
               <div key={step.label} className="flex flex-1 items-center gap-1">
                 <div
                   className={cn(
-                    "flex min-w-0 flex-1 flex-col gap-1 rounded-xl border px-3 py-2.5 transition-colors",
+                    "flex min-w-0 flex-1 flex-col gap-1 rounded-lg border px-3 py-2.5 transition-colors",
                     styles.node,
                   )}
                 >

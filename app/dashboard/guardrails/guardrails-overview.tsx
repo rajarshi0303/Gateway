@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import { cn } from "@/lib/utils";
 import type {
   GuardrailSettings,
@@ -85,6 +85,8 @@ export function GuardrailsSetupBanner() {
   );
 }
 
+const MAX_GUARDRAIL_TYPES = 5;
+
 export function GuardrailsOverview({
   settings,
   violations,
@@ -95,54 +97,62 @@ export function GuardrailsOverview({
   const active = countActiveGuardrails(settings);
   const { today, week, blocked } = computeViolationStats(violations);
   const engineOn = settings.enabled;
+  const coverageRate = Math.round((active / MAX_GUARDRAIL_TYPES) * 100);
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard
-        size="compact"
-        accent="indigo"
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricOverviewCard
         label="Active guardrails"
         value={String(active)}
         icon={ShieldCheck}
-        hint="Safety, privacy, and usage rules currently enforced"
-        delta={
+        iconClassName={
           engineOn && active > 0
-            ? { label: "Live", tone: "good" }
+            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
             : engineOn
-              ? { label: "None configured", tone: "neutral" }
-              : { label: "Off", tone: "neutral" }
+              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
         }
-        status={engineOn && active > 0 ? "ok" : engineOn ? "warning" : "ok"}
+        valueClassName={
+          engineOn && active === 0
+            ? "text-amber-600 dark:text-amber-500"
+            : undefined
+        }
+        progress={engineOn ? coverageRate : undefined}
+        progressClassName={
+          coverageRate >= 100 ? "bg-emerald-500" : undefined
+        }
+        hint="Safety, privacy, and usage rules currently enforced"
       />
-      <StatCard
-        size="compact"
-        accent="emerald"
+      <MetricOverviewCard
         label="Violations today"
         value={String(today)}
         icon={Activity}
-        hint="Actions logged in the last 24 hours"
-        delta={
-          today === 0
-            ? { label: "Clean", tone: "good" }
-            : { label: `${today} today`, tone: "neutral" }
+        iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        valueClassName={
+          today === 0 ? "text-emerald-600 dark:text-emerald-500" : undefined
         }
+        hint="Actions logged in the last 24 hours"
       />
-      <StatCard
-        size="compact"
-        accent="violet"
+      <MetricOverviewCard
         label="This week"
         value={String(week)}
         icon={Shield}
+        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
         hint={`Rolling 7-day violation count (last ${RECENT_VIOLATIONS_LIMIT} shown below)`}
       />
-      <StatCard
-        size="compact"
-        accent="amber"
+      <MetricOverviewCard
         label="Blocked requests"
         value={String(blocked)}
         icon={Ban}
+        iconClassName={
+          blocked > 0
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+        }
+        valueClassName={
+          blocked > 0 ? "text-amber-600 dark:text-amber-500" : undefined
+        }
         hint={`Hard blocks in the most recent ${RECENT_VIOLATIONS_LIMIT} violations`}
-        status={blocked > 0 ? "warning" : "ok"}
       />
     </div>
   );

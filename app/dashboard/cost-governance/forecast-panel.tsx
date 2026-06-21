@@ -4,7 +4,17 @@ import { useEffect, useState } from "react";
 import { TrendingUp } from "lucide-react";
 
 import { StatCard } from "@/components/dashboard/stat-card";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import {
   forecastResponseSchema,
@@ -40,39 +50,66 @@ const METHOD_LABEL: Record<string, string> = {
 
 type Status = "loading" | "ready" | "empty" | "error";
 
-function ForecastSkeleton() {
+function ForecastSkeleton({ embedded = false }: { embedded?: boolean }) {
+  const inner = (
+    <div className="flex flex-col gap-5">
+      <Skeleton className="h-4 w-2/3" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-24 rounded-lg" />
+        ))}
+      </div>
+      <Skeleton className="h-2.5 w-full rounded-full" />
+    </div>
+  );
+
+  if (embedded) return inner;
+
   return (
-    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] dark:bg-card">
-      <CardContent className="flex flex-col gap-5 pt-5">
-        <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse rounded-xl border border-border/40 bg-muted/30"
-            />
-          ))}
-        </div>
-        <div className="h-2.5 animate-pulse rounded-full bg-muted" />
-      </CardContent>
+    <Card className="rounded-lg overflow-hidden border-border/60">
+      <CardContent className="flex flex-col gap-5 pt-5">{inner}</CardContent>
     </Card>
   );
 }
 
-function PanelShell({ children }: { children: React.ReactNode }) {
+function PanelShell({
+  children,
+  embedded = false,
+}: {
+  children: React.ReactNode;
+  embedded?: boolean;
+}) {
+  const inner = (
+    <>
+      <div className="flex size-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40">
+        <TrendingUp className="size-4 text-muted-foreground" />
+      </div>
+      {children}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex flex-col items-center gap-2 py-8 text-center">{inner}</div>
+    );
+  }
+
   return (
-    <Card className="overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+    <Card className="rounded-lg overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
       <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-        <div className="flex size-10 items-center justify-center rounded-xl border border-border/60 bg-muted/40">
-          <TrendingUp className="size-4 text-muted-foreground" />
-        </div>
-        {children}
+        {inner}
       </CardContent>
     </Card>
   );
 }
 
-export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
+export function ForecastPanel({
+  enabled = true,
+  embedded = false,
+}: {
+  enabled?: boolean;
+  embedded?: boolean;
+}) {
   const [status, setStatus] = useState<Status>("loading");
   const [snapshot, setSnapshot] = useState<ForecastSnapshot | null>(null);
 
@@ -104,11 +141,11 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
     };
   }, []);
 
-  if (status === "loading") return <ForecastSkeleton />;
+  if (status === "loading") return <ForecastSkeleton embedded={embedded} />;
 
   if (status === "error") {
     return (
-      <PanelShell>
+      <PanelShell embedded={embedded}>
         <p className="text-sm font-medium text-foreground">
           Couldn&apos;t load the forecast
         </p>
@@ -122,7 +159,7 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
 
   if (status === "empty" || !snapshot) {
     return (
-      <PanelShell>
+      <PanelShell embedded={embedded}>
         <p className="text-sm font-medium text-foreground">No forecast yet</p>
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
           {enabled
@@ -150,20 +187,23 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
   const providers = snapshot.breakdown.by_provider.filter((p) => p.spend_to_date > 0);
   const models = snapshot.breakdown.by_model.filter((m) => m.spend_to_date > 0);
 
-  return (
-    <Card className="relative overflow-hidden border-[#E0D4C4] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#D4883B]/30 to-transparent dark:via-primary/40" />
-      <CardContent className="flex flex-col gap-5 pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
-            {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a
-            projection from usage so far, not actual spend.
-          </p>
-          <span className="rounded-full border border-brand-border/50 bg-brand-subtle/50 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
+  const content = (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
+          {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a
+          projection from usage so far, not actual spend.
+        </p>
+        {!embedded ? (
+          <Badge
+            variant="outline"
+            className="border-brand-border/50 bg-brand-subtle/50 text-[10px] font-semibold text-brand-strong"
+          >
             Updated daily
-          </span>
-        </div>
+          </Badge>
+        ) : null}
+      </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
@@ -208,7 +248,7 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
         </div>
 
         {limit != null && pct != null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/10 px-4 py-3">
+          <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/10 px-4 py-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
                 Projected budget usage
@@ -231,9 +271,9 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#D4883B] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#D4883B] to-[#C4883B]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -285,7 +325,17 @@ export function ForecastPanel({ enabled = true }: { enabled?: boolean }) {
             ) : null}
           </div>
         ) : null}
-      </CardContent>
+    </div>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <Card className="relative overflow-hidden rounded-lg border-[#CDB99F] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/30 to-transparent dark:via-primary/40" />
+      <CardContent className="flex flex-col gap-5 pt-5">{content}</CardContent>
     </Card>
   );
 }
@@ -302,39 +352,40 @@ function BreakdownTable({
   rows: BreakdownRow[];
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/50">
+    <div className="overflow-hidden rounded-lg border border-border/50">
       <div className="border-b border-border/50 bg-muted/20 px-4 py-2.5">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {title}
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border/60 bg-muted/10 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              <th className="px-4 py-2.5 font-semibold">{firstCol}</th>
-              <th className="px-4 py-2.5 text-right font-semibold">Spend so far</th>
-              <th className="px-4 py-2.5 text-right font-semibold">Projected</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr
-                key={r.key}
-                className="border-b border-border/40 transition-colors last:border-0 hover:bg-muted/20"
-              >
-                <td className="px-4 py-2.5 font-mono text-xs text-foreground">{r.name}</td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-xs text-muted-foreground">
-                  {usd(r.spend)}
-                </td>
-                <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-foreground">
-                  {usd(r.projected)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="text-[11px] font-semibold uppercase tracking-wider">
+              {firstCol}
+            </TableHead>
+            <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider">
+              Spend so far
+            </TableHead>
+            <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider">
+              Projected
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => (
+            <TableRow key={r.key}>
+              <TableCell className="font-mono text-xs">{r.name}</TableCell>
+              <TableCell className="text-right tabular-nums text-xs text-muted-foreground">
+                {usd(r.spend)}
+              </TableCell>
+              <TableCell className="text-right tabular-nums text-xs font-medium">
+                {usd(r.projected)}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }

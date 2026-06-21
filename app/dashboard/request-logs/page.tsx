@@ -5,8 +5,6 @@ import { ScrollText } from "lucide-react";
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import { RequestLogsBestPractices } from "./request-logs-best-practices";
-import { RequestLogsOverview } from "./request-logs-overview";
 import { RequestLogsTable } from "./request-logs-table";
 
 const DAY_MS = 86_400_000;
@@ -51,23 +49,7 @@ export default async function RequestLogsPage() {
       />
 
       <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        <RequestLogsOverview />
-
-        <section className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3 px-1">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2.5">
-                <ScrollText className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  Request history
-                </h2>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Server-paginated audit trail — filters sync to the URL for sharing
-              </p>
-            </div>
-          </div>
-
+        <section>
           <Suspense
             fallback={
               <div className="h-96 animate-pulse rounded-xl border border-border/60 bg-muted/40" />
@@ -76,8 +58,6 @@ export default async function RequestLogsPage() {
             <RequestLogsTable />
           </Suspense>
         </section>
-
-        <RequestLogsBestPractices />
       </div>
     </main>
   );

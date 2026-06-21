@@ -5,10 +5,7 @@ import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { ApiKeysTable, type ApiKeyRow } from "./api-keys-table";
-import {
-  ApiKeysOverview,
-  ApiKeysSetupBanner,
-} from "./api-keys-overview";
+import { ApiKeysSetupBanner } from "./api-keys-overview";
 import { ApiKeysQuickStart } from "./api-keys-quick-start";
 import { ApiKeysSecurityPanel } from "./api-keys-security";
 
@@ -85,7 +82,7 @@ export default async function ApiKeysPage() {
           </div>
         ) : (
           <>
-            {!hasKeys ? <ApiKeysSetupBanner /> : <ApiKeysOverview rows={rows} />}
+            {!hasKeys && <ApiKeysSetupBanner />}
 
             <section className="flex flex-col gap-3">
               <div className="flex items-center gap-2.5 px-1">
