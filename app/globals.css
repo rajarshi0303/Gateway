@@ -46,6 +46,10 @@
   --color-brand-subtle: var(--brand-subtle);
   --color-brand-border: var(--brand-border);
   --color-brand-glow: var(--brand-glow);
+  --color-midnight: var(--midnight);
+  --color-midnight-deep: var(--midnight-deep);
+  --color-midnight-elevated: var(--midnight-elevated);
+  --color-midnight-surface: var(--midnight-surface);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -57,11 +61,11 @@
 
 :root {
   --background: oklch(0.988 0.004 240);
-  --foreground: oklch(0.16 0.02 250);
+  --foreground: oklch(0.14 0.025 258);
   --card: oklch(1 0.002 240);
-  --card-foreground: oklch(0.16 0.02 250);
+  --card-foreground: oklch(0.14 0.025 258);
   --popover: oklch(1 0.002 240);
-  --popover-foreground: oklch(0.16 0.02 250);
+  --popover-foreground: oklch(0.14 0.025 258);
   --primary: oklch(0.52 0.14 230);
   --primary-foreground: oklch(0.99 0.01 220);
   --secondary: oklch(0.965 0.008 240);
@@ -101,51 +105,65 @@
   --brand-subtle: oklch(0.96 0.028 210);
   --brand-border: oklch(0.82 0.07 210);
   --brand-glow: oklch(0.62 0.14 210 / 40%);
+  /* Light mode — ink (unused in light, mirrors foreground hue) */
+  --midnight: oklch(0.988 0.004 240);
+  --midnight-deep: oklch(0.982 0.006 240);
+  --midnight-elevated: oklch(1 0.002 240);
+  --midnight-surface: oklch(0.965 0.006 240);
 }
 
 .dark {
-  --background: oklch(0.13 0.018 250);
-  --foreground: oklch(0.97 0.006 240);
-  --card: oklch(0.18 0.022 250);
-  --card-foreground: oklch(0.97 0.006 240);
-  --popover: oklch(0.18 0.022 250);
-  --popover-foreground: oklch(0.97 0.006 240);
-  --primary: oklch(0.72 0.13 195);
-  --primary-foreground: oklch(0.13 0.02 250);
-  --secondary: oklch(0.24 0.02 250);
-  --secondary-foreground: oklch(0.97 0.006 240);
-  --muted: oklch(0.24 0.018 250);
-  --muted-foreground: oklch(0.68 0.02 240);
-  --accent: oklch(0.26 0.025 240);
-  --accent-foreground: oklch(0.97 0.006 240);
+  /*
+   * Axion Midnight — blue-black base tuned for electric cyan accents.
+   * Hue ~258 keeps blacks cool (infra-grade) without fighting cyan ~195–230.
+   */
+  --midnight: oklch(0.105 0.024 258);
+  --midnight-deep: oklch(0.082 0.020 258);
+  --midnight-elevated: oklch(0.145 0.028 258);
+  --midnight-surface: oklch(0.175 0.030 256);
+
+  --background: var(--midnight);
+  --foreground: oklch(0.96 0.010 240);
+  --card: var(--midnight-elevated);
+  --card-foreground: oklch(0.96 0.010 240);
+  --popover: oklch(0.155 0.028 258);
+  --popover-foreground: oklch(0.96 0.010 240);
+  --primary: oklch(0.74 0.13 195);
+  --primary-foreground: oklch(0.10 0.022 258);
+  --secondary: oklch(0.19 0.026 256);
+  --secondary-foreground: oklch(0.96 0.010 240);
+  --muted: var(--midnight-surface);
+  --muted-foreground: oklch(0.62 0.028 250);
+  --accent: oklch(0.20 0.032 255);
+  --accent-foreground: oklch(0.96 0.010 240);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0.01 240 / 11%);
-  --input: oklch(1 0.01 240 / 14%);
-  --ring: oklch(0.68 0.12 195);
-  --chart-1: oklch(0.72 0.13 195);
-  --chart-2: oklch(0.62 0.14 230);
-  --chart-3: oklch(0.78 0.1 195);
-  --chart-4: oklch(0.52 0.12 250);
-  --chart-5: oklch(0.38 0.06 250);
+  --border: oklch(0.58 0.045 258 / 14%);
+  --input: oklch(0.58 0.045 258 / 18%);
+  --ring: oklch(0.70 0.12 195);
+  --chart-1: oklch(0.74 0.13 195);
+  --chart-2: oklch(0.64 0.14 230);
+  --chart-3: oklch(0.80 0.10 195);
+  --chart-4: oklch(0.54 0.12 258);
+  --chart-5: oklch(0.40 0.06 258);
   --chart-success: oklch(0.72 0.17 155);
   --chart-error: oklch(0.62 0.20 25);
   --chart-warning: oklch(0.72 0.14 75);
-  --chart-line: oklch(0.72 0.13 195);
-  --chart-bar: oklch(0.58 0.14 230);
-  --sidebar: oklch(0.15 0.02 250);
-  --sidebar-foreground: oklch(0.97 0.006 240);
-  --sidebar-primary: oklch(0.72 0.13 195);
-  --sidebar-primary-foreground: oklch(0.13 0.02 250);
-  --sidebar-accent: oklch(0.24 0.022 250);
-  --sidebar-accent-foreground: oklch(0.97 0.006 240);
-  --sidebar-border: oklch(1 0.01 240 / 10%);
-  --sidebar-ring: oklch(0.68 0.12 195);
-  --brand: oklch(0.72 0.13 195);
-  --brand-strong: oklch(0.80 0.10 195);
-  --brand-foreground: oklch(0.13 0.02 250);
-  --brand-subtle: oklch(0.55 0.14 230 / 18%);
-  --brand-border: oklch(0.72 0.13 195 / 42%);
-  --brand-glow: oklch(0.72 0.13 195 / 35%);
+  --chart-line: oklch(0.74 0.13 195);
+  --chart-bar: oklch(0.60 0.14 230);
+  --sidebar: var(--midnight-deep);
+  --sidebar-foreground: oklch(0.96 0.010 240);
+  --sidebar-primary: oklch(0.74 0.13 195);
+  --sidebar-primary-foreground: oklch(0.10 0.022 258);
+  --sidebar-accent: oklch(0.17 0.028 256);
+  --sidebar-accent-foreground: oklch(0.96 0.010 240);
+  --sidebar-border: oklch(0.58 0.045 258 / 12%);
+  --sidebar-ring: oklch(0.70 0.12 195);
+  --brand: oklch(0.74 0.13 195);
+  --brand-strong: oklch(0.82 0.10 195);
+  --brand-foreground: oklch(0.10 0.022 258);
+  --brand-subtle: oklch(0.55 0.14 230 / 16%);
+  --brand-border: oklch(0.74 0.13 195 / 38%);
+  --brand-glow: oklch(0.74 0.13 195 / 32%);
 }
 
 @layer base {
@@ -177,15 +195,16 @@
 }
 
 .dark .docs-shell {
+  background-color: var(--midnight);
   background-image:
     radial-gradient(
       ellipse 80% 50% at 50% -20%,
-      oklch(0.28 0.06 210 / 34%),
+      oklch(0.20 0.08 210 / 26%),
       transparent
     ),
     radial-gradient(
       ellipse 60% 40% at 100% 0%,
-      oklch(0.25 0.05 220 / 22%),
+      oklch(0.16 0.06 230 / 18%),
       transparent
     );
 }
@@ -241,20 +260,21 @@
 }
 
 .dark .dashboard-shell {
+  background-color: var(--midnight);
   background-image:
     radial-gradient(
       ellipse 90% 55% at 50% -15%,
-      oklch(0.26 0.06 210 / 36%),
+      oklch(0.20 0.08 210 / 28%),
       transparent
     ),
     radial-gradient(
       ellipse 50% 35% at 100% 10%,
-      oklch(0.24 0.05 220 / 22%),
+      oklch(0.16 0.06 230 / 16%),
       transparent
     ),
     radial-gradient(
       ellipse 40% 30% at 0% 80%,
-      oklch(0.22 0.035 200 / 14%),
+      oklch(0.14 0.05 258 / 22%),
       transparent
     );
 }
@@ -273,9 +293,10 @@
 }
 
 .dark .sidebar-shell {
+  background-color: var(--midnight-deep);
   box-shadow:
-    inset -1px 0 0 oklch(1 0.01 240 / 8%),
-    4px 0 24px oklch(0 0 0 / 18%);
+    inset -1px 0 0 oklch(0.58 0.045 258 / 14%),
+    4px 0 28px oklch(0.05 0.02 258 / 55%);
 }
 
 /* Axion axis shimmer — top edge accent */
@@ -310,10 +331,11 @@
 }
 
 .dark .dashboard-header {
+  background-color: oklch(0.105 0.024 258 / 82%);
   box-shadow:
-    inset 0 -1px 0 oklch(1 0.01 240 / 7%),
-    inset 0 1px 0 oklch(0.72 0.13 195 / 12%),
-    0 1px 0 oklch(0 0 0 / 22%);
+    inset 0 -1px 0 oklch(0.58 0.045 258 / 14%),
+    inset 0 1px 0 oklch(0.74 0.13 195 / 14%),
+    0 1px 0 oklch(0.05 0.02 258 / 50%);
 }
 
 /* Premium card lift on dashboard surfaces */
@@ -333,12 +355,15 @@
 }
 
 .dark .axion-card {
-  box-shadow: 0 1px 2px oklch(0 0 0 / 30%);
+  box-shadow:
+    0 1px 2px oklch(0.05 0.02 258 / 50%),
+    0 0 0 1px oklch(0.58 0.045 258 / 10%);
 }
 
 .dark .axion-card:hover {
   border-color: var(--brand-border);
   box-shadow:
-    0 8px 28px oklch(0 0 0 / 35%),
-    0 0 36px -10px var(--brand-glow);
+    0 8px 32px oklch(0.05 0.02 258 / 65%),
+    0 0 0 1px oklch(0.74 0.13 195 / 22%),
+    0 0 40px -10px var(--brand-glow);
 }

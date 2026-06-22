@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SignUpButton, Show } from "@clerk/nextjs";
 
+import { AxionLogo } from "@/components/axion-logo";
 import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
@@ -14,7 +15,7 @@ export default function Home() {
       <div className="axion-grid pointer-events-none absolute inset-0" />
 
       {/* Vignette */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,oklch(0.16_0.02_250/4%)_100%)] dark:bg-[radial-gradient(ellipse_at_center,transparent_35%,oklch(0_0_0/45%)_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,oklch(0.14_0.025_258/4%)_100%)] dark:bg-[radial-gradient(ellipse_at_center,transparent_35%,oklch(0.05_0.022_258/72%)_100%)]" />
 
       <div className="relative z-10">
         <SiteHeader variant="marketing" />
@@ -29,9 +30,7 @@ export default function Home() {
           Launching soon
         </span>
 
-        <h1 className="max-w-3xl bg-linear-to-b from-foreground via-foreground/90 to-brand bg-clip-text text-5xl font-semibold leading-[1.05] tracking-tight text-transparent sm:text-7xl">
-          Axion
-        </h1>
+        <AxionLogo size="hero" className="max-w-3xl" />
 
         <p className="mt-4 max-w-2xl text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl">
           AI Infrastructure for{" "}
@@ -72,7 +71,7 @@ export default function Home() {
 
       <footer className="relative z-10 px-8 py-6 text-center text-xs text-muted-foreground sm:px-16">
         &copy; {new Date().getFullYear()}{" "}
-        <span className="font-medium text-brand-strong">Axion</span>. All rights
+        <AxionLogo size="xs" className="inline font-medium" />. All rights
         reserved.
       </footer>
     </div>

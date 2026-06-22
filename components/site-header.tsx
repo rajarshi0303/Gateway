@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignInButton, SignUpButton, SignOutButton, Show } from "@clerk/nextjs";
 
+import { AxionLogoLink } from "@/components/axion-logo";
 import { cn } from "@/lib/utils";
 
 function navLink(active: boolean) {
@@ -34,12 +35,7 @@ export function SiteHeader({
       )}
     >
       <div className="flex items-center gap-6">
-        <Link
-          href="/"
-          className="text-lg font-semibold tracking-tight text-foreground"
-        >
-          Ax<span className="text-brand-strong">ion</span>
-        </Link>
+        <AxionLogoLink href="/" size="md" />
         <nav className="flex items-center gap-4">
           <Show when="signed-in">
             <Link

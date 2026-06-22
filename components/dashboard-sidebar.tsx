@@ -9,7 +9,7 @@ import {
   UserCog,
 } from "lucide-react";
 
-import { ProductMark } from "@/components/dashboard/product-mark";
+import { AxionLogo, AxionLogomark } from "@/components/axion-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -75,13 +75,11 @@ export function DashboardSidebar({
           href="/dashboard"
           className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <ProductMark label={orgName} size="md" />
+          <AxionLogomark size="md" />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold leading-tight text-foreground transition-colors group-hover:text-brand-strong">
+            <AxionLogo size="sm" className="leading-tight" />
+            <span className="truncate text-[11px] font-medium text-muted-foreground">
               {orgName}
-            </span>
-            <span className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Ax<span className="text-brand-strong">ion</span>
             </span>
           </div>
         </Link>
