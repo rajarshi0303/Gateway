@@ -6,9 +6,12 @@ export default function DocsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="docs-shell flex min-h-screen flex-col bg-background font-sans">
-      <SiteHeader variant="app" />
-      <div className="flex flex-1 flex-col">{children}</div>
+    <div className="docs-shell relative flex min-h-screen flex-col overflow-hidden bg-background font-sans">
+      <div className="axion-grid pointer-events-none absolute inset-0 opacity-50" />
+      <div className="relative z-10">
+        <SiteHeader variant="app" />
+      </div>
+      <div className="relative z-10 flex flex-1 flex-col">{children}</div>
     </div>
   );
 }

@@ -68,7 +68,7 @@ const STATUS_BORDER: Record<StatStatus, string> = {
 
 const ACCENT_ICON_BG: Record<StatAccent, string> = {
   amber:
-    "bg-[#EDD9C8] border border-[#D4BCA8] dark:bg-amber-950/40 dark:border-amber-800/50",
+    "bg-brand-subtle border border-brand-border/60 dark:bg-brand-subtle dark:border-brand-border/50",
   emerald:
     "bg-[#D9E8DC] border border-[#C8E0D0] dark:bg-emerald-950/40 dark:border-emerald-800/50",
   violet:
@@ -80,7 +80,7 @@ const ACCENT_ICON_BG: Record<StatAccent, string> = {
 };
 
 const ACCENT_ICON_COLOR: Record<StatAccent, string> = {
-  amber: "text-[#92400E] dark:text-amber-400",
+  amber: "text-brand-strong dark:text-brand",
   emerald: "text-[#2A9D6F] dark:text-emerald-400",
   violet: "text-[#7C5FA8] dark:text-violet-400",
   sky: "text-[#3B8DA8] dark:text-sky-400",
@@ -89,16 +89,16 @@ const ACCENT_ICON_COLOR: Record<StatAccent, string> = {
 };
 
 const ACCENT_CARD_BORDER: Record<StatAccent, string> = {
-  amber: "border-[#D4BCA8] dark:border-amber-900/40",
+  amber: "border-brand-border/50 dark:border-brand-border/40",
   emerald: "border-[#C8E0D0] dark:border-emerald-900/40",
   violet: "border-[#DCC8E8] dark:border-violet-900/40",
   sky: "border-[#C4D8E8] dark:border-sky-900/40",
   indigo: "border-[#D0CCEC] dark:border-indigo-900/40",
-  default: "border-[#CDB99F] dark:border-border",
+  default: "border-border dark:border-border",
 };
 
 const ACCENT_GRADIENT: Record<StatAccent, string> = {
-  amber: "from-[#EDD9C8]/35 dark:from-amber-900/15",
+  amber: "from-brand-subtle/50 dark:from-brand-subtle/30",
   emerald: "from-[#D9E8DC]/35 dark:from-emerald-900/15",
   violet: "from-[#E8D9F0]/35 dark:from-violet-900/15",
   sky: "from-[#D8EAF4]/35 dark:from-sky-900/15",
@@ -107,7 +107,7 @@ const ACCENT_GRADIENT: Record<StatAccent, string> = {
 };
 
 const ACCENT_SHIMMER: Record<StatAccent, string> = {
-  amber: "via-[#92400E]/35 dark:via-[#92400E]/40",
+  amber: "via-brand/40 dark:via-brand/50",
   emerald: "via-[#2A9D6F]/35 dark:via-emerald-500/40",
   violet: "via-[#7C5FA8]/35 dark:via-violet-500/40",
   sky: "via-[#3B8DA8]/35 dark:via-sky-500/40",
@@ -116,7 +116,7 @@ const ACCENT_SHIMMER: Record<StatAccent, string> = {
 };
 
 const ACCENT_ORB: Record<StatAccent, string> = {
-  amber: "bg-[#92400E]/18",
+  amber: "bg-brand-glow",
   emerald: "bg-[#2A9D6F]/14",
   violet: "bg-[#7C5FA8]/14",
   sky: "bg-[#3B8DA8]/14",
@@ -147,8 +147,8 @@ export function StatCard({
     return (
       <Card
         className={cn(
-          "group relative overflow-hidden gap-0 py-0 transition-all duration-200",
-          "bg-[#FEFDFB] dark:bg-card",
+          "group relative overflow-hidden gap-0 py-0 transition-all duration-200 axion-card",
+          "bg-card dark:bg-card",
           "hover:border-border hover:shadow-sm dark:hover:shadow-black/15",
           flagged ? STATUS_BORDER[status] : ACCENT_CARD_BORDER[accent],
         )}
@@ -227,8 +227,8 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden gap-0 transition-all duration-200",
-        "bg-[#FEFDFB] dark:bg-card",
+        "group relative overflow-hidden gap-0 transition-all duration-200 axion-card",
+        "bg-card dark:bg-card",
         "hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/20",
         hero ? "py-6" : "py-5",
         flagged ? STATUS_BORDER[status] : ACCENT_CARD_BORDER[accent],
@@ -323,7 +323,7 @@ export function StatCard({
 
         {/* Row 3 — hint separated by a warm rule */}
         {hint && (
-          <div className="border-t border-[#CDB99F]/70 pt-2.5 dark:border-border/40">
+          <div className="border-t border-border/40 pt-2.5 dark:border-border/40">
             <span className="text-[11px] leading-relaxed text-[#999999] dark:text-muted-foreground/80">
               {hint}
             </span>

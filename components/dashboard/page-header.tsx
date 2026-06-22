@@ -23,12 +23,12 @@ export function DashboardPageHeader({
   actions,
 }: DashboardPageHeaderProps) {
   return (
-    <div className="relative border-b border-border/60 bg-linear-to-br from-brand-subtle/50 via-background to-background px-6 py-5 sm:px-8">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.97_0.04_85/35%),transparent_55%)] dark:bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.28_0.06_55/30%),transparent_55%)]" />
+    <div className="axion-shimmer-top relative border-b border-border/60 bg-linear-to-br from-brand-subtle/60 via-background to-background px-6 py-5 sm:px-8">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.97_0.045_210/40%),transparent_55%)] dark:bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.28_0.065_210/35%),transparent_55%)]" />
       <div className="relative flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-border/70 bg-linear-to-br from-brand-subtle to-brand-subtle/50 shadow-sm shadow-brand-border/30">
-            <Icon className="size-5 text-brand-strong" />
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-brand-border/60 bg-linear-to-br from-brand-subtle via-background to-brand-subtle/40 shadow-sm shadow-brand-glow/30 ring-1 ring-brand-border/20">
+            <Icon className="size-5 text-brand-strong dark:text-brand" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

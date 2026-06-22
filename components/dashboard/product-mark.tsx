@@ -20,7 +20,7 @@ export function ProductMark({
   return (
     <div
       className={cn(
-        "relative flex shrink-0 items-center justify-center bg-linear-to-br from-brand via-brand-strong to-brand-strong font-bold text-white shadow-sm ring-1 ring-brand-border/40",
+        "relative flex shrink-0 items-center justify-center bg-linear-to-br from-cyan-500 via-brand to-blue-600 font-bold text-white shadow-md shadow-brand-glow/50 ring-1 ring-brand-border/50",
         sizeClasses[size],
         className,
       )}

@@ -69,7 +69,7 @@ export function DashboardSidebar({
   const initials = getInitials(userName) || "U";
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
+    <Sidebar collapsible="icon" className="sidebar-shell border-r border-sidebar-border/80">
       <SidebarHeader className="border-b border-sidebar-border/60 pb-3">
         <Link
           href="/dashboard"
@@ -81,7 +81,7 @@ export function DashboardSidebar({
               {orgName}
             </span>
             <span className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              AI Gateway
+              Ax<span className="text-brand-strong">ion</span>
             </span>
           </div>
         </Link>
@@ -103,7 +103,7 @@ export function DashboardSidebar({
                   return (
                     <SidebarMenuItem key={item.href} className="relative">
                       {isActive ? (
-                        <span className="pointer-events-none absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand shadow-[0_0_8px_var(--brand)] group-data-[collapsible=icon]:hidden" />
+                        <span className="pointer-events-none absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-linear-to-b from-brand to-brand-strong shadow-[0_0_10px_var(--brand-glow)] group-data-[collapsible=icon]:hidden" />
                       ) : null}
                       <SidebarMenuButton
                         asChild
@@ -112,7 +112,7 @@ export function DashboardSidebar({
                         className={cn(
                           "h-9 rounded-lg transition-all group-data-[collapsible=icon]:justify-center",
                           isActive
-                            ? "bg-brand-subtle font-medium text-brand-strong shadow-sm shadow-brand-border/20 hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand"
+                            ? "bg-brand-subtle/80 font-medium text-brand-strong shadow-sm ring-1 ring-brand-border/30 hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand"
                             : "text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground",
                         )}
                       >

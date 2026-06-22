@@ -472,7 +472,7 @@ await openai.chat.completions.create({
     usage: {
       title: "Usage",
       description:
-        "Save x-gateway-request-id for AI Gateway support and x-request-id when escalating with OpenAI or Anthropic.",
+        "Save x-gateway-request-id for Axion support and x-request-id when escalating with OpenAI or Anthropic.",
       code: `${CLIENT}
 
 const { data, response } = await openai.chat.completions
@@ -499,7 +499,7 @@ Dashboard → API Keys → Create key → copy ag_live_…`,
     },
     usage: {
       description:
-        "Install the OpenAI SDK, point it at the gateway URL, and send a chat completion.",
+        "Install the OpenAI SDK, point it at your Axion URL, and send a chat completion.",
       code: `npm install openai
 
 import OpenAI from "openai";
@@ -553,7 +553,7 @@ AI_GATE_API_URL=http://localhost:5000/openai/v1`,
     },
     usage: {
       description:
-        "Pass the gateway URL and key when constructing the OpenAI client.",
+        "Pass your Axion URL and API key when constructing the OpenAI client.",
       code: `import OpenAI from "openai";
 
 const openai = new OpenAI({

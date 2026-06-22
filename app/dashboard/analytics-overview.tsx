@@ -339,7 +339,7 @@ function AnalyticsContent({
             label="Total cost"
             value={formatCostUsd(summary.total_cost)}
             icon={DollarSign}
-            iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            iconClassName="bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40"
             hint="Upstream spend for the selected range"
           />
           <MetricOverviewCard
@@ -347,7 +347,7 @@ function AnalyticsContent({
             value={numberFormatter.format(summary.total_requests)}
             icon={Activity}
             iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            hint="Gateway traffic in the selected period"
+            hint="API traffic in the selected period"
           />
           <MetricOverviewCard
             label="Error rate"

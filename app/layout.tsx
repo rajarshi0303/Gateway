@@ -22,8 +22,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Gate",
-  description: "Multi-tenant API gateway for LLM providers.",
+  title: "Axion — AI Infrastructure for Modern Applications",
+  description:
+    "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
 };
 
 export default function RootLayout({

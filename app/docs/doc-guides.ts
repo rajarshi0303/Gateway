@@ -201,7 +201,7 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   "cost-calculation": {
-    what: "How AI Gateway turns token counts into cost_usd using per-model rates — returned in API responses and stored on each log row.",
+    what: "How Axion turns token counts into cost_usd using per-model rates — returned in API responses and stored on each log row.",
     does: [
       "Applies separate input, output, and cached-input rates per model.",
       "Includes reasoning tokens in output billing for OpenAI o-series / GPT-5.",
@@ -235,7 +235,7 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
     how: [
       "Use .withResponse() on the SDK or read response headers after a call.",
-      "Save x-gateway-request-id when contacting AI Gateway support.",
+      "Save x-gateway-request-id when contacting Axion support.",
       "Save upstream x-request-id when escalating with OpenAI or Anthropic.",
     ],
   },

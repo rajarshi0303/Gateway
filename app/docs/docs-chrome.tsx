@@ -58,7 +58,7 @@ export function DocsQuickstartHero() {
         aria-hidden
       />
       <p className="relative text-[11px] font-semibold uppercase tracking-widest text-brand-strong">
-        AI Gateway
+        Axion
       </p>
       <h2 className="relative mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
         Ship AI features without rebuilding infrastructure
@@ -72,7 +72,7 @@ export function DocsQuickstartHero() {
         <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
           responses
         </code>{" "}
-        endpoints. Point the official SDK at your gateway URL — get logging,
+        endpoints. Point the official SDK at your Axion URL — get logging,
         cost tracking, guardrails, and multi-provider routing without changing
         your application code.
       </p>

@@ -10,15 +10,12 @@ function navLink(active: boolean) {
   return cn(
     "text-sm font-medium transition-colors",
     active
-      ? "text-black dark:text-zinc-50"
-      : "text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50",
+      ? "text-brand-strong dark:text-brand"
+      : "text-muted-foreground hover:text-brand-strong dark:hover:text-brand",
   );
 }
 
-// Shared top navigation for the public surfaces (landing + docs). The links and
-// auth buttons live here so the two never drift apart; `variant` only changes
-// the outer bar styling — transparent and floating over the marketing hero, or
-// a sticky bordered bar for docs.
+// Shared top navigation for public surfaces (landing + docs).
 export function SiteHeader({
   variant = "marketing",
 }: {
@@ -32,16 +29,16 @@ export function SiteHeader({
       className={cn(
         "z-30 flex items-center justify-between",
         isApp
-          ? "sticky top-0 border-b border-border bg-background/80 px-6 py-3 backdrop-blur sm:px-10"
+          ? "axion-shimmer-top sticky top-0 border-b border-border/60 bg-background/85 px-6 py-3 backdrop-blur-xl sm:px-10"
           : "relative px-8 py-6 sm:px-16",
       )}
     >
       <div className="flex items-center gap-6">
         <Link
           href="/"
-          className="text-lg font-semibold tracking-tight text-black dark:text-zinc-50"
+          className="text-lg font-semibold tracking-tight text-foreground"
         >
-          AI Gateway
+          Ax<span className="text-brand-strong">ion</span>
         </Link>
         <nav className="flex items-center gap-4">
           <Show when="signed-in">
@@ -61,19 +58,19 @@ export function SiteHeader({
       <div className="flex items-center gap-4">
         <Show when="signed-out">
           <SignInButton forceRedirectUrl="/dashboard">
-            <button className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50">
+            <button className="text-sm font-medium text-muted-foreground transition-colors hover:text-brand-strong dark:hover:text-brand">
               Sign in
             </button>
           </SignInButton>
           <SignUpButton forceRedirectUrl="/dashboard">
-            <button className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-black dark:hover:bg-zinc-200">
+            <button className="rounded-full bg-linear-to-r from-brand to-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-md shadow-brand-glow/35 transition-all hover:brightness-110">
               Sign up
             </button>
           </SignUpButton>
         </Show>
         <Show when="signed-in">
           <SignOutButton redirectUrl="/">
-            <button className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50">
+            <button className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Logout
             </button>
           </SignOutButton>

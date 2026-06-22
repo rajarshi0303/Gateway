@@ -646,7 +646,7 @@ export function DocsView() {
       <Section
         id="install"
         title="Install the SDK"
-        description="AI Gateway speaks the OpenAI API natively. Any official OpenAI SDK works as-is."
+        description="Axion speaks the OpenAI API natively. Any official OpenAI SDK works as-is."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Use the official OpenAI package for your language. Python and Node.js
@@ -666,7 +666,7 @@ export function DocsView() {
           <code className="font-mono">AI_GATE_API_KEY</code> and never ship it
           to a browser bundle &mdash; treat it the same as a raw OpenAI key.
           Replace <code className="font-mono">localhost:5000</code> with your
-          deployed gateway URL in staging and production.
+          deployed Axion URL in staging and production.
         </Callout>
       </Section>
 
@@ -686,7 +686,7 @@ export function DocsView() {
         </p>
         <CodeBlock language="typescript" code={COST_USD_TS} />
         <Callout tone="info">
-          AI Gateway proxies{" "}
+          Axion proxies{" "}
           <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
           + Anthropic) and{" "}
           <code className="font-mono">POST /v1/responses</code> (OpenAI only
@@ -716,7 +716,7 @@ export function DocsView() {
         description="Set stream: true and iterate. OpenAI routes passthrough upstream SSE bytes verbatim; Anthropic routes translate each event into OpenAI-shaped SSE before writing — your async iterator always sees the OpenAI chunk shape."
       >
         <Callout tone="info" title="Token usage is captured automatically">
-          AI Gateway sets{" "}
+          Axion sets{" "}
           <code className="font-mono">stream_options.include_usage: true</code>{" "}
           for you when it isn&apos;t already set, then reads the final SSE
           chunk to log token counts. You don&apos;t have to set the flag, and
@@ -1049,7 +1049,7 @@ export function DocsView() {
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             If you scope your OpenAI usage by org/project, set the headers
-            on the SDK request &mdash; AI Gateway forwards them to OpenAI
+            on the SDK request &mdash; Axion forwards them to OpenAI
             unchanged.
           </p>
           <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
@@ -1275,7 +1275,7 @@ export function DocsView() {
           <code className="font-mono">retry</code>,{" "}
           <code className="font-mono">fallback</code>,{" "}
           <code className="font-mono">timeout</code>, and{" "}
-          <code className="font-mono">provider_options</code> are AI Gateway
+          <code className="font-mono">provider_options</code> are Axion
           extensions &mdash; not part of the OpenAI SDK types. Add them to
           your request body as shown; TypeScript projects may need a type
           assertion.
@@ -1694,7 +1694,7 @@ export function DocsView() {
         }
       >
         <Callout tone="info" title="Gateway-only field">
-          <code className="font-mono">routing</code> is an AI Gateway extension,
+          <code className="font-mono">routing</code> is an Axion extension,
           not part of the OpenAI SDK types &mdash; add it to your request body
           as shown (TypeScript projects may need a type assertion). It&apos;s
           stripped from the body before the request reaches any upstream. It
@@ -2497,13 +2497,13 @@ cost = (2,500 / 1,000) × $0.003000
       <Section
         id="request-id"
         title="Read request ids and rate-limit headers"
-        description="AI Gateway returns its own correlation id on every response, echoes the provider's request id and rate-limit headers, and records them in your logs."
+        description="Axion returns its own correlation id on every response, echoes the provider's request id and rate-limit headers, and records them in your logs."
       >
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           <strong>Gateway id:</strong>{" "}
           <code className="font-mono">x-gateway-request-id</code> (format{" "}
           <code className="font-mono">req_&hellip;</code>) — cite this when
-          contacting AI Gateway support; it matches the id stored on your request
+          contacting Axion support; it matches the id stored on your request
           log row. <strong>Provider ids:</strong>{" "}
           <code className="font-mono">x-request-id</code> (OpenAI) /{" "}
           <code className="font-mono">request-id</code> (Anthropic),{" "}
@@ -2513,7 +2513,7 @@ cost = (2,500 / 1,000) × $0.003000
           (limit/remaining/reset for requests and tokens).
         </p>
         <Callout tone="info" title="Also recorded, not just forwarded">
-          AI Gateway is rate-limit aware: it doesn&apos;t enforce or replicate
+          Axion is rate-limit aware: it doesn&apos;t enforce or replicate
           provider limits &mdash; the provider stays the source of truth &mdash;
           but it captures a normalized snapshot of these headers on every log
           row (<code className="font-mono">rate_limit</code>), records the
@@ -3049,7 +3049,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
       <Section
         id="responses"
         title="Responses API"
-        description="AI Gateway also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
+        description="Axion also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
       >
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
@@ -3057,7 +3057,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Set <code className="font-mono">stream: true</code> and iterate the
-            typed event stream. AI Gateway forwards OpenAI&apos;s SSE bytes
+            typed event stream. Axion forwards OpenAI&apos;s SSE bytes
             verbatim, so first-token latency matches calling OpenAI directly.
           </p>
           <CodeBlock language="typescript" code={RESPONSES_STREAM_TS} />
@@ -3067,7 +3067,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
             <code className="font-mono">stream_options.include_usage</code>{" "}
             &mdash; the Responses API always reports token usage on the
             terminal <code className="font-mono">response.completed</code>{" "}
-            event. AI Gateway reads it from there to write the log row; you
+            event. Axion reads it from there to write the log row; you
             don&apos;t set anything.
           </Callout>
         </div>
@@ -3322,7 +3322,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
       <Section
         id="errors"
         title="Errors"
-        description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in AI Gateway use the shapes below."
+        description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in Axion use the shapes below."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Catch <code className="font-mono">OpenAI.APIError</code> the same way
@@ -3447,7 +3447,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
             attribution and abuse investigation.
           </FeatureItem>
           <FeatureItem title="Let the gateway retry & fail over">
-            AI Gateway retries 429 and 5xx (except 501) with jittered backoff,
+            Axion retries 429 and 5xx (except 501) with jittered backoff,
             honoring <code className="font-mono">Retry-After</code> &mdash; 3
             attempts by default, tunable 1&ndash;5 via{" "}
             <code className="font-mono">retry.maxAttempts</code>. Add{" "}
@@ -3471,7 +3471,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           <FeatureItem title="Read the request id on failures">
             On any error, capture{" "}
             <code className="font-mono">x-gateway-request-id</code> from the
-            response for AI Gateway support, and{" "}
+            response for Axion support, and{" "}
             <code className="font-mono">x-request-id</code> if you need to
             escalate with the upstream provider. Both are stored on the request
             log row.
@@ -3495,7 +3495,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
             <code className="font-mono">chat/completions</code> accepts &mdash;
             tool calling, JSON mode, vision, structured outputs, reasoning
             models, parallel tool calls, seed, logprobs &mdash; works through
-            AI Gateway unchanged. When routing to Anthropic, the gateway
+            Axion unchanged. When routing to Anthropic, the gateway
             translates messages, tools, vision, and streaming SSE on the fly;
             OpenAI-only fields are silently dropped &mdash; see{" "}
             <a href="#anthropic" className="font-medium underline underline-offset-2">

@@ -15,7 +15,7 @@ export default async function DashboardPage() {
       <DashboardPageHeader
         icon={LayoutDashboard}
         title="Dashboard"
-        description="Usage, cost, and reliability across your AI gateway"
+        description="Usage, cost, and reliability across your Axion workspace"
         badge={{ label: "Live", variant: "live" }}
       />
 

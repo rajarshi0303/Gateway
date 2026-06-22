@@ -95,7 +95,7 @@ function PanelShell({
   }
 
   return (
-    <Card className="rounded-lg overflow-hidden border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+    <Card className="rounded-lg overflow-hidden border-border/60 bg-card shadow-sm dark:bg-card">
       <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
         {inner}
       </CardContent>
@@ -271,9 +271,9 @@ export function ForecastPanel({
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-brand-strong via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-brand-strong to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -333,8 +333,8 @@ export function ForecastPanel({
   }
 
   return (
-    <Card className="relative overflow-hidden rounded-lg border-[#CDB99F] bg-[#FEFDFB] shadow-sm dark:border-border dark:bg-card">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/30 to-transparent dark:via-primary/40" />
+    <Card className="relative overflow-hidden rounded-lg border border-brand-border/50 bg-card shadow-sm dark:border-border dark:bg-card">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-strong/30 to-transparent dark:via-primary/40" />
       <CardContent className="flex flex-col gap-5 pt-5">{content}</CardContent>
     </Card>
   );

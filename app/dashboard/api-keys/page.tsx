@@ -64,7 +64,7 @@ export default async function ApiKeysPage() {
       <DashboardPageHeader
         icon={KeyRound}
         title="API keys"
-        description="Issue gateway credentials for apps, scripts, and CI pipelines"
+        description="Issue API credentials for apps, scripts, and CI pipelines"
         badge={
           hasKeys
             ? usedRecently
