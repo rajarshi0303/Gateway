@@ -1,7 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Mail, UserPlus, Users } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { InviteForm } from "./invite-form";
@@ -59,24 +58,10 @@ export default async function TeamPage() {
     expiresAt: typeof i.expiresAt === "number" ? i.expiresAt : null,
   }));
 
-  const memberLabel = members.length === 1 ? "member" : "members";
-
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <DashboardPageHeader
-        icon={Users}
-        title="Team"
-        description="Invite teammates, manage roles, and control workspace access"
-        badge={
-          pending.length > 0
-            ? {
-                label: `${members.length} ${memberLabel} · ${pending.length} pending`,
-              }
-            : { label: `${members.length} ${memberLabel}` }
-        }
-      />
-
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <main className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {/* ── Invite a user ── */}
         <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
           <div className="flex items-start gap-3 border-b border-border/60 bg-linear-to-r from-brand-subtle/30 via-transparent to-transparent px-6 py-5">
@@ -129,6 +114,7 @@ export default async function TeamPage() {
         </section>
 
         <TeamRolesPanel />
+        </div>
       </div>
     </main>
   );

@@ -1,8 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { CircleDollarSign } from "lucide-react";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -11,7 +9,6 @@ import {
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { CostGovernanceShell } from "./cost-governance-shell";
-import { headerBadge } from "./cost-governance-overview";
 
 type ProviderKeysResponse = { data: Array<{ provider: string }> };
 
@@ -86,27 +83,22 @@ export default async function CostGovernancePage() {
   ]);
 
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <DashboardPageHeader
-        icon={CircleDollarSign}
-        title="Cost governance"
-        description="Monthly budgets · Spend alerts · Enforcement policies"
-        badge={headerBadge(data.settings, data.status)}
-      />
-
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-6 py-8 sm:px-8">
-        {error ? (
-          <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : (
-          <CostGovernanceShell
-            settings={data.settings}
-            status={data.status}
-            recentActions={data.recentActions}
-            catalog={catalog}
-          />
-        )}
+    <main className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-6 py-8 sm:px-8">
+          {error ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          ) : (
+            <CostGovernanceShell
+              settings={data.settings}
+              status={data.status}
+              recentActions={data.recentActions}
+              catalog={catalog}
+            />
+          )}
+        </div>
       </div>
     </main>
   );

@@ -1,7 +1,6 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { ImageIcon, Lock, Mail, TriangleAlert, UserRound } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { AccountNav, type AccountNavItem } from "./account-nav";
@@ -54,19 +53,9 @@ export default async function AccountPage() {
   const confirmTarget = user.username ?? primaryEmail;
 
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <DashboardPageHeader
-        icon={UserRound}
-        title="Account"
-        description="Manage your profile, sign-in methods, and security"
-        badge={
-          emailVerified
-            ? { label: "Verified account" }
-            : { label: "Verify your email" }
-        }
-      />
-
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <main className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         <AccountOverview
           imageUrl={user.imageUrl ?? null}
           displayName={displayName}
@@ -138,6 +127,7 @@ export default async function AccountPage() {
               <DeleteAccount expectedConfirm={confirmTarget} />
             </AccountSection>
           </div>
+        </div>
         </div>
       </div>
     </main>
