@@ -99,18 +99,15 @@ export function DashboardSidebar({
                 {section.items.map((item) => {
                   const isActive = isNavItemActive(pathname, item.href);
                   return (
-                    <SidebarMenuItem key={item.href} className="relative">
-                      {isActive ? (
-                        <span className="pointer-events-none absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-linear-to-b from-brand to-brand-strong shadow-[0_0_10px_var(--brand-glow)] group-data-[collapsible=icon]:hidden" />
-                      ) : null}
+                    <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
                         tooltip={item.label}
                         className={cn(
-                          "h-9 rounded-lg transition-all group-data-[collapsible=icon]:justify-center",
+                          "h-9 transition-colors group-data-[collapsible=icon]:justify-center",
                           isActive
-                            ? "bg-brand-subtle/80 font-medium text-brand-strong shadow-sm ring-1 ring-brand-border/30 hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand"
+                            ? "relative overflow-hidden bg-brand-subtle/55 pl-3.5 font-medium text-brand-strong shadow-none ring-0 hover:bg-brand-subtle/75 hover:text-brand-strong data-[active=true]:bg-brand-subtle/55 data-[active=true]:font-medium data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand before:pointer-events-none before:absolute before:inset-y-2 before:left-2 before:w-0.5 before:rounded-full before:bg-brand-strong before:content-[''] group-data-[collapsible=icon]:pl-2 group-data-[collapsible=icon]:before:hidden"
                             : "text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground",
                         )}
                       >
