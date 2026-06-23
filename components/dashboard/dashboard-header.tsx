@@ -17,7 +17,7 @@ export function DashboardHeader({ isAdmin }: DashboardHeaderProps) {
   const breadcrumbs = getDashboardBreadcrumbs(pathname);
 
   return (
-    <header className="dashboard-header axion-shimmer-top sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border/50 bg-background/80 px-3 backdrop-blur-xl supports-backdrop-filter:bg-background/70 sm:px-4">
+    <header className="dashboard-header axion-shimmer-top z-20 flex h-(--dashboard-header-height) shrink-0 items-center gap-3 border-b border-border/50 bg-background px-3 sm:px-4">
       <SidebarTrigger className="shrink-0 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground" />
 
       <div className="hidden h-4 w-px bg-border/70 sm:block" aria-hidden />

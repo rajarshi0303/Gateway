@@ -141,9 +141,9 @@ export function AnalyticsOverview() {
 
   return (
     <div className="flex flex-col gap-8">
-      {/* ── Sticky toolbar ── */}
-      <div className="sticky top-14 z-10 -mx-1 px-1">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md supports-backdrop-filter:bg-card/90">
+      {/* ── Sticky toolbar — top-0 within the dashboard content scroll area ── */}
+      <div className="sticky top-0 z-10 -mx-6 border-b border-border/50 bg-background px-6 pb-3 sm:-mx-8 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
               <SlidersHorizontal className="size-3.5" />

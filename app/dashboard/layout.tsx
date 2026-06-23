@@ -31,7 +31,7 @@ export default async function DashboardLayout({
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
+    <SidebarProvider defaultOpen={defaultOpen} className="h-svh overflow-hidden">
       <DashboardSidebar
         isAdmin={isAdmin}
         orgName={orgName}
@@ -39,9 +39,9 @@ export default async function DashboardLayout({
         userEmail={primaryEmail}
         userImageUrl={userImageUrl}
       />
-      <SidebarInset className="dashboard-shell">
+      <SidebarInset className="dashboard-shell flex h-full min-h-0 flex-1 flex-col overflow-hidden">
         <DashboardHeader isAdmin={isAdmin} />
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
