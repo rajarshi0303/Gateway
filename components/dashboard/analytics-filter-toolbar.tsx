@@ -27,6 +27,8 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
+import { TOOLBAR_SELECT_TRIGGER_CLASS } from "./filter-toolbar-primitives";
+
 const RANGE_OPTIONS = [
   { value: "24h", label: "Last 24 hours" },
   { value: "7d", label: "Last 7 days" },
@@ -51,9 +53,6 @@ export type AnalyticsFacets = {
 };
 
 const ALL = "__all__";
-
-const TOOLBAR_SELECT_TRIGGER_CLASS =
-  "h-8 w-[10.5rem] gap-2 bg-background focus:border-input focus:ring-0 focus-visible:border-input focus-visible:ring-0";
 
 const FILTER_CONFIG = [
   {
