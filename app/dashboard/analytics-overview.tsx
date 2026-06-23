@@ -8,19 +8,13 @@ import {
   Clock,
   Coins,
   DollarSign,
-  Loader2,
-  SlidersHorizontal,
-  X,
 } from "lucide-react";
 
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+  AnalyticsFilterToolbar,
+  type AnalyticsFilters,
+  type AnalyticsRangeKey,
+} from "@/components/dashboard/analytics-filter-toolbar";
 import { formatCostUsd } from "@/lib/utils";
 import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import { RateLimitPanel } from "./rate-limit-panel";
@@ -36,35 +30,21 @@ import {
   RequestsOverTimeChart,
 } from "./analytics-charts";
 
-const RANGE_OPTIONS = [
-  { value: "24h", label: "Last 24 hours", bucket: "hour" as Bucket },
-  { value: "7d", label: "Last 7 days", bucket: "day" as Bucket },
-  { value: "30d", label: "Last 30 days", bucket: "day" as Bucket },
-  { value: "90d", label: "Last 90 days", bucket: "day" as Bucket },
-] as const;
-
-type RangeKey = (typeof RANGE_OPTIONS)[number]["value"];
+type RangeKey = AnalyticsRangeKey;
 
 const numberFormatter = new Intl.NumberFormat();
 const compactFormatter = new Intl.NumberFormat(undefined, {
   notation: "compact",
 });
 
-type Filters = {
-  provider?: string;
-  model?: string;
-  env?: string;
-  feature?: string;
+type Filters = AnalyticsFilters;
+
+const BUCKET_BY_RANGE: Record<RangeKey, Bucket> = {
+  "24h": "hour",
+  "7d": "day",
+  "30d": "day",
+  "90d": "day",
 };
-
-const FILTER_CONFIG = [
-  { key: "provider", label: "Provider", facet: "providers" },
-  { key: "model", label: "Model", facet: "models" },
-  { key: "env", label: "Env", facet: "envs" },
-  { key: "feature", label: "Feature", facet: "features" },
-] as const;
-
-const ALL = "__all__";
 
 async function fetchAnalytics(
   range: RangeKey,
@@ -86,49 +66,16 @@ async function fetchAnalytics(
   return (await res.json()) as AnalyticsResponse;
 }
 
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string | undefined;
-  options: string[];
-  onChange: (value: string | undefined) => void;
-}) {
-  const items =
-    value && !options.includes(value) ? [value, ...options] : options;
-  return (
-    <Select
-      value={value ?? ALL}
-      onValueChange={(v) => onChange(v === ALL ? undefined : v)}
-    >
-      <SelectTrigger
-        size="sm"
-        className="h-7 w-32 rounded-md border-border/60 bg-background text-xs"
-        aria-label={label}
-      >
-        <SelectValue placeholder={label} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>All {label.toLowerCase()}s</SelectItem>
-        {items.map((opt) => (
-          <SelectItem key={opt} value={opt}>
-            {opt}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function AnalyticsOverview() {
+export function AnalyticsOverview({
+  budgetSlot,
+}: {
+  budgetSlot?: React.ReactNode;
+}) {
   const [range, setRange] = useState<RangeKey>("7d");
   const [filters, setFilters] = useState<Filters>({});
-  const bucket = RANGE_OPTIONS.find((o) => o.value === range)!.bucket;
+  const bucket = BUCKET_BY_RANGE[range];
 
   const { data, isPending, isFetching, isError, error } = useQuery({
     queryKey: ["analytics", range, filters],
@@ -136,93 +83,42 @@ export function AnalyticsOverview() {
     placeholderData: keepPreviousData,
   });
 
-  const facets = data?.facets;
-  const hasActiveFilters = Object.values(filters).some(Boolean);
-
   return (
-    <div className="flex flex-col gap-8">
-      {/* ── Sticky toolbar — top-0 within the dashboard content scroll area ── */}
-      <div className="sticky top-0 z-10 -mx-6 border-b border-border/50 bg-background px-6 pb-3 sm:-mx-8 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 pr-1 text-xs font-medium text-muted-foreground">
-              <SlidersHorizontal className="size-3.5" />
-              Filters
-            </div>
-            <div className="h-4 w-px bg-border/70" />
-            {facets
-              ? FILTER_CONFIG.map(({ key, label, facet }) => {
-                  const options = facets[facet];
-                  if (options.length === 0) return null;
-                  return (
-                    <FilterSelect
-                      key={key}
-                      label={label}
-                      value={filters[key]}
-                      options={options}
-                      onChange={(v) =>
-                        setFilters((prev) => ({ ...prev, [key]: v }))
-                      }
-                    />
-                  );
-                })
-              : null}
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setFilters({})}
-                className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                aria-label="Clear filters"
-              >
-                <X className="size-3" />
-                Clear
-              </Button>
-            )}
-          </div>
+    <div className="flex h-full min-h-0 flex-col">
+      <AnalyticsFilterToolbar
+        facets={data?.facets}
+        filters={filters}
+        onFiltersChange={setFilters}
+        range={range}
+        onRangeChange={setRange}
+        isFetching={isFetching}
+        isPending={isPending}
+      />
 
-          <div className="flex items-center gap-2">
-            {isFetching && !isPending ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" />
-                Updating
-              </span>
-            ) : null}
-            <Select value={range} onValueChange={(v) => setRange(v as RangeKey)}>
-              <SelectTrigger
-                className="h-7 w-40 border-border/60 bg-background text-xs"
-                aria-label="Date range"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {RANGE_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+        {budgetSlot}
+
+        {isError ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            {error instanceof Error
+              ? error.message
+              : "Failed to load analytics."}
           </div>
+        ) : isPending ? (
+          <LoadingSkeleton />
+        ) : (
+          <div
+            className={
+              "flex flex-col gap-10 transition-opacity" +
+              (isFetching ? " opacity-70" : "")
+            }
+          >
+            <AnalyticsContent data={data} bucket={bucket} />
+          </div>
+        )}
         </div>
       </div>
-
-      {isError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-          {error instanceof Error ? error.message : "Failed to load analytics."}
-        </div>
-      ) : isPending ? (
-        <LoadingSkeleton />
-      ) : (
-        <div
-          className={
-            "flex flex-col gap-10 transition-opacity" +
-            (isFetching ? " opacity-70" : "")
-          }
-        >
-          <AnalyticsContent data={data} bucket={bucket} />
-        </div>
-      )}
     </div>
   );
 }
