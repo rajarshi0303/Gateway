@@ -3,10 +3,8 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  Asterisk,
   Calendar,
   Lock,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +17,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ProviderLogo } from "@/components/provider-logo";
 import {
   PROVIDER_LABELS,
   type ProviderName,
@@ -42,7 +41,6 @@ export type ProviderKeyRow = {
 type ProviderMeta = {
   blurb: string;
   models: string[];
-  icon: typeof Sparkles;
   avatar: string;
   accent: string;
   ring: string;
@@ -55,7 +53,6 @@ const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
   openai: {
     blurb: "GPT-4o, GPT-4.1, and o-series reasoning models.",
     models: ["gpt-4o", "o4-mini", "gpt-4.1", "o3"],
-    icon: Sparkles,
     avatar: "from-emerald-500 to-teal-600",
     accent: "border-emerald-200/60 dark:border-emerald-800/40",
     ring: "ring-emerald-500/20",
@@ -66,7 +63,6 @@ const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
   anthropic: {
     blurb: "Claude Opus, Sonnet, and Haiku models.",
     models: ["claude-opus", "claude-sonnet", "claude-haiku"],
-    icon: Asterisk,
     avatar: "from-orange-500 to-amber-600",
     accent: "border-orange-200/60 dark:border-orange-800/40",
     ring: "ring-orange-500/20",
@@ -195,7 +191,6 @@ function ProviderKeyCard({
   monthLabel: string;
 }) {
   const meta = PROVIDER_META[provider];
-  const Icon = meta.icon;
   const connected = row !== null;
   const label = PROVIDER_LABELS[provider];
 
@@ -231,14 +226,7 @@ function ProviderKeyCard({
       <div className="relative flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div
-              className={cn(
-                "flex size-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-sm ring-1 ring-black/5",
-                meta.avatar,
-              )}
-            >
-              <Icon className="size-5" strokeWidth={2.25} />
-            </div>
+            <ProviderLogo provider={provider} size={44} />
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-foreground">
                 {label}

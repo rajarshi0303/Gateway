@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -676,13 +677,13 @@ export function RequestLogsTable() {
                 <SelectItem value={ALL}>All providers</SelectItem>
                 <SelectItem value="openai">
                   <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+                    <ProviderLogo provider="openai" size={16} />
                     OpenAI
                   </span>
                 </SelectItem>
                 <SelectItem value="anthropic">
                   <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 shrink-0 rounded-full bg-orange-500" />
+                    <ProviderLogo provider="anthropic" size={16} />
                     Anthropic
                   </span>
                 </SelectItem>

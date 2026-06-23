@@ -1,7 +1,8 @@
 "use client";
 
-import { AlertTriangle, Gauge, ShieldCheck } from "lucide-react";
+import { Gauge } from "lucide-react";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { type AnalyticsResponse, type HeadroomRow } from "./analytics-charts";
@@ -27,18 +28,6 @@ function severityOf(values: Array<number | null>): Severity {
   if (min < 25) return "warning";
   return "ok";
 }
-
-const SEVERITY_ICON: Record<Severity, string> = {
-  critical: "text-red-600 dark:text-red-400",
-  warning: "text-amber-600 dark:text-amber-400",
-  ok: "text-emerald-600 dark:text-emerald-400",
-};
-
-const SEVERITY_ICON_BG: Record<Severity, string> = {
-  critical: "bg-red-500/10",
-  warning: "bg-amber-500/10",
-  ok: "bg-emerald-500/10",
-};
 
 const SEVERITY_BADGE: Record<Severity, string> = {
   critical: "bg-red-500/10 text-red-600 dark:text-red-400",
@@ -101,26 +90,13 @@ function HeadroomCard({ row }: { row: HeadroomRow }) {
   const tpm = pct(row.tokens_remaining, row.tokens_limit);
   const rpm = pct(row.requests_remaining, row.requests_limit);
   const severity = severityOf([tpm, rpm]);
-  const Icon =
-    severity === "ok"
-      ? ShieldCheck
-      : severity === "warning"
-        ? Gauge
-        : AlertTriangle;
 
   return (
     <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
       <CardContent className="flex flex-col gap-2.5 px-4 py-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <div
-              className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-md",
-                SEVERITY_ICON_BG[severity],
-              )}
-            >
-              <Icon className={cn("size-3.5", SEVERITY_ICON[severity])} />
-            </div>
+            <ProviderLogo provider={row.provider} size={28} />
             <div className="min-w-0">
               <p className="text-xs font-medium capitalize text-foreground">
                 {row.provider}
