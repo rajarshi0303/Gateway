@@ -35,7 +35,7 @@ export function SiteHeader({
       )}
     >
       <div className="flex items-center gap-6">
-        <AxionLogoLink href="/" size="md" />
+        <AxionLogoLink href="/" size="md" brandImage />
         <nav className="flex items-center gap-4">
           <Show when="signed-in">
             <Link

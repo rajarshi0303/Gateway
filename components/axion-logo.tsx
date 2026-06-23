@@ -1,6 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
+
+export const AXION_LOGO_SRC = "/axion/No BG.png";
 
 const WORDMARK_SIZE = {
   xs: "text-xs",
@@ -18,6 +21,28 @@ const MARK_SIZE = {
 
 type LogoSize = keyof typeof WORDMARK_SIZE;
 type MarkSize = keyof typeof MARK_SIZE;
+
+/** Company logo mark from /public/axion */
+export function AxionLogoImage({
+  size = 32,
+  className,
+  priority = false,
+}: {
+  size?: number;
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={AXION_LOGO_SRC}
+      alt="Axion"
+      width={size}
+      height={size}
+      priority={priority}
+      className={cn("shrink-0 object-contain", className)}
+    />
+  );
+}
 
 /** Home-page gradient wordmark — foreground → brand cyan. */
 export function AxionLogo({
@@ -65,28 +90,51 @@ export function AxionLogomark({
   );
 }
 
+/** Compact image + wordmark for footers and copyright lines. */
+export function AxionFooterBrand({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 align-middle", className)}>
+      <AxionLogoImage size={16} />
+      <AxionLogo size="xs" className="font-medium" />
+    </span>
+  );
+}
+
 export function AxionLogoLink({
   href = "/",
   size = "md",
   showMark = false,
   markSize,
+  brandImage = false,
   className,
 }: {
   href?: string;
   size?: LogoSize;
   showMark?: boolean;
   markSize?: MarkSize;
+  brandImage?: boolean;
   className?: string;
 }) {
+  const imageSize = size === "hero" ? 40 : size === "lg" ? 36 : 32;
+
   return (
     <Link
       href={href}
       className={cn("inline-flex items-center gap-2.5 transition-opacity hover:opacity-90", className)}
     >
-      {showMark ? (
-        <AxionLogomark size={markSize ?? (size === "hero" ? "lg" : "md")} />
-      ) : null}
-      <AxionLogo size={size} />
+      {brandImage ? (
+        <>
+          <AxionLogoImage size={imageSize} priority />
+          <AxionLogo size={size} />
+        </>
+      ) : (
+        <>
+          {showMark ? (
+            <AxionLogomark size={markSize ?? (size === "hero" ? "lg" : "md")} />
+          ) : null}
+          <AxionLogo size={size} />
+        </>
+      )}
     </Link>
   );
 }

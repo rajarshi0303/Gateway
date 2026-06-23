@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, ExternalLink } from "lucide-react";
 
-import { AxionLogo } from "@/components/axion-logo";
+import { AxionLogo, AxionLogoImage } from "@/components/axion-logo";
 import { DOC_PAGES, getPageSection } from "./docs-pages";
 
 export function DocsPageChrome({ active }: { active: string }) {
@@ -58,7 +58,10 @@ export function DocsQuickstartHero() {
         className="pointer-events-none absolute -bottom-12 -left-12 size-40 rounded-full bg-brand-strong/5 blur-3xl"
         aria-hidden
       />
-      <AxionLogo size="sm" className="relative uppercase tracking-widest" />
+      <div className="relative flex items-center gap-3">
+        <AxionLogoImage size={40} />
+        <AxionLogo size="sm" className="uppercase tracking-widest" />
+      </div>
       <h2 className="relative mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
         Ship AI features without rebuilding infrastructure
       </h2>

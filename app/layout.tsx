@@ -25,6 +25,19 @@ export const metadata: Metadata = {
   title: "Axion — AI Infrastructure for Modern Applications",
   description:
     "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+  openGraph: {
+    title: "Axion — AI Infrastructure for Modern Applications",
+    description:
+      "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+    siteName: "Axion",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Axion — AI Infrastructure for Modern Applications",
+    description:
+      "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+  },
 };
 
 export default function RootLayout({

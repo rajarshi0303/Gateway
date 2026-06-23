@@ -9,7 +9,7 @@ import {
   UserCog,
 } from "lucide-react";
 
-import { AxionLogo, AxionLogomark } from "@/components/axion-logo";
+import { AxionLogo, AxionLogoImage } from "@/components/axion-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -75,7 +75,7 @@ export function DashboardSidebar({
           href="/dashboard"
           className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <AxionLogomark size="md" />
+          <AxionLogoImage size={36} />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
             <AxionLogo size="sm" className="leading-tight" />
             <span className="truncate text-[11px] font-medium text-muted-foreground">

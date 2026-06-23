@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SignUpButton, Show } from "@clerk/nextjs";
 
-import { AxionLogo } from "@/components/axion-logo";
+import { AxionFooterBrand, AxionLogo, AxionLogoImage } from "@/components/axion-logo";
 import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
@@ -29,6 +29,8 @@ export default function Home() {
           </span>
           Launching soon
         </span>
+
+        <AxionLogoImage size={96} priority className="mb-6" />
 
         <AxionLogo size="hero" className="max-w-3xl" />
 
@@ -71,8 +73,7 @@ export default function Home() {
 
       <footer className="relative z-10 px-8 py-6 text-center text-xs text-muted-foreground sm:px-16">
         &copy; {new Date().getFullYear()}{" "}
-        <AxionLogo size="xs" className="inline font-medium" />. All rights
-        reserved.
+        <AxionFooterBrand className="font-medium" />. All rights reserved.
       </footer>
     </div>
   );

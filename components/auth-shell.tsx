@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AxionLogo, AxionLogoLink } from "@/components/axion-logo";
+import { AxionFooterBrand, AxionLogoLink } from "@/components/axion-logo";
 
 type AuthShellProps = {
   children: React.ReactNode;
@@ -23,7 +23,7 @@ export function AuthShell({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,oklch(0.14_0.025_258/4%)_100%)] dark:bg-[radial-gradient(ellipse_at_center,transparent_38%,oklch(0.05_0.022_258/72%)_100%)]" />
 
       <header className="relative z-10 px-6 py-5 sm:px-10">
-        <AxionLogoLink href="/" size="md" showMark markSize="sm" />
+        <AxionLogoLink href="/" size="md" brandImage />
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-8">
@@ -47,8 +47,7 @@ export function AuthShell({
       <footer className="relative z-10 px-6 py-6 text-center text-xs text-muted-foreground">
         {footer ?? (
           <>
-            &copy; {new Date().getFullYear()}{" "}
-            <AxionLogo size="xs" className="inline font-medium" />
+            &copy; {new Date().getFullYear()} <AxionFooterBrand />.
           </>
         )}
       </footer>
