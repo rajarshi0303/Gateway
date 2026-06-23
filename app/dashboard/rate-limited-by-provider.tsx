@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { AnalyticsResponse } from "./analytics-charts";
@@ -9,11 +10,6 @@ import type { AnalyticsResponse } from "./analytics-charts";
 const numberFormatter = new Intl.NumberFormat();
 
 const PROVIDER_BAR: Record<string, string> = {
-  openai: "bg-emerald-500",
-  anthropic: "bg-violet-500",
-};
-
-const PROVIDER_DOT: Record<string, string> = {
   openai: "bg-emerald-500",
   anthropic: "bg-violet-500",
 };
@@ -90,13 +86,8 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
                   return (
                     <div key={row.provider} className="flex flex-col gap-1.5">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-xs text-foreground">
-                          <span
-                            className={cn(
-                              "size-1.5 shrink-0 rounded-full",
-                              PROVIDER_DOT[row.provider] ?? "bg-muted-foreground",
-                            )}
-                          />
+                        <span className="flex items-center gap-2 text-xs text-foreground">
+                          <ProviderLogo provider={row.provider} size={18} />
                           <span className="capitalize">{row.provider}</span>
                         </span>
                         <span className="text-xs font-medium tabular-nums text-foreground">

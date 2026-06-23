@@ -182,9 +182,9 @@ const axisProps = {
 const COST_CHART_COLOR = "#10b981";
 const BREAKDOWN_COST_COLOR = "#6366f1";
 const BREAKDOWN_REQUESTS_COLOR = "#0ea5e9";
-const REQUEST_OK_COLOR = "#10b981";
-const REQUEST_ERROR_COLOR = "#ef4444";
-const REQUEST_RATE_LIMIT_COLOR = "#f59e0b";
+const REQUEST_OK_COLOR = "var(--chart-line)";
+const REQUEST_ERROR_COLOR = "var(--chart-error)";
+const REQUEST_RATE_LIMIT_COLOR = "var(--chart-warning)";
 const LATENCY_CHART_COLOR = "#8b5cf6";
 const FAILURE_BAR_FILL = "#ef4444";
 
@@ -422,13 +422,13 @@ function ChartCard({
         "relative overflow-hidden",
         isClean
           ? "gap-0 border-border/60 bg-card py-0 shadow-sm"
-          : "border-[#CDB99F] bg-[#F7F3EE] transition-all duration-200 hover:shadow-md hover:shadow-black/8 dark:border-border dark:bg-card dark:hover:shadow-black/25",
+          : "border-brand-border/55 bg-brand-subtle/25 transition-all duration-200 hover:shadow-md hover:shadow-brand-glow/25 dark:border-border dark:bg-card dark:hover:shadow-black/25",
       )}
     >
       {!isClean ? (
         <>
-          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/20 via-transparent to-transparent dark:from-primary/4" />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-[#92400E]/45 to-transparent dark:via-primary/60" />
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-brand-subtle/30 via-transparent to-transparent dark:from-primary/4" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-linear-to-r from-transparent via-brand-strong/45 to-transparent dark:via-primary/60" />
         </>
       ) : null}
       <CardHeader className={cn(isClean ? "gap-2 px-4 pt-4 pb-2" : "gap-1 pb-2")}>
@@ -513,7 +513,7 @@ export function CostOverTimeChart({
     <ChartCard
       variant="clean"
       icon={DollarSign}
-      iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+      iconClassName="bg-brand-subtle text-brand-strong border border-brand-border/50"
       title="Cost over time"
       description="Daily spend trend for the selected range"
       summary={formatCostUsd(totalCost)}
@@ -637,7 +637,7 @@ export function RequestsOverTimeChart({
     <ChartCard
       variant="clean"
       icon={Activity}
-      iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+      iconClassName="bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40"
       title="Requests over time"
       description="Request volume with failures and rate limits highlighted"
       summary={numberFormatter.format(totalRequests)}

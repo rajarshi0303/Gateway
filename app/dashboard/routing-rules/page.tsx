@@ -1,8 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Workflow } from "lucide-react";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { RoutingRulesToolbar } from "@/components/dashboard/routing-rules-toolbar";
 import { backend, BackendError } from "@/lib/backend/client";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { CreateRuleDialog, type CatalogModel } from "./create-rule-dialog";
@@ -64,16 +63,11 @@ async function fetchRoutingData(): Promise<{
   }
 }
 
-function headerBadge(rows: RoutingRuleRow[]) {
+function toolbarStatusLabel(rows: RoutingRuleRow[]) {
   const enabled = rows.filter((r) => r.enabled).length;
-  if (rows.length === 0) return { label: "No rules yet" };
-  if (enabled > 0) {
-    return {
-      label: `${enabled} active · ${rows.length} total`,
-      variant: "live" as const,
-    };
-  }
-  return { label: `${rows.length} rules · all disabled` };
+  if (rows.length === 0) return "No rules yet";
+  if (enabled > 0) return `${enabled} active · ${rows.length} total`;
+  return `${rows.length} rules · all disabled`;
 }
 
 export default async function RoutingRulesPage() {
@@ -85,49 +79,47 @@ export default async function RoutingRulesPage() {
   const hasRules = rows.length > 0;
 
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <DashboardPageHeader
-        icon={Workflow}
-        title="Intelligent routing"
-        description="IF → THEN overrides for model: auto — evaluated before routing goals"
-        badge={headerBadge(rows)}
+    <main className="flex h-full min-h-0 flex-col">
+      <RoutingRulesToolbar
+        statusLabel={toolbarStatusLabel(rows)}
         actions={<CreateRuleDialog catalog={catalog} />}
       />
 
-      <div className="mx-auto flex w-full max-w-8xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        {error ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : (
-          <>
-            <RoutingRulesSetupBanner catalogSize={catalog.length} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-8xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+          {error ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          ) : (
+            <>
+              <RoutingRulesSetupBanner catalogSize={catalog.length} />
 
-            {hasRules ? (
-              <RoutingRulesOverview rows={rows} catalog={catalog} />
-            ) : (
-              <RoutingRulesEmptyBanner />
-            )}
+              {hasRules ? (
+                <RoutingRulesOverview rows={rows} catalog={catalog} />
+              ) : (
+                <RoutingRulesEmptyBanner />
+              )}
 
-            <section className="flex flex-col gap-3">
-              <div className="flex items-center gap-2.5 px-1">
-                <Workflow className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  Your rules
-                </h2>
-                {hasRules ? (
-                  <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {rows.length}
-                  </span>
-                ) : null}
-              </div>
-              <RoutingRulesTable rows={rows} catalog={catalog} />
-            </section>
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center gap-2.5 px-1">
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    Your rules
+                  </h2>
+                  {hasRules ? (
+                    <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      {rows.length}
+                    </span>
+                  ) : null}
+                </div>
+                <RoutingRulesTable rows={rows} catalog={catalog} />
+              </section>
 
-            <RoutingRulesQuickStart />
-            <RoutingRulesBestPractices />
-          </>
-        )}
+              <RoutingRulesQuickStart />
+              <RoutingRulesBestPractices />
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

@@ -58,12 +58,9 @@ const OPERATOR_LABEL: Record<string, string> = {
   lte: "≤",
 };
 
-const FIELD_META: Record<
-  string,
-  { icon: LucideIcon; label: string; initial: string }
-> = {
-  task: { icon: Tag, label: "Task", initial: "T" },
-  prompt_tokens: { icon: Hash, label: "Tokens", initial: "P" },
+const FIELD_META: Record<string, { icon: LucideIcon; label: string }> = {
+  task: { icon: Tag, label: "Task" },
+  prompt_tokens: { icon: Hash, label: "Tokens" },
 };
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -80,26 +77,20 @@ function ConditionCell({ row }: { row: RoutingRuleRow }) {
   const meta = FIELD_META[row.condition.field] ?? {
     icon: Workflow,
     label: row.condition.field,
-    initial: row.condition.field.slice(0, 1).toUpperCase(),
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-        {meta.initial}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {describeCondition(row.condition)}
-          </span>
-          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {meta.label}
-          </span>
-          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
-            P{row.priority}
-          </span>
-        </div>
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="truncate text-sm font-medium text-foreground">
+          {describeCondition(row.condition)}
+        </span>
+        <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {meta.label}
+        </span>
+        <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
+          P{row.priority}
+        </span>
       </div>
     </div>
   );

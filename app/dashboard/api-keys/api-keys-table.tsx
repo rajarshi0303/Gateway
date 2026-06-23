@@ -65,21 +65,9 @@ function keyStatus(lastUsedAt: string | null): {
 
 function NameCell({ name }: { name: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-        {name.slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {name}
-          </span>
-          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Key
-          </span>
-        </div>
-      </div>
-    </div>
+    <span className="truncate text-sm font-medium text-foreground">
+      {name}
+    </span>
   );
 }
 

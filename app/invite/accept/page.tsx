@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AuthShell } from "@/components/auth-shell";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
 type SearchParams = Promise<{
   __clerk_ticket?: string;
   __clerk_status?: string;
@@ -32,22 +36,25 @@ export default async function AcceptInvitePage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 py-12 font-sans dark:bg-black">
-      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-lg border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-950">
-        <h1 className="text-xl font-semibold tracking-tight text-black dark:text-zinc-50">
+    <AuthShell>
+      <div className="axion-card w-full max-w-md rounded-xl border border-border/60 bg-card/90 p-8 text-center shadow-lg shadow-brand-glow/15 backdrop-blur-sm">
+        <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-xl border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
+          !
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Invalid or expired invitation
         </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           This invitation link is missing required information or is no longer
           valid. Ask the admin who invited you to send a new one.
         </p>
         <Link
           href="/sign-in"
-          className="text-sm font-medium text-black underline dark:text-zinc-50"
+          className={cn(buttonVariants(), "mt-6 inline-flex rounded-full px-6")}
         >
           Go to sign in
         </Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

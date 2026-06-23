@@ -29,15 +29,12 @@ import {
   governanceTableHeadClass,
 } from "../cost-governance/governance-table-primitives";
 
-const GUARDRAIL_META: Record<
-  string,
-  { icon: LucideIcon; initial: string }
-> = {
-  pii: { icon: Fingerprint, initial: "P" },
-  prompt_injection: { icon: ShieldAlert, initial: "I" },
-  keyword_blocking: { icon: TextSearch, initial: "K" },
-  max_input_tokens: { icon: Hash, initial: "T" },
-  max_cost_per_request: { icon: DollarSign, initial: "C" },
+const GUARDRAIL_META: Record<string, { icon: LucideIcon }> = {
+  pii: { icon: Fingerprint },
+  prompt_injection: { icon: ShieldAlert },
+  keyword_blocking: { icon: TextSearch },
+  max_input_tokens: { icon: Hash },
+  max_cost_per_request: { icon: DollarSign },
 };
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -71,25 +68,15 @@ function actionStatus(action: string): {
 }
 
 function GuardrailCell({ row }: { row: GuardrailViolation }) {
-  const meta = GUARDRAIL_META[row.guardrail_type] ?? {
-    icon: ShieldAlert,
-    initial: guardrailLabel(row.guardrail_type).slice(0, 1).toUpperCase(),
-  };
-
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-        {meta.initial}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {guardrailLabel(row.guardrail_type)}
-          </span>
-          <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {row.phase}
-          </span>
-        </div>
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="truncate text-sm font-medium text-foreground">
+          {guardrailLabel(row.guardrail_type)}
+        </span>
+        <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {row.phase}
+        </span>
       </div>
     </div>
   );

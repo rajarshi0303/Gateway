@@ -15,7 +15,7 @@ const ADMIN_CAPABILITIES = [
     icon: KeyRound,
     title: "Credentials & routing",
     description:
-      "Manage provider keys, gateway API keys, intelligent routing, and guardrails.",
+      "Manage provider keys, Axion API keys, intelligent routing, and guardrails.",
   },
   {
     icon: Shield,
@@ -36,13 +36,13 @@ const MEMBER_CAPABILITIES = [
     icon: Sparkles,
     title: "Playground access",
     description:
-      "Test prompts and compare models against your configured gateway.",
+      "Test prompts and compare models against your Axion workspace.",
   },
   {
     icon: ScrollText,
     title: "Request logs",
     description:
-      "Review traffic and debug requests routed through the gateway.",
+      "Review traffic and debug requests routed through Axion.",
   },
 ] as const;
 
@@ -54,7 +54,7 @@ export function TeamRolesPanel() {
           Roles & permissions
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          What each role can access in your AI Gateway workspace
+          What each role can access in your Axion workspace
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export function TeamRolesPanel() {
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">Admin</p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              Full control over gateway configuration, credentials, cost
+              Full control over platform configuration, credentials, cost
               governance, and team management. At least one admin is required
               per organization.
             </p>

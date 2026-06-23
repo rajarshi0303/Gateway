@@ -73,8 +73,8 @@ export function BudgetStatusPanel({
     <>
       {!embedded ? (
         <>
-          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-[#EDD9C8]/40 via-transparent to-transparent dark:from-primary/[0.07]" />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#92400E]/40 to-transparent dark:via-primary/50" />
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-brand-subtle/40 via-transparent to-transparent dark:from-primary/[0.07]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-strong/40 to-transparent dark:via-primary/50" />
         </>
       ) : null}
 
@@ -182,9 +182,9 @@ export function BudgetStatusPanel({
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
                   tone === "exceeded"
-                    ? "bg-linear-to-r from-[#92400E] via-[#DC3545] to-[#C62F3E]"
+                    ? "bg-linear-to-r from-brand-strong via-[#DC3545] to-[#C62F3E]"
                     : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-[#92400E] to-[#B45309]"
+                      ? "bg-linear-to-r from-[#1DBF73] via-brand-strong to-[#B45309]"
                       : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
                 )}
                 style={{ width: `${Math.min(pct, 100)}%` }}
@@ -206,7 +206,7 @@ export function BudgetStatusPanel({
   }
 
   return (
-    <div className="group relative overflow-hidden rounded-lg border border-[#CDB99F] bg-[#FEFDFB] p-5 transition-all duration-300 dark:border-border dark:bg-card">
+    <div className="group relative overflow-hidden rounded-lg border border-brand-border/50 bg-card p-5 transition-all duration-300 dark:border-border dark:bg-card">
       {body}
     </div>
   );
@@ -338,7 +338,7 @@ export function BudgetRecentActions({
   }
 
   return (
-    <Card className="overflow-hidden rounded-lg border-border/60 bg-[#FEFDFB] shadow-sm dark:bg-card">
+    <Card className="overflow-hidden rounded-lg border-border/60 bg-card shadow-sm dark:bg-card">
       <CardContent className="p-0">
         <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 bg-muted/20 px-4 py-3">
           <div className="flex items-center gap-2">

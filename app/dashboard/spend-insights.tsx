@@ -1,7 +1,8 @@
 "use client";
 
-import { Asterisk, Flame, Sparkles, type LucideIcon } from "lucide-react";
+import { Flame } from "lucide-react";
 
+import { ProviderLogo } from "@/components/provider-logo";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, formatCostUsd } from "@/lib/utils";
 import type { AnalyticsResponse } from "./analytics-charts";
@@ -10,7 +11,6 @@ import {
   GovernanceDataTable,
   GovernanceStatusPill,
   GovernanceTimeCell,
-  GovernanceTypeIcon,
   TableCell,
   TableHead,
   governanceTableCellClass,
@@ -19,63 +19,15 @@ import {
 
 const numberFormatter = new Intl.NumberFormat();
 
-const PROVIDER_META: Record<
-  string,
-  { icon: LucideIcon; label: string; iconClassName?: string }
-> = {
-  openai: {
-    icon: Sparkles,
-    label: "OpenAI",
-    iconClassName: "text-emerald-600 dark:text-emerald-400",
-  },
-  anthropic: {
-    icon: Asterisk,
-    label: "Anthropic",
-    iconClassName: "text-orange-600 dark:text-orange-400",
-  },
-};
-
 function ProviderTypeCell({ provider }: { provider: string }) {
-  const meta = PROVIDER_META[provider] ?? {
-    icon: Sparkles,
-    label: provider,
-  };
-
-  return (
-    <GovernanceTypeIcon
-      icon={meta.icon}
-      className={meta.iconClassName}
-    />
-  );
+  return <ProviderLogo provider={provider} size={32} />;
 }
 
-function ModelCell({
-  model,
-  provider,
-}: {
-  model: string;
-  provider: string;
-}) {
-  const meta = PROVIDER_META[provider];
-
+function ModelCell({ model }: { model: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-        {model.slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="max-w-[180px] truncate font-mono text-sm font-medium text-foreground">
-            {model}
-          </span>
-          {meta ? (
-            <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {meta.label}
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </div>
+    <span className="max-w-[220px] truncate font-mono text-sm font-medium text-foreground">
+      {model}
+    </span>
   );
 }
 
@@ -147,7 +99,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
                 <GovernanceTimeCell iso={row.started_at} />
               </TableCell>
               <TableCell className={governanceTableCellClass}>
-                <ModelCell model={row.model} provider={row.provider} />
+                <ModelCell model={row.model} />
               </TableCell>
               <TableCell className={governanceTableCellClass}>
                 <GovernanceStatusPill

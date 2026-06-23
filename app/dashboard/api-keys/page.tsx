@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { KeyRound } from "lucide-react";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
+
+import { ApiKeysToolbar } from "@/components/dashboard/api-keys-toolbar";
 import { backend, BackendError } from "@/lib/backend/client";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { ApiKeysTable, type ApiKeyRow } from "./api-keys-table";
@@ -46,6 +47,20 @@ async function fetchApiKeys(): Promise<{
   }
 }
 
+function toolbarStatusLabel(rows: ApiKeyRow[]) {
+  if (rows.length === 0) return "No keys yet";
+
+  const usedRecently = rows.some((r) => {
+    if (!r.lastUsedAt) return false;
+    const t = new Date(r.lastUsedAt).getTime();
+    return !Number.isNaN(t) && Date.now() - t <= 7 * 86_400_000;
+  });
+
+  return usedRecently
+    ? `${rows.length} active · live traffic`
+    : `${rows.length} active`;
+}
+
 export default async function ApiKeysPage() {
   const { userId, orgId, orgRole } = await auth();
   if (!userId || !orgId) redirect("/dashboard");
@@ -53,56 +68,44 @@ export default async function ApiKeysPage() {
 
   const { rows, error } = await fetchApiKeys();
   const hasKeys = rows.length > 0;
-  const usedRecently = rows.some((r) => {
-    if (!r.lastUsedAt) return false;
-    const t = new Date(r.lastUsedAt).getTime();
-    return !Number.isNaN(t) && Date.now() - t <= 7 * 86_400_000;
-  });
 
   return (
-    <main className="flex w-full flex-1 flex-col">
-      <DashboardPageHeader
-        icon={KeyRound}
-        title="API keys"
-        description="Issue gateway credentials for apps, scripts, and CI pipelines"
-        badge={
-          hasKeys
-            ? usedRecently
-              ? { label: `${rows.length} active · live traffic`, variant: "live" }
-              : { label: `${rows.length} active` }
-            : { label: "No keys yet" }
-        }
+    <main className="flex h-full min-h-0 flex-col">
+      <ApiKeysToolbar
+        statusLabel={toolbarStatusLabel(rows)}
         actions={<CreateKeyDialog />}
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        {error ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : (
-          <>
-            {!hasKeys && <ApiKeysSetupBanner />}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+          {error ? (
+            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          ) : (
+            <>
+              {!hasKeys && <ApiKeysSetupBanner />}
 
-            <section className="flex flex-col gap-3">
-              <div className="flex items-center gap-2.5 px-1">
-                <KeyRound className="size-4 text-muted-foreground" />
-                <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                  Your keys
-                </h2>
-                {hasKeys ? (
-                  <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    {rows.length}
-                  </span>
-                ) : null}
-              </div>
-              <ApiKeysTable rows={rows} />
-            </section>
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center gap-2.5 px-1">
+                  <KeyRound className="size-4 text-muted-foreground" />
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                    Your keys
+                  </h2>
+                  {hasKeys ? (
+                    <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      {rows.length}
+                    </span>
+                  ) : null}
+                </div>
+                <ApiKeysTable rows={rows} />
+              </section>
 
-            <ApiKeysQuickStart />
-            <ApiKeysSecurityPanel />
-          </>
-        )}
+              <ApiKeysQuickStart />
+              <ApiKeysSecurityPanel />
+            </>
+          )}
+        </div>
       </div>
     </main>
   );

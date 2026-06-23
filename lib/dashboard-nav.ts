@@ -51,7 +51,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     ],
   },
   {
-    label: "Gateway",
+    label: "Platform",
     items: [
       {
         label: "Playground",

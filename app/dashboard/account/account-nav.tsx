@@ -64,7 +64,7 @@ export function AccountNav({ items }: { items: AccountNavItem[] }) {
 
       {/* Desktop: sticky sidebar nav */}
       <nav aria-label="Account sections" className="hidden lg:block">
-        <div className="sticky top-24">
+        <div className="sticky top-0">
           <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             On this page
           </p>

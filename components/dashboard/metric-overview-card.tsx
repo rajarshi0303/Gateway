@@ -25,7 +25,7 @@ export function MetricOverviewCard({
   progressClassName,
 }: MetricOverviewCardProps) {
   return (
-    <Card className="h-full gap-0 border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card h-full gap-0 border-border/60 bg-card py-0 shadow-sm">
       <CardContent className="flex h-full flex-col gap-2 px-4 py-3.5">
         <div className="flex items-center gap-2">
           {Icon ? (
@@ -62,7 +62,7 @@ export function MetricOverviewCard({
           {progress != null ? (
             <div
               className={cn(
-                "h-full rounded-full bg-amber-500 transition-all duration-500",
+                "h-full rounded-full bg-brand transition-all duration-500",
                 progressClassName,
               )}
               style={{

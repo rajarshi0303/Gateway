@@ -61,7 +61,7 @@ export function GuardrailsSetupBanner() {
     <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-amber-200/70 bg-amber-50 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
             <ShieldAlert className="size-4" />
           </div>
           <div className="min-w-0">

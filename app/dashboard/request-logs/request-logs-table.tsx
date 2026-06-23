@@ -20,12 +20,15 @@ import {
   ChevronRight,
   Inbox,
   RotateCw,
-  Search,
   SlidersHorizontal,
-  X,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import {
+  REQUEST_LOGS_ALL,
+  RequestLogsFilterToolbar,
+  type RequestLogsFilterState,
+} from "@/components/dashboard/request-logs-filter-toolbar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -35,7 +38,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -111,15 +113,7 @@ type RequestLogsResponse = {
 
 // "all" is the sentinel value for "no filter applied" — Radix Select requires
 // a non-empty string for every item value, so we can't use "".
-const ALL = "all" as const;
-
-type FilterState = {
-  provider: string;  // "all" | "openai" | "anthropic"
-  status:   string;  // "all" | "ok" | "error"
-  model:    string;  // free-text substring
-  env:      string;  // exact match against metadata.env
-  feature:  string;  // exact match against metadata.feature
-};
+type FilterState = RequestLogsFilterState;
 
 type FetchParams = {
   page:     number;       // 1-based
@@ -150,8 +144,8 @@ function initFilters(params: ReturnType<typeof useSearchParams>): FilterState {
   const provider = params.get("provider");
   const status   = params.get("status");
   return {
-    provider: provider === "openai" || provider === "anthropic" ? provider : ALL,
-    status:   status   === "ok"    || status   === "error"      ? status   : ALL,
+    provider: provider === "openai" || provider === "anthropic" ? provider : REQUEST_LOGS_ALL,
+    status:   status   === "ok"    || status   === "error"      ? status   : REQUEST_LOGS_ALL,
     model:    params.get("model")   ?? "",
     env:      params.get("env")     ?? "",
     feature:  params.get("feature") ?? "",
@@ -251,72 +245,45 @@ function TableShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function FilterPanel({
-  children,
-  activeCount,
-}: {
-  children: React.ReactNode;
-  activeCount: number;
-}) {
+function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-muted/20 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <SlidersHorizontal className="size-3.5 text-muted-foreground" />
-          <span className="text-xs font-semibold text-foreground">Filters</span>
-          {activeCount > 0 ? (
-            <span className="rounded-full border border-brand-border/60 bg-brand-subtle/50 px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-              {activeCount} active
-            </span>
-          ) : (
-            <span className="text-[11px] text-muted-foreground/70">
-              Narrow by provider, status, model, or metadata
-            </span>
-          )}
-        </div>
+    <TableShell>
+      <div className="h-10 border-b border-border bg-muted/50" />
+      <div className="divide-y divide-border/60">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-3">
+            {[32, 20, 44, 16, 24].map((w, j) => (
+              <div
+                key={j}
+                className="h-3.5 animate-pulse rounded bg-muted"
+                style={{ width: `${w * 4}px` }}
+              />
+            ))}
+            <div className="ml-auto h-3.5 w-16 animate-pulse rounded bg-muted" />
+          </div>
+        ))}
       </div>
-      <div className="px-4 py-3">{children}</div>
-    </div>
+    </TableShell>
   );
 }
 
 function LoadingState() {
   return (
-    <div className="flex flex-col gap-3">
-      {/* Toolbar skeleton */}
-      <div className="flex items-center gap-2">
-        <div className="h-8 w-72 animate-pulse rounded-lg bg-muted" />
-        <div className="h-8 w-44 animate-pulse rounded-lg bg-muted" />
-        <div className="ml-auto h-8 w-20 animate-pulse rounded-lg bg-muted" />
-      </div>
-      <TableShell>
-        {/* Header skeleton */}
-        <div className="h-10 border-b border-border bg-muted/50" />
-        {/* Row skeletons — varying widths so it feels like real data loading */}
-        <div className="divide-y divide-border/60">
-          {[
-            [32, 20, 44, 16, 24],
-            [32, 20, 36, 16, 24],
-            [32, 20, 52, 16, 24],
-            [32, 20, 40, 16, 24],
-            [32, 20, 44, 16, 24],
-            [32, 20, 36, 16, 24],
-            [32, 20, 48, 16, 24],
-            [32, 20, 44, 16, 24],
-          ].map((widths, i) => (
-            <div key={i} className="flex items-center gap-4 px-4 py-3">
-              {widths.map((w, j) => (
-                <div
-                  key={j}
-                  className="h-3.5 animate-pulse rounded bg-muted"
-                  style={{ width: `${w * 4}px` }}
-                />
-              ))}
-              <div className="ml-auto h-3.5 w-16 animate-pulse rounded bg-muted" />
-            </div>
-          ))}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="relative z-30 shrink-0 border-b border-border/50 bg-background px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+          <div className="h-8 w-44 animate-pulse rounded-lg bg-muted" />
+          <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
         </div>
-      </TableShell>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-8 sm:px-8">
+          <TableSkeleton />
+        </div>
+      </div>
     </div>
   );
 }
@@ -360,33 +327,6 @@ function EmptyState({ filtered }: { filtered: boolean }) {
         </p>
       </div>
     </div>
-  );
-}
-
-// ── Filter chip — removable pill for active filters ───────────────────────────
-
-function FilterChip({
-  label,
-  value,
-  onRemove,
-}: {
-  label: string;
-  value: string;
-  onRemove: () => void;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md border border-brand-border/70 bg-brand-subtle px-2 py-0.5 text-[11px] font-medium text-brand-strong">
-      <span className="text-brand-foreground/50">{label}:</span>
-      <span className="capitalize">{value}</span>
-      <button
-        type="button"
-        onClick={onRemove}
-        className="ml-0.5 rounded-sm opacity-70 transition-opacity hover:opacity-100"
-        aria-label={`Remove ${label} filter`}
-      >
-        <X className="size-2.5" />
-      </button>
-    </span>
   );
 }
 
@@ -472,12 +412,12 @@ export function RequestLogsTable() {
   const debouncedFeature = useDebounced(filters.feature, 400);
 
   // Convert sentinel "all" back to "" for the API (empty string = no filter).
-  const activeProvider = filters.provider === ALL ? "" : filters.provider;
-  const activeStatus   = filters.status   === ALL ? "" : filters.status;
+  const activeProvider = filters.provider === REQUEST_LOGS_ALL ? "" : filters.provider;
+  const activeStatus   = filters.status   === REQUEST_LOGS_ALL ? "" : filters.status;
 
   const activeFilterCount = [
-    filters.provider !== ALL,
-    filters.status !== ALL,
+    filters.provider !== REQUEST_LOGS_ALL,
+    filters.status !== REQUEST_LOGS_ALL,
     !!filters.model,
     !!filters.env,
     !!filters.feature,
@@ -486,7 +426,13 @@ export function RequestLogsTable() {
   const hasActiveFilters = activeFilterCount > 0;
 
   const clearFilters = () =>
-    setFilters({ provider: ALL, status: ALL, model: "", env: "", feature: "" });
+    setFilters({
+      provider: REQUEST_LOGS_ALL,
+      status: REQUEST_LOGS_ALL,
+      model: "",
+      env: "",
+      feature: "",
+    });
 
   // Sync active filters to the URL so the view is bookmarkable/shareable.
   // Uses replace (not push) to avoid polluting browser history on every keystroke.
@@ -583,7 +529,7 @@ export function RequestLogsTable() {
 
   // Distinct env values for the org — used to populate the env Select dropdown.
   // Long staleTime because env values (dev/staging/prod) change very rarely.
-  const { data: facets } = useQuery({
+  const { data: facets, isPending: facetsLoading } = useQuery({
     queryKey: ["request-logs-facets"],
     queryFn: async () => {
       const res = await fetch("/api/request-logs/facets");
@@ -647,225 +593,100 @@ export function RequestLogsTable() {
   // errors during a refetch by keeping the old page visible).
   if (isError && !data) {
     return (
-      <ErrorState
-        message={
-          error instanceof Error ? error.message : "Failed to load request logs."
-        }
-        onRetry={() => refetch()}
-      />
+      <div className="flex h-full min-h-0 flex-col">
+        <RequestLogsFilterToolbar
+          filters={filters}
+          onFiltersChange={setFilters}
+          activeFilterCount={activeFilterCount}
+          onClearFilters={clearFilters}
+          envOptions={envOptions}
+          facetsLoading={facetsLoading}
+          activeProvider={activeProvider}
+          activeStatus={activeStatus}
+          debouncedModel={debouncedModel}
+          debouncedFeature={debouncedFeature}
+        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-[1600px] flex-col px-6 py-8 sm:px-8">
+            <ErrorState
+              message={
+                error instanceof Error
+                  ? error.message
+                  : "Failed to load request logs."
+              }
+              onRetry={() => refetch()}
+            />
+          </div>
+        </div>
+      </div>
     );
   }
 
+  const toolbarActions = (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5">
+            <SlidersHorizontal className="size-3.5" />
+            Columns
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {table
+            .getAllColumns()
+            .filter((column) => column.getCanHide())
+            .map((column) => (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                className="capitalize"
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                {typeof column.columnDef.header === "string"
+                  ? column.columnDef.header
+                  : column.id}
+              </DropdownMenuCheckboxItem>
+            ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-8 gap-1.5"
+        onClick={() => refetch()}
+        disabled={isFetching}
+        aria-label="Refresh"
+      >
+        <RotateCw className={cn("size-3.5", isFetching && "animate-spin")} />
+        Refresh
+      </Button>
+    </>
+  );
+
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <FilterPanel activeCount={activeFilterCount}>
-          <div className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-            {/* Categorical filters */}
-            <Select
-              value={filters.provider}
-              onValueChange={(v) =>
-                setFilters((prev) => ({ ...prev, provider: v }))
-              }
-            >
-              <SelectTrigger size="sm" className="h-8 w-36">
-                <SelectValue placeholder="All providers" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All providers</SelectItem>
-                <SelectItem value="openai">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
-                    OpenAI
-                  </span>
-                </SelectItem>
-                <SelectItem value="anthropic">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 shrink-0 rounded-full bg-orange-500" />
-                    Anthropic
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
+      <div className="flex h-full min-h-0 flex-col">
+        <RequestLogsFilterToolbar
+          filters={filters}
+          onFiltersChange={setFilters}
+          activeFilterCount={activeFilterCount}
+          onClearFilters={clearFilters}
+          envOptions={envOptions}
+          facetsLoading={facetsLoading}
+          isFetching={isFetching && !isPending}
+          activeProvider={activeProvider}
+          activeStatus={activeStatus}
+          debouncedModel={debouncedModel}
+          debouncedFeature={debouncedFeature}
+          actions={toolbarActions}
+        />
 
-            <Select
-              value={filters.status}
-              onValueChange={(v) =>
-                setFilters((prev) => ({ ...prev, status: v }))
-              }
-            >
-              <SelectTrigger size="sm" className="h-8 w-32">
-                <SelectValue placeholder="All statuses" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All statuses</SelectItem>
-                <SelectItem value="ok">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    OK
-                  </span>
-                </SelectItem>
-                <SelectItem value="error">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-red-500" />
-                    Error
-                  </span>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-
-            {/* Env filter — Select populated from the org's distinct env values */}
-            <Select
-              value={filters.env || ALL}
-              onValueChange={(v) =>
-                setFilters((prev) => ({ ...prev, env: v === ALL ? "" : v }))
-              }
-            >
-              <SelectTrigger size="sm" className="h-8 w-28">
-                <SelectValue placeholder="All envs" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All envs</SelectItem>
-                {envOptions.map((env) => (
-                  <SelectItem key={env} value={env}>
-                    {env}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Visual separator between categorical and text filters */}
-            <div className="mx-0.5 h-5 w-px shrink-0 bg-border/70" aria-hidden="true" />
-
-            {/* Model filter — with search icon */}
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/40" />
-              <Input
-                className="h-8 w-44 pl-8 text-sm"
-                placeholder="Filter model…"
-                value={filters.model}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, model: e.target.value }))
-                }
-              />
-            </div>
-
-            {/* Feature filter */}
-            <Input
-              className="h-8 w-36 text-sm"
-              placeholder="Feature…"
-              value={filters.feature}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, feature: e.target.value }))
-              }
-            />
-
-            {/* Clear all — only when at least one filter is active */}
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 gap-1 text-muted-foreground hover:text-foreground"
-                onClick={clearFilters}
-              >
-                <X className="size-3" />
-                Clear
-              </Button>
-            )}
-
-            {/* Columns + Refresh — pushed to the far right */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="ml-auto h-8 gap-1.5">
-                  <SlidersHorizontal className="size-3.5" />
-                  Columns
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                      onSelect={(e) => e.preventDefault()}
-                    >
-                      {typeof column.columnDef.header === "string"
-                        ? column.columnDef.header
-                        : column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 gap-1.5"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              aria-label="Refresh"
-            >
-              <RotateCw className={cn("size-3.5", isFetching && "animate-spin")} />
-              Refresh
-            </Button>
-            </div>
-
-          {/* Active filter chips — appear below the toolbar when any filter is active */}
-          {hasActiveFilters && (
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2.5">
-              <span className="mr-0.5 text-[11px] text-muted-foreground/55">
-                Filtering by
-              </span>
-              {activeProvider && (
-                <FilterChip
-                  label="Provider"
-                  value={activeProvider}
-                  onRemove={() => setFilters((p) => ({ ...p, provider: ALL }))}
-                />
-              )}
-              {activeStatus && (
-                <FilterChip
-                  label="Status"
-                  value={activeStatus}
-                  onRemove={() => setFilters((p) => ({ ...p, status: ALL }))}
-                />
-              )}
-              {debouncedModel && (
-                <FilterChip
-                  label="Model"
-                  value={debouncedModel}
-                  onRemove={() => setFilters((p) => ({ ...p, model: "" }))}
-                />
-              )}
-              {filters.env && (
-                <FilterChip
-                  label="Env"
-                  value={filters.env}
-                  onRemove={() => setFilters((p) => ({ ...p, env: "" }))}
-                />
-              )}
-              {debouncedFeature && (
-                <FilterChip
-                  label="Feature"
-                  value={debouncedFeature}
-                  onRemove={() => setFilters((p) => ({ ...p, feature: "" }))}
-                />
-              )}
-            </div>
-          )}
-          </div>
-        </FilterPanel>
-
-        {/* ── Table ── */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-8 sm:px-8">
         <TableShell>
           <div
             className={cn(
@@ -1039,6 +860,8 @@ export function RequestLogsTable() {
             </span>
           </div>
         </TableShell>
+          </div>
+        </div>
       </div>
 
       <RequestLogDetailSheet

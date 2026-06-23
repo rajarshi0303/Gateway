@@ -1,17 +1,17 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Asterisk, ChevronRight, Sparkles, type LucideIcon } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { ProviderLogo } from "@/components/provider-logo";
 import { cn, formatCostUsd } from "@/lib/utils";
 import {
   GovernanceStatusPill,
   GovernanceTimeCell,
-  GovernanceTypeIcon,
 } from "../cost-governance/governance-table-primitives";
 
 // One limiter's state from the normalized rate_limit snapshot (migration 015).
@@ -89,19 +89,10 @@ declare module "@tanstack/react-table" {
 
 const numberFormatter = new Intl.NumberFormat();
 
-const PROVIDER_META: Record<
-  string,
-  { icon: LucideIcon; label: string }
-> = {
-  openai: { icon: Sparkles, label: "OpenAI" },
-  anthropic: { icon: Asterisk, label: "Anthropic" },
-};
-
 function formatTokenCount(value: number): string {
   return value === 0 ? "—" : numberFormatter.format(value);
 }
 
-// Humanize an error_type token for display: "rate_limit" → "rate limit".
 function formatErrorType(value: string): string {
   return value.replace(/_/g, " ");
 }
@@ -111,54 +102,19 @@ function truncate(value: string, max: number): string {
 }
 
 function ProviderTypeCell({ provider }: { provider: string }) {
-  const meta = PROVIDER_META[provider] ?? { icon: Sparkles, label: provider };
-
-  return (
-    <GovernanceTypeIcon
-      icon={meta.icon}
-      className={
-        provider === "openai"
-          ? "text-emerald-600 dark:text-emerald-400"
-          : provider === "anthropic"
-            ? "text-orange-600 dark:text-orange-400"
-            : undefined
-      }
-    />
-  );
+  return <ProviderLogo provider={provider} size={32} />;
 }
 
-function ModelCell({
-  model,
-  provider,
-}: {
-  model: string;
-  provider: string;
-}) {
-  const providerLabel = PROVIDER_META[provider]?.label;
-
+function ModelCell({ model }: { model: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5">
-      <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
-        {model.slice(0, 1).toUpperCase()}
-      </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="max-w-[180px] truncate font-mono text-sm font-medium text-foreground">
-                {model}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="font-mono">{model}</TooltipContent>
-          </Tooltip>
-          {providerLabel ? (
-            <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {providerLabel}
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="max-w-[220px] truncate font-mono text-sm font-medium text-foreground">
+          {model}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="font-mono">{model}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -303,10 +259,7 @@ export const columns: ColumnDef<RequestLog>[] = [
     enableSorting: false,
     enableHiding: false,
     cell: ({ row }) => (
-      <ModelCell
-        model={row.original.model}
-        provider={row.original.provider}
-      />
+      <ModelCell model={row.original.model} />
     ),
   },
   {

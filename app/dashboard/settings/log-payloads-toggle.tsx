@@ -47,10 +47,10 @@ export function LogPayloadsToggle({
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium text-black dark:text-zinc-50">
+        <span className="text-sm font-medium text-foreground">
           Payload logging
         </span>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
+        <span className="text-xs text-muted-foreground">
           {enabled ? "Enabled" : "Disabled"} for this organization.
         </span>
       </div>
@@ -62,15 +62,15 @@ export function LogPayloadsToggle({
         disabled={isPending}
         onClick={handleToggle}
         className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:cursor-not-allowed disabled:opacity-50",
+          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/50 disabled:cursor-not-allowed disabled:opacity-50",
           enabled
-            ? "bg-zinc-900 dark:bg-zinc-50"
-            : "bg-zinc-200 dark:bg-zinc-700",
+            ? "bg-linear-to-r from-brand to-primary"
+            : "bg-muted",
         )}
       >
         <span
           className={cn(
-            "inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform dark:bg-zinc-950",
+            "inline-block h-5 w-5 transform rounded-full bg-primary-foreground shadow-sm transition-transform",
             enabled ? "translate-x-5" : "translate-x-0.5",
           )}
         />

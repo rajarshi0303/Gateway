@@ -9,7 +9,7 @@ import {
   UserCog,
 } from "lucide-react";
 
-import { ProductMark } from "@/components/dashboard/product-mark";
+import { AxionLogo, AxionLogoImage } from "@/components/axion-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -69,19 +69,17 @@ export function DashboardSidebar({
   const initials = getInitials(userName) || "U";
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border/80">
+    <Sidebar collapsible="icon" className="sidebar-shell border-r border-sidebar-border/80">
       <SidebarHeader className="border-b border-sidebar-border/60 pb-3">
         <Link
           href="/dashboard"
           className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <ProductMark label={orgName} size="md" />
+          <AxionLogoImage size={36} />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-sm font-semibold leading-tight text-foreground transition-colors group-hover:text-brand-strong">
+            <AxionLogo size="sm" className="leading-tight" />
+            <span className="truncate text-[11px] font-medium text-muted-foreground">
               {orgName}
-            </span>
-            <span className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              AI Gateway
             </span>
           </div>
         </Link>
@@ -101,18 +99,15 @@ export function DashboardSidebar({
                 {section.items.map((item) => {
                   const isActive = isNavItemActive(pathname, item.href);
                   return (
-                    <SidebarMenuItem key={item.href} className="relative">
-                      {isActive ? (
-                        <span className="pointer-events-none absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand shadow-[0_0_8px_var(--brand)] group-data-[collapsible=icon]:hidden" />
-                      ) : null}
+                    <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         asChild
                         isActive={isActive}
                         tooltip={item.label}
                         className={cn(
-                          "h-9 rounded-lg transition-all group-data-[collapsible=icon]:justify-center",
+                          "h-9 transition-colors group-data-[collapsible=icon]:justify-center",
                           isActive
-                            ? "bg-brand-subtle font-medium text-brand-strong shadow-sm shadow-brand-border/20 hover:bg-brand-subtle hover:text-brand-strong data-[active=true]:bg-brand-subtle data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand"
+                            ? "relative overflow-hidden bg-brand-subtle/55 pl-3.5 font-medium text-brand-strong shadow-none ring-0 hover:bg-brand-subtle/75 hover:text-brand-strong data-[active=true]:bg-brand-subtle/55 data-[active=true]:font-medium data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand before:pointer-events-none before:absolute before:inset-y-2 before:left-2 before:w-0.5 before:rounded-full before:bg-brand-strong before:content-[''] group-data-[collapsible=icon]:pl-2 group-data-[collapsible=icon]:before:hidden"
                             : "text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground",
                         )}
                       >

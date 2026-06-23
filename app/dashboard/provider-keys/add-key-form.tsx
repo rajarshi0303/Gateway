@@ -5,11 +5,9 @@ import Link from "next/link";
 import { toast } from "sonner";
 import {
   ArrowUpRight,
-  Asterisk,
   Plus,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { ProviderLogo } from "@/components/provider-logo";
 import {
   PROVIDER_LABELS,
   type ProviderName,
@@ -46,17 +45,12 @@ const PROVIDER_LINKS: Record<ProviderName, { href: string; label: string }> = {
   },
 };
 
-const PROVIDER_DIALOG_META: Record<
-  ProviderName,
-  { icon: typeof Sparkles; avatar: string }
-> = {
+const PROVIDER_DIALOG_META: Record<ProviderName, { accent: string }> = {
   openai: {
-    icon: Sparkles,
-    avatar: "from-emerald-500 to-teal-600",
+    accent: "from-emerald-500 to-teal-600",
   },
   anthropic: {
-    icon: Asterisk,
-    avatar: "from-orange-500 to-amber-600",
+    accent: "from-orange-500 to-amber-600",
   },
 };
 
@@ -86,7 +80,6 @@ export function ConnectKeyDialog({
 
   const label = PROVIDER_LABELS[provider];
   const meta = PROVIDER_DIALOG_META[provider];
-  const Icon = meta.icon;
   const providerLink = PROVIDER_LINKS[provider];
 
   return (
@@ -105,19 +98,12 @@ export function ConnectKeyDialog({
         )}
       </DialogTrigger>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md">
-        <div className={cn("h-1 w-full bg-linear-to-r", meta.avatar)} />
+        <div className={cn("h-1 w-full bg-linear-to-r", meta.accent)} />
 
         <div className="flex flex-col gap-5 p-6">
           <DialogHeader className="gap-3 text-left">
             <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-sm",
-                  meta.avatar,
-                )}
-              >
-                <Icon className="size-4" strokeWidth={2.25} />
-              </div>
+              <ProviderLogo provider={provider} size={40} />
               <div>
                 <DialogTitle>
                   {mode === "replace"

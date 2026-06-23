@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
+import { ProviderLogo } from "@/components/provider-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -26,6 +27,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { PROVIDER_LABELS } from "@/lib/validations/provider-keys";
 import type {
   RequestLog,
   RateLimitSnapshot,
@@ -388,12 +390,6 @@ function PayloadBody({ body }: { body: unknown }) {
   return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
 }
 
-// Provider color dot used in the header.
-const PROVIDER_COLORS: Record<string, string> = {
-  openai: "bg-emerald-500",
-  anthropic: "bg-orange-500",
-};
-
 // ── Main component ───────────────────────────────────────────────────────────
 
 export function RequestLogDetailSheet({
@@ -478,14 +474,9 @@ export function RequestLogDetailSheet({
 
                 {/* Provider badge — pushed right, secondary information */}
                 <div className="flex items-center gap-1.5">
-                  <span
-                    className={cn(
-                      "size-2 rounded-full",
-                      PROVIDER_COLORS[log.provider] ?? "bg-zinc-400",
-                    )}
-                  />
-                  <span className="text-xs font-medium capitalize text-muted-foreground">
-                    {log.provider}
+                  <ProviderLogo provider={log.provider} size={18} />
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {PROVIDER_LABELS[log.provider] ?? log.provider}
                   </span>
                 </div>
               </div>
