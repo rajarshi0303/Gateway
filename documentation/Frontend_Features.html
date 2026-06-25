@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI API Gateway — Frontend feature documentation. Next.js 16, React 19, Clerk, Supabase, TanStack." />
+  <title>Frontend Features — AI API Gateway</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fafbfc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f4f6f8;
+      --bg-code: #1e1e2e;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-subtle: #eef2ff;
+      --accent-glow: rgba(99, 102, 241, 0.15);
+      --success: #10b981;
+      --success-subtle: #ecfdf5;
+      --warning: #f59e0b;
+      --warning-subtle: #fffbeb;
+      --info: #0ea5e9;
+      --info-subtle: #f0f9ff;
+      --purple: #8b5cf6;
+      --purple-subtle: #f5f3ff;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 10px 40px -10px rgba(15, 23, 42, 0.12);
+      --sidebar-width: 280px;
+      --header-height: 64px;
+      --transition: 0.2s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + 24px);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header ── */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-height);
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--purple) 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .logo-icon svg { width: 20px; height: 20px; color: white; }
+
+    .logo-text {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-toggle {
+      display: none;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding-top: var(--header-height);
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: var(--sidebar-width);
+      flex-shrink: 0;
+      position: sticky;
+      top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow-y: auto;
+      padding: 24px 16px 48px 24px;
+      border-right: 1px solid var(--border);
+      background: var(--bg-elevated);
+    }
+
+    .sidebar-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-left: 12px;
+    }
+
+    .nav-group { margin-bottom: 20px; }
+
+    .nav-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      margin-bottom: 4px;
+    }
+
+    .nav-link {
+      display: block;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      border-left: 2px solid transparent;
+    }
+
+    .nav-link:hover {
+      color: var(--accent);
+      background: var(--accent-subtle);
+    }
+
+    .nav-link.active {
+      color: var(--accent);
+      background: var(--accent-subtle);
+      border-left-color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* ── Main ── */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 40px 48px 80px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      margin-bottom: 48px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-subtle);
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .hero-desc {
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 640px;
+      margin-bottom: 24px;
+    }
+
+    .tech-stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* ── Section ── */
+    .section {
+      margin-bottom: 56px;
+      scroll-margin-top: calc(var(--header-height) + 24px);
+    }
+
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 64px 0 40px;
+      padding: 24px 0;
+      border-top: 2px solid var(--border);
+    }
+
+    .section-divider-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .section-divider-icon.features { background: var(--accent-subtle); color: var(--accent); }
+    .section-divider-icon.capabilities { background: var(--purple-subtle); color: var(--purple); }
+
+    .section-divider h2 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .section-divider p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .section-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--bg-subtle);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .section-icon svg { width: 22px; height: 22px; }
+
+    .section-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .feature-description {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      padding: 14px 18px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+
+    /* ── Cards ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+
+    .card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ── Feature list ── */
+    .feature-list {
+      list-style: none;
+    }
+
+    .feature-list li {
+      position: relative;
+      padding: 6px 0 6px 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+
+    .feature-list li:last-child { border-bottom: none; }
+
+    .feature-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 14px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .feature-list li strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 100px;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-api { background: var(--info-subtle); color: #0369a1; }
+    .badge-endpoint { background: var(--bg-subtle); color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; }
+    .badge-new { background: var(--success-subtle); color: #047857; }
+    .badge-security { background: #fef2f2; color: #b91c1c; }
+    .badge-routing { background: var(--purple-subtle); color: #6d28d9; }
+    .badge-cost { background: var(--warning-subtle); color: #b45309; }
+    .badge-tech { background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border); }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+
+    .endpoint-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .endpoint-table th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .endpoint-table td { padding: 10px 12px; border-bottom: 1px solid var(--bg-subtle); color: var(--text-secondary); vertical-align: top; }
+    .endpoint-table tr:last-child td { border-bottom: none; }
+    .endpoint-table .method { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; }
+    .endpoint-table .method-get { color: #047857; }
+    .endpoint-table .method-post { color: #0369a1; }
+    .endpoint-table .method-patch { color: #b45309; }
+    .endpoint-table code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: var(--bg-subtle); padding: 2px 6px; border-radius: 4px; color: var(--text); }
+
+    /* ── Subsection ── */
+    .subsection {
+      margin-top: 28px;
+    }
+
+    .subsection-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Panel (full-width) ── */
+    .panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    /* ── Code block ── */
+    .code-block {
+      background: var(--bg-code);
+      color: #cdd6f4;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+
+    .code-block .comment { color: #6c7086; }
+    .code-block .keyword { color: #cba6f7; }
+    .code-block .string { color: #a6e3a1; }
+    .code-block .number { color: #fab387; }
+
+    /* ── Analytics grid ── */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .analytics-item {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+    }
+
+    .analytics-item h4 {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .analytics-item ul {
+      list-style: none;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .analytics-item ul li {
+      padding: 3px 0;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .analytics-item ul li::before {
+      content: '→';
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-size: 11px;
+    }
+
+    /* ── Metadata block ── */
+    .meta-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+
+    /* ── Tag row ── */
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    /* ── Footer ── */
+    .doc-footer {
+      margin-top: 64px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 1024px) {
+      .sidebar {
+        position: fixed;
+        left: -100%;
+        top: var(--header-height);
+        width: min(320px, 85vw);
+        z-index: 90;
+        transition: left 0.3s ease;
+        box-shadow: var(--shadow-lg);
+      }
+
+      .sidebar.open { left: 0; }
+
+      .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        top: var(--header-height);
+        background: rgba(15, 23, 42, 0.4);
+        z-index: 80;
+      }
+
+      .sidebar-overlay.open { display: block; }
+
+      .nav-toggle { display: flex; align-items: center; gap: 6px; }
+
+      .main { padding: 32px 24px 64px; }
+
+      .card-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .header-badges { display: none; }
+      .hero h1 { font-size: 26px; }
+      .main { padding: 24px 16px 48px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#" class="logo">
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="logo-text">AI API Gateway</div>
+          <div class="logo-sub">Frontend Documentation</div>
+        </div>
+      </a>
+      <div class="header-badges">
+        <span class="badge badge-tech">Next.js 16</span>
+        <span class="badge badge-tech">React 19</span>
+        <span class="badge badge-tech">Clerk</span>
+        <span class="badge badge-tech">Supabase</span>
+        <span class="badge badge-tech">TanStack</span>
+      </div>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+        Menu
+      </button>
+    </div>
+  </header>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar" aria-label="Documentation navigation">
+      <div class="sidebar-label">On this page</div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Application</div>
+        <a class="nav-link" href="#app-shell">App Shell &amp; Navigation</a>
+        <a class="nav-link" href="#landing">Landing Page</a>
+        <a class="nav-link" href="#auth-onboarding">Auth &amp; Onboarding</a>
+        <a class="nav-link" href="#account">Account Settings</a>
+        <a class="nav-link" href="#team">Team Management</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Platform</div>
+        <a class="nav-link" href="#api-keys">API Keys</a>
+        <a class="nav-link" href="#provider-keys">Provider Keys</a>
+        <a class="nav-link" href="#routing-rules">Routing Rules</a>
+        <a class="nav-link" href="#guardrails">Guardrails</a>
+        <a class="nav-link" href="#cost-governance">Cost Governance</a>
+        <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
+        <a class="nav-link" href="#request-logs">Request Logs</a>
+        <a class="nav-link" href="#analytics">Dashboard Analytics</a>
+        <a class="nav-link" href="#settings">Settings</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Playground</div>
+        <a class="nav-link" href="#playground-chat">Chat Completions</a>
+        <a class="nav-link" href="#playground-responses">Responses API</a>
+        <a class="nav-link" href="#playground-settings">Settings &amp; Code</a>
+        <a class="nav-link" href="#playground-compare">Compare</a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-title">Engineering</div>
+        <a class="nav-link" href="#in-app-docs">In-app Documentation</a>
+        <a class="nav-link" href="#bff-routes">BFF API Routes</a>
+        <a class="nav-link" href="#infrastructure">Infrastructure</a>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+
+      <!-- Hero -->
+      <section class="hero" id="top">
+        <div class="hero-eyebrow">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+          Production Ready
+        </div>
+        <h1>Frontend Features &amp; Infrastructure</h1>
+        <p class="hero-desc">
+          Complete reference for the AI API Gateway dashboard web app — every user-facing surface, admin workflow, playground capability, and supporting frontend engineering layer.
+        </p>
+        <div class="tech-stack">
+          <span class="badge badge-tech">Next.js 16 App Router</span>
+          <span class="badge badge-tech">React 19</span>
+          <span class="badge badge-tech">Clerk</span>
+          <span class="badge badge-tech">Supabase</span>
+          <span class="badge badge-tech">TanStack Query</span>
+        </div>
+      </section>
+
+      <!-- ═══════════ USER EXPERIENCE ═══════════ -->
+      <div class="section-divider" id="user-experience">
+        <div class="section-divider-icon features">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>
+        </div>
+        <div>
+          <h2>User Experience</h2>
+          <p>Application shell, marketing, authentication, and account management</p>
+        </div>
+      </div>
+
+      <!-- App Shell -->
+      <section class="section" id="app-shell">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Application Shell &amp; Navigation</h3>
+            <p class="section-subtitle">Dashboard layout, navigation, and global UI primitives</p>
+          </div>
+        </div>
+        <p class="feature-description">The shared frame around every dashboard page — sidebar, header, search, and common UI patterns like toasts and dark mode. It keeps navigation consistent no matter which feature you are using.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Sidebar &amp; Nav</div>
+            <ul class="feature-list">
+              <li>Dashboard sidebar — grouped sections: Workspace, Platform, Access, Organization</li>
+              <li>Collapsible sidebar (icon-only mode, persisted in cookies)</li>
+              <li>Active-route highlighting (left accent bar)</li>
+              <li>Admin-only nav items hidden for members (routing, guardrails, cost governance, provider/api keys, team, settings)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Header &amp; Chrome</div>
+            <ul class="feature-list">
+              <li>Org name + logo header; user avatar dropdown footer (Account, Sign Out)</li>
+              <li>Command menu (Cmd/Ctrl+K global search over nav items by label/section/description, arrow-key nav)</li>
+              <li>Breadcrumb trail per page</li>
+              <li>Dark mode support (next-themes; CSS-variable theme tokens)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Global UI</div>
+            <ul class="feature-list">
+              <li>Toast notifications (sonner), global tooltips, page headers with action slots</li>
+              <li>Mobile-responsive layout (use-mobile hook)</li>
+              <li>Custom 404 page (branded not-found with link back to home)</li>
+              <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Governance; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Playground Sub-nav</div>
+            <ul class="feature-list">
+              <li>Playground toolbar (Playground / Compare models tabs with active-route styling)</li>
+              <li>Shown on <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/playground</code> and compare routes</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Landing -->
+      <section class="section" id="landing">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Marketing / Landing Page</h3>
+            <p class="section-subtitle">Public-facing product entry point</p>
+          </div>
+        </div>
+        <p class="feature-description">The homepage visitors see before signing in. It introduces the product and sends people to sign up, open the dashboard, or read the integration docs.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Hero with animated ambient glow + "Launching soon" badge</li>
+            <li>Value proposition + product branding (Axion logo)</li>
+            <li>Marketing site header (Dashboard when signed in, Docs, Sign in / Sign up or Sign out)</li>
+            <li>CTA: Get early access (signed-out) / Go to Dashboard (signed-in) / Read the docs</li>
+            <li>Footer with dynamic copyright year</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Auth -->
+      <section class="section" id="auth-onboarding">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Authentication &amp; Onboarding</h3>
+            <p class="section-subtitle">Clerk-powered sign-in flows and organization setup</p>
+          </div>
+        </div>
+        <p class="feature-description">Handles who can access the app. Users sign in with Clerk, create or join an organization, and accept team invitations. The dashboard stays locked until you belong to an org.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Auth Pages</div>
+            <ul class="feature-list">
+              <li>Clerk Sign-In page (themed AuthShell card)</li>
+              <li>Clerk Sign-Up page (themed AuthShell card)</li>
+              <li>Create Organization onboarding (forced when user has no active org; redirects to /dashboard)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Invitations</div>
+            <ul class="feature-list">
+              <li>Accept Invitation flow (resolves __clerk_ticket / __clerk_status, routes to sign-in/sign-up/dashboard)</li>
+              <li>Invalid/expired invitation error card</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Route Protection</div>
+            <ul class="feature-list">
+              <li>Route protection middleware (proxy.ts): /dashboard requires sign-in + org; /invite and /onboarding open to signed-in users</li>
+              <li>Middleware admin gate for <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/team</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/settings</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost-governance</code></li>
+              <li>Other admin-only pages (API keys, provider keys, routing, guardrails) re-check <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">org:admin</code> in page components and server actions</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Account -->
+      <section class="section" id="account">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Account Settings</h3>
+            <p class="section-subtitle">User profile, credentials, and account lifecycle</p>
+          </div>
+        </div>
+        <p class="feature-description">Personal settings for the signed-in user — profile photo, name, emails, and password. Separate from organization admin; any team member can manage their own account here.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Overview &amp; Profile</div>
+            <ul class="feature-list">
+              <li>Account overview card (avatar/initials, name, username, primary email + verification badge, member-since, password vs social-only)</li>
+              <li>Profile photo upload (drag-drop or file picker, preview, PNG/JPG/GIF up to 10MB)</li>
+              <li>Profile form (first name, last name, username)</li>
+              <li>In-page section anchor navigation</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Security</div>
+            <ul class="feature-list">
+              <li>Password form (change with current password, or set password for social-only accounts)</li>
+              <li>Email addresses table (Primary/Verified/Unverified badges, remove non-primary)</li>
+              <li>Delete account (danger zone, typed-confirmation dialog, owned-org transfer warning)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team -->
+      <section class="section" id="team">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Team Management</h3>
+            <p class="section-subtitle">Organization members and invitations <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">Invite teammates by email, assign Admin or Member roles, and remove access when someone leaves. Admins get full control; Members can use the dashboard but cannot change keys or policies.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Members</div>
+            <ul class="feature-list">
+              <li>Invite member form (email + role: Member/Admin, role-permissions description)</li>
+              <li>Members table (search, avatar/name/"You" badge, email, inline role select, joined date, remove)</li>
+              <li>Member count badge</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Invitations</div>
+            <ul class="feature-list">
+              <li>Pending invitations table (email, role, sent date, expiry status, revoke)</li>
+              <li>Roles &amp; permissions panel (Admin vs Member capability breakdown)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ PLATFORM ═══════════ -->
+      <div class="section-divider" id="platform">
+        <div class="section-divider-icon features">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        </div>
+        <div>
+          <h2>Platform</h2>
+          <p>Keys, routing, guardrails, cost controls, logs, and analytics</p>
+        </div>
+      </div>
+
+      <!-- API Keys -->
+      <section class="section" id="api-keys">        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">API Keys</h3>
+            <p class="section-subtitle">Gateway access keys for programmatic API usage</p>
+          </div>
+        </div>
+        <p class="feature-description">Create keys (<code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">ag_live_…</code>) that your apps send to authenticate with the gateway. Each key is shown in full only once at creation and can be revoked if leaked.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Key Management</div>
+            <ul class="feature-list">
+              <li>First-key setup banner (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">ag_live_</code> hint)</li>
+              <li>API keys table (creation time, name, key preview ag_live_…last4, status badge Active/Idle/Unused, last-used, revoke)</li>
+              <li>Create key dialog (name input; one-time full-key reveal with copy + storage warning)</li>
+              <li>Revoke confirmation dialog (401 warning)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Developer Experience</div>
+            <ul class="feature-list">
+              <li>Quick-start code example (Node OpenAI client with gateway baseURL + ag_live_ key)</li>
+              <li>Security panel (one-time reveal / SHA-256 hash, prefix-only display, instant revocation)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Provider Keys -->
+      <section class="section" id="provider-keys">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Provider Keys</h3>
+            <p class="section-subtitle">Connect upstream AI providers with BYOK</p>
+          </div>
+        </div>
+        <p class="feature-description">Store your OpenAI and Anthropic API keys so the gateway can call those providers on your behalf. Keys are encrypted at rest and never shown in full after saving.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Provider Cards</div>
+            <ul class="feature-list">
+              <li>Setup progress banner (connected count / total)</li>
+              <li>Provider cards (OpenAI, Anthropic): connection status, key preview, added/updated dates, model pills</li>
+              <li>Add / Replace key dialog (masked input, AES-256-GCM encryption notice, link to provider console)</li>
+              <li>Remove key action</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Testing &amp; Usage</div>
+            <ul class="feature-list">
+              <li>Test connection button (reachable model count + latency toast)</li>
+              <li>Per-provider usage sparkline (month request count + cost trend)</li>
+              <li>Security panel (AES-256-GCM, masked at rest, zero plaintext storage)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Routing Rules -->
+      <section class="section" id="routing-rules">
+        <div class="section-header">
+          <div class="section-icon" style="color:#6d28d9;background:var(--purple-subtle);border-color:#ddd6fe">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Routing Rules</h3>
+            <p class="section-subtitle">Visual rule builder for intelligent model routing <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">When a request uses <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">model: "auto"</code>, these rules decide which real model to use. Build simple IF → THEN conditions (e.g. prompt size, task type) and pick a target model with priority ordering.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Setup banner (connect provider to unlock targets) + empty banner (model:"auto" explainer)</li>
+            <li>Overview cards (active rules, evaluation order, target models, catalog available)</li>
+            <li>Create rule dialog (If/Then visual; field task|prompt_tokens; operator =/&gt;/≥/&lt;/≤; value; model picker with provider grouping + search; priority; enabled toggle)</li>
+            <li>Rules table (condition description, field + priority badges, action route-to-model, status, delete)</li>
+            <li>Empty state + quick-start + best-practices panel</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Guardrails -->
+      <section class="section" id="guardrails">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Guardrails</h3>
+            <p class="section-subtitle">Safety and usage policy configuration <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, and cap tokens or cost per call. Blocked or flagged requests appear in the violations log.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Engine &amp; PII</div>
+            <ul class="feature-list">
+              <li>Master engine toggle (active guardrail count)</li>
+              <li>PII card (action Disabled/Detect/Mask/Block + type checkboxes: email, phone, SSN, credit card, IP)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Content Safety</div>
+            <ul class="feature-list">
+              <li>Prompt injection card (Disabled/Warn/Block)</li>
+              <li>Keyword blocking card (Disabled/Warn/Block + add/remove keyword list)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Usage Limits</div>
+            <ul class="feature-list">
+              <li>Max input tokens card (enable + limit)</li>
+              <li>Max cost per request card (USD limit + cost-aware routing toggle with candidate model selection)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Audit &amp; Save</div>
+            <ul class="feature-list">
+              <li>Violations table (timestamp, type, reason, action taken, count)</li>
+              <li>Best-practices panel; sticky save footer (unsaved-changes indicator, Save/Reset)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cost Governance -->
+      <section class="section" id="cost-governance">
+        <div class="section-header">
+          <div class="section-icon" style="color:#b45309;background:var(--warning-subtle);border-color:#fde68a">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Cost Governance</h3>
+            <p class="section-subtitle">Budget configuration and enforcement <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">Control monthly AI spend for your organization. Set a budget, choose alert thresholds, and decide what happens when you exceed the limit — notify only, stop requests, or route to a cheaper fallback model.</p>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Tabbed Shell</span>
+            <div class="tag-row" style="margin:0">
+              <span class="tag">Configuration</span>
+              <span class="tag">Budget &amp; Forecast</span>
+              <span class="tag">Alerts &amp; Billing</span>
+            </div>
+          </div>
+          <ul class="feature-list">
+            <li>Budget enforcement master toggle</li>
+            <li>Monthly budget input + alert threshold chips (add/remove %)</li>
+            <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
+            <li>Budget overview panel (live spend, usage % with color tone, projected month-end, period total)</li>
+            <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
+            <li>Sticky save footer; best-practices panel</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Cost Forecast -->
+      <section class="section" id="cost-forecast">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Cost Forecast</h3>
+            <p class="section-subtitle">Spend projection and overage visibility <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">Estimates your end-of-month bill from current usage trends. Shows projected spend vs budget, which providers drive cost, and when you are likely to hit alert thresholds — before the month ends.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Dedicated forecast page + panel (projected month-end spend, run-rate vs trend, confidence)</li>
+            <li>Provider/model breakdown of projection</li>
+            <li>Projected % of budget + overage + threshold crossing dates</li>
+          </ul>
+        </div>
+      </section>
+      <!-- Request Logs -->
+      <section class="section" id="request-logs">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Request Logs</h3>
+            <p class="section-subtitle">Searchable, filterable request history with deep inspection</p>
+          </div>
+        </div>
+        <p class="feature-description">A complete history of every call through the gateway. Filter by model, provider, or status, then open any row to see tokens, cost, latency, routing decisions, errors, and optional request/response bodies.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Table &amp; Filters</div>
+            <ul class="feature-list">
+              <li>Paginated logs table (server-side pagination 25/50/100, range display)</li>
+              <li>Filter toolbar (provider, status, model search debounced, env select, feature search, active-filter count, clear, refresh)</li>
+              <li>Column visibility toggle (persisted in localStorage), single-column sort</li>
+              <li>Empty + loading (skeleton) + paginating (dimmed) states</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Columns</div>
+            <ul class="feature-list">
+              <li>Provider logo, timestamp, model, routing decision, status pill</li>
+              <li>Input/output/total/cached/reasoning tokens, cost, latency (color-toned), retries</li>
+              <li>Env, feature, provider request id, error type/message</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Detail Sheet</div>
+            <ul class="feature-list">
+              <li>Model hero, status pill, provider badge, request-id copy</li>
+              <li>Stat cards (tokens/cost/latency/status), token breakdown bar</li>
+              <li>Routing decision, error details, retry-events timeline, rate-limit windows</li>
+              <li>Request/Response payload tabs (JSON, "Not captured" state)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard Analytics -->
+      <section class="section" id="analytics">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Dashboard Overview &amp; Analytics</h3>
+            <p class="section-subtitle">Real-time metrics, charts, and spend insights</p>
+          </div>
+        </div>
+        <p class="feature-description">The dashboard home page — a single view of how your organization uses AI. See total cost and requests, error rates, latency trends, and breakdowns by provider, model, environment, and feature tags over 24h to 90d.</p>
+        <div class="analytics-grid">
+          <div class="analytics-item">
+            <h4>Overview Metrics</h4>
+            <ul>
+              <li>Total cost, total requests, error rate w/ bar</li>
+              <li>Avg latency, total tokens w/ cache-hit rate</li>
+            </ul>
+          </div>
+          <div class="analytics-item">
+            <h4>Time Series</h4>
+            <ul>
+              <li>Cost over time (area chart)</li>
+              <li>Requests over time (stacked bar success/errors/rate-limited)</li>
+              <li>Latency trend (area)</li>
+            </ul>
+          </div>
+          <div class="analytics-item">
+            <h4>Failures &amp; Dimensions</h4>
+            <ul>
+              <li>Failures chart (by error type / status code / model)</li>
+              <li>Dimension breakdown (Cost/Requests × Feature/Env/Model/Provider, top 10)</li>
+            </ul>
+          </div>
+          <div class="analytics-item">
+            <h4>Rate Limits &amp; Budget</h4>
+            <ul>
+              <li>Rate-limit headroom panel (per-model tokens/min + requests/min bars)</li>
+              <li>Rate-limited-by-provider chart (429 counts)</li>
+              <li>Monthly budget widget (spend vs limit, %, remaining, policy)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:20px">
+          <ul class="feature-list">
+            <li>Spend insights table (top 10 most expensive requests)</li>
+            <li>Analytics filter toolbar (range 24h/7d/30d/90d + provider/model/env/feature facets)</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="section" id="settings">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Settings</h3>
+            <p class="section-subtitle">Organization-level configuration <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">Org-wide preferences that affect everyone. Today this mainly controls payload logging — whether full prompts and completions are stored in request logs for debugging (with a clear warning about sensitive data).</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Organization settings page</li>
+            <li>Payload logging master toggle (Enabled/Disabled) with sensitive-data warning banner</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ═══════════ PLAYGROUND ═══════════ -->
+      <div class="section-divider" id="playground">
+        <div class="section-divider-icon features">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+        </div>
+        <div>
+          <h2>Playground</h2>
+          <p>Interactive API testing — chat, responses, compare, and code export</p>
+        </div>
+      </div>
+
+      <!-- Playground Chat -->
+      <section class="section" id="playground-chat">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Playground — Chat Completions</h3>
+            <p class="section-subtitle">Real-time streaming chat with tools, vision, and routing</p>
+          </div>
+        </div>
+        <p class="feature-description">Test models in the browser without writing code. Type a prompt, get a streaming reply, attach images, run tool calls, and see token usage and cost — using the same gateway path as production API keys.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Chat Experience</div>
+            <ul class="feature-list">
+              <li>Real-time streaming chat (token-by-token) with stop/abort mid-stream</li>
+              <li>Multi-turn history (user/assistant/tool roles), clear conversation, auto-scroll</li>
+              <li>Markdown rendering, streaming cursor animation, copy-message button</li>
+              <li>Composer (multi-line, Cmd/Ctrl+Enter send, content-aware send button)</li>
+              <li>Empty-state onboarding (hero + clickable example prompts)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Vision &amp; Tools</div>
+            <ul class="feature-list">
+              <li>Image vision: upload, clipboard paste (Cmd/Ctrl+V), URL attach, staged thumbnails, remove</li>
+              <li>Tool calls displayed inline (function name + JSON args)</li>
+              <li>Submit tool results with per-tool JSON validation; continue after results</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Usage &amp; Links</div>
+            <ul class="feature-list">
+              <li>Usage badges (prompt/completion/cached/reasoning/total tokens + cost USD)</li>
+              <li>"View in Request Logs" link; rate-limit + routing-decision display</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Playground Responses -->
+      <section class="section" id="playground-responses">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Playground — Responses API</h3>
+            <p class="section-subtitle">OpenAI Responses API mode with conditional UI</p>
+          </div>
+        </div>
+        <p class="feature-description">An alternate playground mode for OpenAI’s Responses API instead of Chat Completions. Useful when you want to test that API shape and streaming behavior through the gateway.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Chat Completions vs Responses API mode toggle (Responses = OpenAI only, hides fallback, disables vision)</li>
+            <li>Streaming and non-streaming modes</li>
+            <li>Routing/fallback options conditionally hidden in Responses mode</li>
+          </ul>
+        </div>
+      </section>
+      <!-- Playground Settings -->
+      <section class="section" id="playground-settings">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Playground — Settings, Templates, Inspect &amp; Code</h3>
+            <p class="section-subtitle">Full request configuration and developer tooling</p>
+          </div>
+        </div>
+        <p class="feature-description">Fine-tune how playground requests behave — model, temperature, tools, retries, metadata, and more. Save setups as reusable templates, inspect raw JSON, and export ready-to-run code in TypeScript, Python, or curl.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Model &amp; Routing</div>
+            <ul class="feature-list">
+              <li>Model combobox (provider-grouped + search, "auto" option for Chat)</li>
+              <li>Routing controls for "auto" (goal: cheapest/fastest/best_quality/balanced; optional task field)</li>
+              <li>Generation params (temperature with provider-aware range, max tokens, top-p)</li>
+              <li>System prompt textarea</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Format &amp; Tools</div>
+            <ul class="feature-list">
+              <li>Response format (None / JSON Object / JSON Schema with name + schema editor)</li>
+              <li>Tools (up to 16; name/description/parameters; presets; tool_choice auto/required/none/force-specific)</li>
+              <li>Provider options (Anthropic): extended thinking + budget, top-k, service tier</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Reliability &amp; Metadata</div>
+            <ul class="feature-list">
+              <li>Reliability (max retries, total timeout, per-attempt timeout, up to 5 fallback targets)</li>
+              <li>Metadata tags (up to 16 key/value pairs)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Templates &amp; Export</div>
+            <ul class="feature-list">
+              <li>Templates (load/save/update/delete/reset with confirmation dialogs; persisted per user/org in Supabase <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_templates</code>)</li>
+              <li>Inspector dialog (Request / Response / Code tabs; response tab shows routing decision + parsed OpenAI/Anthropic rate-limit windows)</li>
+              <li>Code export (TypeScript / Python / curl; full settings + history; Chat vs Responses variants)</li>
+              <li>Accordion collapsible sections; sticky settings panel; disabled during streaming</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Playground Compare -->
+      <section class="section" id="playground-compare">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Playground — Compare</h3>
+            <p class="section-subtitle">Side-by-side multi-model evaluation and diff analysis</p>
+          </div>
+        </div>
+        <p class="feature-description">Send one prompt to up to six models at once and compare answers side by side. See which model is fastest, cheapest, or best for your use case, then export results as Markdown or JSON.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Multi-Model Run</div>
+            <ul class="feature-list">
+              <li>Multi-model selection (2–6, provider-grouped + search, removable chips)</li>
+              <li>Single prompt fan-out to all selected models, with image attachments</li>
+              <li>Run / Stop (abort all) controls</li>
+              <li>Shared settings panel applied to all models</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Columns View</div>
+            <ul class="feature-list">
+              <li>Per-model: status, latency + time-to-first-token, token usage, cost, finish reason</li>
+              <li>Fastest/Cheapest badges, ignored-settings warning, copy, per-column inspect/code</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Diff &amp; Export</div>
+            <ul class="feature-list">
+              <li>Diff view (line-by-line vs baseline model, added/removed highlights, baseline selector, "identical" indicator)</li>
+              <li>Summary bar (model count, fastest/cheapest highlights)</li>
+              <li>Export results (.md report and .json)</li>
+              <li>Hero onboarding (step indicator + example prompts)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════ ENGINEERING ═══════════ -->
+      <div class="section-divider" id="engineering">
+        <div class="section-divider-icon capabilities">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        </div>
+        <div>
+          <h2>Engineering</h2>
+          <p>In-app docs, BFF API routes, and frontend infrastructure</p>
+        </div>
+      </div>
+
+      <!-- In-app Docs -->
+      <section class="section" id="in-app-docs">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">In-app Documentation</h3>
+            <p class="section-subtitle">Built-in docs viewer with rich content and search</p>
+          </div>
+        </div>
+        <p class="feature-description">Product documentation lives inside the app at <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code> — quickstart guides, API reference, routing, guardrails, and troubleshooting. Searchable, with sidebar navigation and code examples you can copy.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Viewer UX</div>
+            <ul class="feature-list">
+              <li>Public docs layout with sticky app site header (Dashboard, Docs, auth actions)</li>
+              <li>Docs viewer with left nav (7 sections, grouped pages, active highlight), mobile nav, right-side TOC, scroll progress bar</li>
+              <li>Hash-based deep linking + Previous/Next page cards</li>
+              <li>Search/discovery over docs; feature overview cards on selected pages</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Rich Content</div>
+            <ul class="feature-list">
+              <li>Callouts (info/warning), numbered steps, feature cards</li>
+              <li>Code blocks (Python/TS/curl tabs), tables, endpoint rows, error-explanation rows</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:16px">
+          <div class="card-title"><span class="dot"></span>Documentation Coverage</div>
+          <div class="tag-row">
+            <span class="tag">Quickstart</span><span class="tag">Setup</span><span class="tag">Install SDK</span><span class="tag">Configure Client</span>
+            <span class="tag">First Chat</span><span class="tag">Streaming</span><span class="tag">Dashboard &amp; Analytics</span><span class="tag">Playground</span>
+            <span class="tag">Compare Models</span><span class="tag">Request Logs</span><span class="tag">Roles &amp; Access</span><span class="tag">Team</span>
+            <span class="tag">Account</span><span class="tag">OpenAI</span><span class="tag">Anthropic</span><span class="tag">Reliability</span>
+            <span class="tag">Circuit Breaker</span><span class="tag">Intelligent Routing</span><span class="tag">Guardrails</span><span class="tag">Cost Governance</span>
+            <span class="tag">Cost Forecast</span><span class="tag">Vision</span><span class="tag">Tool Calling</span><span class="tag">Structured Outputs</span>
+            <span class="tag">Responses API</span><span class="tag">List Models</span><span class="tag">Metadata</span><span class="tag">Log Fields</span>
+            <span class="tag">Cost Calculation</span><span class="tag">Payload Logging</span><span class="tag">Request ID &amp; Rate Limits</span>
+            <span class="tag">Endpoints</span><span class="tag">Errors</span><span class="tag">Best Practices</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BFF Routes -->
+      <section class="section" id="bff-routes">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">BFF API Routes</h3>
+            <p class="section-subtitle">Next.js route handlers — backend-for-frontend layer</p>
+          </div>
+        </div>
+        <p class="feature-description">Server-side API routes the dashboard calls instead of talking to the backend directly. They attach your Clerk session, validate input, and return data — keeping secrets off the client and simplifying the browser code.</p>
+        <div class="panel">
+          <table class="endpoint-table">
+            <thead>
+              <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/analytics</code></td><td>Inline SQL aggregation (range + provider/model/env/feature filters)</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/forecast</code></td><td>Latest forecast snapshot <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/periods</code></td><td>Billing history, up to 10 periods <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/models</code></td><td>Available models grouped by connected provider + default model</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/organization-settings</code></td><td>Read log_payloads flag</td></tr>
+              <tr><td><span class="method method-patch">PATCH</span></td><td><code>/api/organization-settings</code></td><td>Update log_payloads <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-post">POST</span></td><td><code>/api/playground/chat</code></td><td>Stream/non-stream chat completions via gateway (NDJSON)</td></tr>
+              <tr><td><span class="method method-post">POST</span></td><td><code>/api/playground/responses</code></td><td>Responses API via gateway (NDJSON)</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs</code></td><td>Paginated, sortable, filtered request-log list</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs/facets</code></td><td>Distinct env values for filter dropdown</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs/[id]/payload</code></td><td>Full request/response bodies on demand (org-ownership checked)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Infrastructure -->
+      <section class="section" id="infrastructure">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Frontend Infrastructure</h3>
+            <p class="section-subtitle">Shared clients, validation, patterns, and UI foundation</p>
+          </div>
+        </div>
+        <p class="feature-description">The plumbing behind every feature — authenticated backend client, Supabase identity sync, Zod validation, server actions, shadcn UI components, and SQL migrations. Not user-facing on its own, but it is what makes the dashboard reliable and consistent.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Data Layer</div>
+            <ul class="feature-list">
+              <li>Backend proxy client (backend.get/post/put/delete; injects Clerk bearer token; BackendError mapping)</li>
+              <li>Analytics SQL engine (direct Postgres pooler connection, read-only aggregation, pool max 5)</li>
+              <li>Identity sync (syncUser, syncOrganization → Supabase via service-role; Clerk role mapping)</li>
+              <li>Gateway header forwarding (x-request-id, x-ratelimit-*, anthropic-ratelimit-*, retry-after)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Validation &amp; Actions</div>
+            <ul class="feature-list">
+              <li>Zod validation schemas per feature (account, api-keys, provider-keys, team, budget, forecast, guardrails, routing-rules, playground, prompt-templates, organization-settings)</li>
+              <li>Server-actions pattern (auth/role re-check + Zod validate + backend call + revalidatePath)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>UI Foundation</div>
+            <ul class="feature-list">
+              <li>Theming/providers (ClerkProvider w/ shadcn theme, TanStack Query, TooltipProvider, fonts)</li>
+              <li>shadcn/ui primitive library (owned + editable), provider logos, code-block with copy</li>
+              <li>Database migrations (numbered SQL, applied externally) + seed tooling (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">scripts/seed.mjs</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">seed/seed.sql</code>)</li>
+              <li>Playground prompt templates stored in Supabase (per-user, per-org)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <footer class="doc-footer">
+        AI API Gateway — Frontend Documentation &middot; Next.js 16 &middot; React 19 &middot; Clerk &middot; Supabase &middot; TanStack
+      </footer>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const toggle = document.getElementById('navToggle');
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      const links = document.querySelectorAll('.nav-link');
+      const sections = document.querySelectorAll('.section, .section-divider');
+
+      function closeSidebar() {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('open');
+      }
+
+      toggle.addEventListener('click', function () {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('open');
+      });
+
+      overlay.addEventListener('click', closeSidebar);
+
+      links.forEach(function (link) {
+        link.addEventListener('click', closeSidebar);
+      });
+
+      const observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const id = entry.target.id;
+              links.forEach(function (link) {
+                link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+              });
+            }
+          });
+        },
+        { rootMargin: '-20% 0px -70% 0px', threshold: 0 }
+      );
+
+      sections.forEach(function (section) {
+        if (section.id) observer.observe(section);
+      });
+    })();
+  </script>
+</body>
+</html>
+

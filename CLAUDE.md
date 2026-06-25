@@ -97,6 +97,19 @@ Required for the app to boot:
 - `SUPABASE_DB_URL` — direct Postgres connection string (use the Supabase **transaction pooler**, port 6543) for the inline analytics aggregation in `app/api/analytics/route.ts` (`lib/supabase/sql.ts`). Carries the DB password; **server-only**, never expose to the client.
 - Clerk: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` (standard Clerk env names).
 
+## Feature documentation
+
+`documentation/Frontend_Features.html` is a self-contained, human-readable catalog of every shipped frontend feature, grouped into four sections: **User Experience** (app shell, landing, auth/onboarding, account, team), **Platform** (API keys, provider keys, routing rules, guardrails, cost governance, cost forecast, request logs, dashboard analytics, settings), **Playground** (chat completions, responses API, settings/templates/inspect/code, compare), and **Engineering** (in-app docs, BFF API routes, frontend infrastructure).
+
+**Keep it current.** This file does not auto-generate — it must be updated by hand whenever the frontend's feature surface changes. As part of the same change (not a follow-up), update it when you:
+
+- Add, remove, or rename a dashboard feature or page (e.g. a new `app/dashboard/*` directory) — add/edit the matching `<h3 class="section-title">` card under the correct `<h2>` group.
+- Materially change what an existing feature does (new capability, changed flow, removed option) — revise that feature's card so the description still matches behavior.
+- Add or change a BFF API route (`app/api/*`) — reflect it in the **BFF API Routes** card.
+- Change cross-cutting infrastructure (auth/tenancy, providers, theming, the env vars above) — reflect it in the **Frontend Infrastructure** card.
+
+When editing, match the existing HTML structure and styling (section comments like `<!-- Feature -->`, `<h3 class="section-title">`, the same card markup) — don't restructure the document or introduce new patterns. If a code change leaves this doc stale, that's an incomplete change.
+
 ## Development guidelines
 
 You are working in a production-grade, multi-tenant codebase. Prioritize
