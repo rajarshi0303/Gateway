@@ -50,8 +50,9 @@ export function LandingDeveloper() {
               <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px]">
                 apiKey
               </code>
-              , and every call flows through the gateway — with logging, cost
-              tracking, and routing built in.
+              , and every call flows through Axion — with logging, cost
+              tracking, and routing built in. The same integration path extends
+              as the platform adds memory and MCP.
             </p>
 
             <div className="mt-10 grid grid-cols-3 gap-4">

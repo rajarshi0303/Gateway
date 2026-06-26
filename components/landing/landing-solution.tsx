@@ -9,10 +9,10 @@ export function LandingSolution() {
             The solution
           </p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Ship AI features without rebuilding infrastructure
+            One platform from first API call to governed agents
           </h2>
           <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-            A drop-in proxy for OpenAI&apos;s{" "}
+            Today: a drop-in proxy for OpenAI&apos;s{" "}
             <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
               chat/completions
             </code>{" "}
@@ -20,9 +20,9 @@ export function LandingSolution() {
             <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
               responses
             </code>{" "}
-            endpoints. Point the official SDK at your Axion URL — get logging,
-            cost tracking, guardrails, and multi-provider routing without
-            changing your application code.
+            endpoints — logging, guardrails, routing, and cost control without
+            changing client code. Tomorrow: memory and MCP on the same control
+            plane.
           </p>
         </LandingReveal>
       </div>

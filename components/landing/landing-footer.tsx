@@ -4,6 +4,7 @@ import { AxionFooterBrand } from "@/components/axion-logo";
 import { LANDING_ANCHORS } from "@/components/landing/landing-data";
 
 const FOOTER_LINKS = [
+  { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
   { label: "Features", href: `#${LANDING_ANCHORS.features}` },
   { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
   { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
@@ -19,8 +20,8 @@ export function LandingFooter() {
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />
           <p className="max-w-xs text-sm text-muted-foreground">
-            The AI API Gateway for teams who route, govern, and observe every
-            model in production.
+            AI infrastructure for teams who route, govern, and observe production
+            AI — from gateway to memory and tooling.
           </p>
         </div>
         <nav

@@ -2,6 +2,15 @@ import { BENTO_FEATURES } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
 
+function FeatureStatusBadge({ status }: { status?: "live" | "roadmap" }) {
+  if (!status || status === "live") return null;
+  return (
+    <span className="absolute top-4 right-4 rounded-full border border-border/70 bg-muted/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      Roadmap
+    </span>
+  );
+}
+
 export function LandingFeaturesBento() {
   return (
     <section
@@ -18,11 +27,12 @@ export function LandingFeaturesBento() {
               id="platform-features-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
-              Everything in one control plane
+              Ship today. Scale into the full stack.
             </h2>
             <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              From routing rules to spend forecasts — a full platform for teams
-              shipping AI at scale.
+              Gateway capabilities live now — memory, MCP, and hallucination
+              detection on the roadmap. Everything in one control plane, not
+              another patchwork of vendors.
             </p>
           </div>
         </LandingReveal>
@@ -37,9 +47,11 @@ export function LandingFeaturesBento() {
               <div
                 className={cn(
                   "group relative h-full overflow-hidden rounded-xl border border-border/60 bg-card/70 p-6 shadow-sm backdrop-blur-sm transition-all axion-card",
+                  feature.status === "roadmap" && "border-dashed bg-card/50",
                   feature.large && "lg:row-span-1",
                 )}
               >
+                <FeatureStatusBadge status={feature.status} />
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-border/50 to-transparent"
                   aria-hidden

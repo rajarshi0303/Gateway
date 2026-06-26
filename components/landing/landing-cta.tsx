@@ -11,10 +11,10 @@ export function LandingCta() {
             aria-hidden
           />
           <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            Ready to unify your AI stack?
+            Ready to build on AI infrastructure?
           </h2>
           <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-            Launching soon — be among the first teams on Axion.
+            Launching soon — start with the gateway, grow into the full platform.
           </p>
           <LandingCtaGroup className="mt-8" />
         </div>

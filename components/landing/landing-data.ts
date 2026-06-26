@@ -3,7 +3,9 @@ import {
   Activity,
   ArrowLeftRight,
   BarChart3,
+  Brain,
   Building2,
+  Cable,
   DollarSign,
   FlaskConical,
   GitBranch,
@@ -12,12 +14,14 @@ import {
   Lock,
   Route,
   ScrollText,
+  ScanSearch,
   Shield,
   ShieldCheck,
   Users,
 } from "lucide-react";
 
 export const LANDING_ANCHORS = {
+  platform: "platform",
   features: "features",
   howItWorks: "how-it-works",
   developers: "developers",
@@ -88,9 +92,9 @@ export type ProblemCard = {
 
 export const PROBLEMS: ProblemCard[] = [
   {
-    title: "Fragmented providers",
+    title: "Fragmented AI stack",
     description:
-      "Different SDKs, keys, and failover logic scattered across services — every new model means more glue code.",
+      "Models, memory, tools, and observability live in different systems — every new capability means more glue code and another vendor.",
     icon: Layers,
   },
   {
@@ -138,6 +142,61 @@ export const HOW_IT_WORKS: HowItWorksStep[] = [
     title: "Call via OpenAI SDK",
     description: "Point baseURL and apiKey at Axion. Same API your team already uses.",
     outcome: "Route, govern, and observe every request",
+  },
+];
+
+export type PlatformLayer = {
+  id: string;
+  title: string;
+  headline: string;
+  description: string;
+  status: "live" | "roadmap";
+  bullets: readonly string[];
+  icon: LucideIcon;
+};
+
+export const PLATFORM_LAYERS: PlatformLayer[] = [
+  {
+    id: "gateway",
+    title: "API Gateway",
+    headline: "Route, govern, and observe every model call",
+    description:
+      "The production control plane that ships today — multi-provider routing, guardrails, budgets, and full request visibility through one OpenAI-compatible surface.",
+    status: "live",
+    bullets: [
+      "OpenAI & Anthropic via one SDK",
+      "IF→THEN routing and model: \"auto\"",
+      "Guardrails, budgets, and request logs",
+    ],
+    icon: Route,
+  },
+  {
+    id: "memory",
+    title: "Memory Layer",
+    headline: "Persistent context across sessions and agents",
+    description:
+      "Org-scoped memory that travels with your applications — recall user context, conversation history, and knowledge without rebuilding retrieval in every service.",
+    status: "roadmap",
+    bullets: [
+      "Cross-session recall at the edge",
+      "Scoped stores per app or customer",
+      "Injected into completions automatically",
+    ],
+    icon: Brain,
+  },
+  {
+    id: "mcp",
+    title: "MCP Hub",
+    headline: "Tools and data through Model Context Protocol",
+    description:
+      "Connect databases, APIs, and internal systems to your models through a governed MCP layer — one place to register, authorize, and audit tool access.",
+    status: "roadmap",
+    bullets: [
+      "Centralized MCP server registry",
+      "Policy-gated tool invocation",
+      "Works with your existing gateway keys",
+    ],
+    icon: Cable,
   },
 ];
 
@@ -194,6 +253,7 @@ export type BentoFeature = {
   description: string;
   icon: LucideIcon;
   large?: boolean;
+  status?: "live" | "roadmap";
 };
 
 export const BENTO_FEATURES: BentoFeature[] = [
@@ -202,42 +262,68 @@ export const BENTO_FEATURES: BentoFeature[] = [
     description: "model: \"auto\" with priority IF→THEN rules — right model per request without hardcoding.",
     icon: GitBranch,
     large: true,
+    status: "live",
   },
   {
     title: "Observability",
     description: "Cost, latency, and error charts with metadata breakdowns across 24h–90d windows.",
     icon: BarChart3,
     large: true,
+    status: "live",
+  },
+  {
+    title: "Memory Layer",
+    description: "Persistent, org-scoped context injected at the edge — so agents remember without custom RAG plumbing.",
+    icon: Brain,
+    status: "roadmap",
+  },
+  {
+    title: "MCP Hub",
+    description: "Register and govern Model Context Protocol servers — connect tools and data through one audited layer.",
+    icon: Cable,
+    status: "roadmap",
+  },
+  {
+    title: "Hallucination detection",
+    description: "Catch unsupported claims and factual drift at the edge — score confidence, block or flag responses, and log every decision.",
+    icon: ScanSearch,
+    status: "roadmap",
   },
   {
     title: "Cost governance",
     description: "Monthly budgets, alert thresholds, hard stops, and fallback models.",
     icon: DollarSign,
+    status: "live",
   },
   {
     title: "Guardrails",
     description: "PII, injection, and keyword filters with a full violation audit log.",
     icon: Shield,
+    status: "live",
   },
   {
     title: "Request logs",
     description: "Every gateway call — routing reason, retries, rate limits, and optional payloads.",
     icon: ScrollText,
+    status: "live",
   },
   {
     title: "Playground & Compare",
     description: "Test prompts in real time and compare 2–6 models side-by-side.",
     icon: FlaskConical,
+    status: "live",
   },
   {
     title: "Multi-provider",
     description: "Anthropic via OpenAI-shaped API — one SDK for every provider.",
     icon: ArrowLeftRight,
+    status: "live",
   },
   {
     title: "Team workspace",
     description: "Org tenancy with admin and member roles, invites, and scoped access.",
     icon: Users,
+    status: "live",
   },
 ];
 
@@ -303,3 +389,22 @@ export const SHOWCASE_BARS = [
   { label: "search", value: 18 },
   { label: "other", value: 12 },
 ] as const;
+
+export type ProviderShowcase = {
+  id: "openai" | "anthropic";
+  name: string;
+  models: readonly string[];
+};
+
+export const PROVIDER_SHOWCASE: ProviderShowcase[] = [
+  {
+    id: "openai",
+    name: "OpenAI",
+    models: ["GPT-4o", "GPT-4o mini", "o1"],
+  },
+  {
+    id: "anthropic",
+    name: "Anthropic",
+    models: ["Claude Sonnet", "Claude Opus", "Claude Haiku"],
+  },
+];

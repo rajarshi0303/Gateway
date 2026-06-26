@@ -12,11 +12,12 @@ export function LandingProblems() {
               The problem
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              AI in production breaks without a control plane
+              AI infrastructure without the rebuild
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Teams ship fast with LLMs, then spend months building routing,
-              guardrails, and observability — or worse, never build them at all.
+              Teams stitch together gateways, vector DBs, tool runners, and
+              observability — or ship fast and pay for it in production incidents.
+              Axion unifies the layer your apps actually need.
             </p>
           </div>
         </LandingReveal>

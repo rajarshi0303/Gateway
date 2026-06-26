@@ -13,7 +13,7 @@ function RoutingDiagram() {
       <div className="flex w-full items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
         <span>Your app</span>
         <span className="text-brand-strong dark:text-brand">Axion</span>
-        <span>Providers</span>
+        <span>Models & tools</span>
       </div>
       <div className="flex w-full items-center justify-between gap-3">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-xs font-semibold">
@@ -21,7 +21,7 @@ function RoutingDiagram() {
         </div>
         <div className="flex flex-1 flex-col items-center gap-1">
           <div className="h-px w-full bg-linear-to-r from-border via-brand to-border" />
-          <span className="text-[10px] text-muted-foreground">route · govern · observe</span>
+          <span className="text-[10px] text-muted-foreground">gateway · memory · MCP</span>
         </div>
         <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-brand-border/50 bg-brand-subtle/50">
           <AxionLogoImage size={28} />
@@ -59,21 +59,22 @@ export function LandingHero() {
             <AxionLogoImage size={72} priority className="mb-5 lg:hidden" />
 
             <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
-              AI API Gateway
+              AI Infrastructure Platform
             </p>
 
             <AxionLogo size="hero" className="max-w-2xl" />
 
             <p className="mt-4 max-w-xl text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl">
-              AI Infrastructure for{" "}
+              The control plane for{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                Modern Applications
+                production AI
               </span>
             </p>
 
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              The AI API Gateway that routes, governs, and observes every model
-              your team uses — through one OpenAI-compatible endpoint.
+              Start with an OpenAI-compatible gateway that routes, governs, and
+              observes every model call — then grow into memory, MCP tooling, and
+              agent infrastructure on the same platform.
             </p>
 
             <LandingCtaGroup className="mt-10 lg:justify-start" />

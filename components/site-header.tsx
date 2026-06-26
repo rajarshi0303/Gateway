@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const LANDING_NAV = [
+  { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
   { label: "Features", href: `#${LANDING_ANCHORS.features}` },
   { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
   { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },

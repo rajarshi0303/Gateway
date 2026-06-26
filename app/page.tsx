@@ -7,6 +7,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingHowItWorks } from "@/components/landing/landing-how-it-works";
 import { LandingPillars } from "@/components/landing/landing-pillars";
+import { LandingPlatformVision } from "@/components/landing/landing-platform-vision";
 import { LandingProblems } from "@/components/landing/landing-problems";
 import { LandingProviders } from "@/components/landing/landing-providers";
 import { LandingReliability } from "@/components/landing/landing-reliability";
@@ -25,6 +26,7 @@ export default function Home() {
         <LandingProviders />
         <LandingProblems />
         <LandingSolution />
+        <LandingPlatformVision />
         <LandingHowItWorks />
         <LandingPillars />
         <LandingFeaturesBento />

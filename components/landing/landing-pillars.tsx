@@ -28,8 +28,8 @@ export function LandingPillars() {
               Route · Govern · Observe
             </h2>
             <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              Everything your team needs to run AI in production — through one
-              gateway.
+              The gateway control plane that ships today — route, govern, and
+              observe every model call through one surface.
             </p>
           </div>
         </LandingReveal>
