@@ -111,6 +111,7 @@
   --midnight-elevated: oklch(1 0.002 240);
   --midnight-surface: oklch(0.965 0.006 240);
   --dashboard-header-height: 3.5rem;
+  --site-header-height: 3.5rem;
 }
 
 .dark {
@@ -171,11 +172,12 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overflow-x: clip;
   }
 }
 
@@ -367,4 +369,9 @@
     0 8px 32px oklch(0.05 0.02 258 / 65%),
     0 0 0 1px oklch(0.74 0.13 195 / 22%),
     0 0 40px -10px var(--brand-glow);
+}
+
+/* Landing page — anchor scroll offset for fixed header */
+.landing-section {
+  scroll-margin-top: var(--site-header-height);
 }
