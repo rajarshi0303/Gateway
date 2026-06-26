@@ -7,6 +7,7 @@ import {
   Server,
   SlidersHorizontal,
   Tag,
+  User,
   X,
 } from "lucide-react";
 
@@ -36,6 +37,7 @@ export type RequestLogsFilterState = {
   model: string;
   env: string;
   feature: string;
+  customer_user_id: string;
 };
 
 function FilterChip({
@@ -77,6 +79,7 @@ type RequestLogsFilterToolbarProps = {
   activeStatus: string;
   debouncedModel: string;
   debouncedFeature: string;
+  debouncedCustomerUserId: string;
   actions?: React.ReactNode;
 };
 
@@ -92,6 +95,7 @@ export function RequestLogsFilterToolbar({
   activeStatus,
   debouncedModel,
   debouncedFeature,
+  debouncedCustomerUserId,
   actions,
 }: RequestLogsFilterToolbarProps) {
   const hasActiveFilters = activeFilterCount > 0;
@@ -260,6 +264,22 @@ export function RequestLogsFilterToolbar({
           />
         </div>
 
+        <div className="relative">
+          <User className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className={cn(TOOLBAR_INPUT_CLASS, "w-48 pl-8", filters.customer_user_id && "border-brand-border/70 bg-brand-subtle/40")}
+            placeholder="Filter customer user ID…"
+            value={filters.customer_user_id}
+            onChange={(event) =>
+              onFiltersChange((prev) => ({
+                ...prev,
+                customer_user_id: event.target.value,
+              }))
+            }
+            aria-label="Filter by customer user ID"
+          />
+        </div>
+
         {hasActiveFilters ? (
           <Button
             variant="ghost"
@@ -337,6 +357,15 @@ export function RequestLogsFilterToolbar({
               value={debouncedFeature}
               onRemove={() =>
                 onFiltersChange((prev) => ({ ...prev, feature: "" }))
+              }
+            />
+          ) : null}
+          {debouncedCustomerUserId ? (
+            <FilterChip
+              label="Customer User ID"
+              value={debouncedCustomerUserId}
+              onRemove={() =>
+                onFiltersChange((prev) => ({ ...prev, customer_user_id: "" }))
               }
             />
           ) : null}

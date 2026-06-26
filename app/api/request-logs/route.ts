@@ -102,6 +102,7 @@ export async function GET(request: Request) {
   const modelRaw    = (searchParams.get("model")   ?? "").trim().slice(0, MAX_FILTER_LEN);
   const envRaw      = (searchParams.get("env")     ?? "").trim().slice(0, MAX_FILTER_LEN);
   const featureRaw  = (searchParams.get("feature") ?? "").trim().slice(0, MAX_FILTER_LEN);
+  const customerUserIdRaw = (searchParams.get("customer_user_id") ?? "").trim().slice(0, MAX_FILTER_LEN);
 
   const providerFilter = ALLOWED_PROVIDERS.has(providerRaw) ? providerRaw : "";
   const statusFilter   = ALLOWED_STATUSES.has(statusRaw)   ? statusRaw   : "";
@@ -127,6 +128,9 @@ export async function GET(request: Request) {
   // ilike gives substring match for feature (driven by a text input).
   if (envRaw)     query = query.filter("metadata->>env",     "eq",    envRaw);
   if (featureRaw) query = query.filter("metadata->>feature", "ilike", `%${featureRaw}%`);
+  // customer_user_id is a free-text input → substring match like feature.
+  if (customerUserIdRaw)
+    query = query.filter("metadata->>customer_user_id", "ilike", `%${customerUserIdRaw}%`);
 
   const { data, error, count } = await query
     // Primary sort: the requested column.

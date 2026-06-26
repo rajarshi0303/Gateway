@@ -40,11 +40,12 @@ select
   count(*) filter (where status='error' and provider_status_code is null)             no_response
 from public.request_logs where clerk_org_id = :org;
 
--- ── Analytics: provider / model / env / feature facets (filter dropdowns) ────
+-- ── Analytics: provider / model / env / feature / customer_user_id facets (filter dropdowns) ────
 select provider, count(*), round(sum(cost_usd),4) cost from public.request_logs where clerk_org_id = :org group by provider;
 select model, count(*), round(sum(cost_usd),4) cost from public.request_logs where clerk_org_id = :org group by model order by cost desc;
 select metadata->>'env' env, count(*) from public.request_logs where clerk_org_id = :org group by 1 order by 2 desc;
 select metadata->>'feature' feature, count(*) from public.request_logs where clerk_org_id = :org group by 1 order by 2 desc;
+select metadata->>'customer_user_id' customer_user_id, count(*) from public.request_logs where clerk_org_id = :org group by 1 order by 2 desc;
 
 -- ── Analytics: headroom widget needs rate_limit rows in the last hour (both providers)
 select distinct on (provider) provider, model, started_at

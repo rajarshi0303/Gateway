@@ -871,8 +871,9 @@ export function DocsView() {
           <FeatureItem title="Filters">
             Provider, status (ok/error), model substring, and metadata{" "}
             <code className="font-mono">env</code> /{" "}
-            <code className="font-mono">feature</code>. Filter state syncs to
-            the URL so you can bookmark a view.
+            <code className="font-mono">feature</code> /{" "}
+            <code className="font-mono">customer_user_id</code>. Filter state
+            syncs to the URL so you can bookmark a view.
           </FeatureItem>
           <FeatureItem title="Detail sheet">
             Click a row to see full metadata, error info, rate-limit snapshot,
@@ -1909,29 +1910,61 @@ export function DocsView() {
       <Section
         id="metadata"
         title="Tag requests with metadata"
-        description="Add string tags to any request. They appear on the request log row and power dashboard filters."
+        description="Send any OpenAI-style metadata object. We persist three supported keys and surface them on the request log row and dashboard filters."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Use short keys like <code className="font-mono">feature</code>,{" "}
-          <code className="font-mono">env</code>, and{" "}
-          <code className="font-mono">end_user_id</code> so you can slice cost
-          and volume later.
+          The gateway officially supports three metadata keys for storage and
+          dashboard filtering:
         </p>
-        <Callout tone="warning" title="Limits enforced silently">
-          Up to <span className="font-medium">16 keys</span> per request. Keys
-          must be ≤ 64 chars, values ≤ 512 chars (longer values are
-          truncated). Non-string primitives are coerced to strings; objects,
-          arrays, and <code className="font-mono">null</code> are dropped.
-          Extra pairs beyond the 16th are dropped silently &mdash; the
-          request itself is not rejected.
+        <ul className="ml-4 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <li>
+            <code className="font-mono">env</code> &mdash; environment, e.g.{" "}
+            <code className="font-mono">production</code> /{" "}
+            <code className="font-mono">staging</code> /{" "}
+            <code className="font-mono">development</code>.
+          </li>
+          <li>
+            <code className="font-mono">feature</code> &mdash; the product
+            feature making the call, e.g.{" "}
+            <code className="font-mono">chatbot</code>.
+          </li>
+          <li>
+            <code className="font-mono">customer_user_id</code> &mdash; your
+            own application&apos;s user identifier.
+          </li>
+        </ul>
+        <Callout tone="info" title="customer_user_id should be a stable ID — not a name or email">
+          Use a stable, unique identifier for one of your users &mdash; a
+          database user id, UUID, or an auth provider id (Clerk, Auth0,
+          Firebase UID). Avoid names and email addresses: they change and may
+          contain PII.
+        </Callout>
+        <Callout tone="info" title="Send anything — we store only the supported keys">
+          You can include any keys you like (e.g.{" "}
+          <code className="font-mono">tenant</code>,{" "}
+          <code className="font-mono">experiment</code>) and the request is
+          never rejected for unsupported metadata. When logging, the gateway
+          persists only <code className="font-mono">env</code>,{" "}
+          <code className="font-mono">feature</code>, and{" "}
+          <code className="font-mono">customer_user_id</code> &mdash; all other
+          keys are ignored for storage.
+        </Callout>
+        <Callout tone="warning" title="Validation rules">
+          Up to <span className="font-medium">16 keys</span> accepted per
+          request. Keys must be ≤ 64 chars, values ≤ 512 chars (longer values
+          are truncated). Non-string primitives are coerced to strings;
+          objects, arrays, and <code className="font-mono">null</code> are
+          dropped.
         </Callout>
         <Callout tone="info" title="OpenAI vs Anthropic routes">
-          On <strong>OpenAI</strong> chat routes, validated tags are forwarded
-          to OpenAI&apos;s <code className="font-mono">metadata</code> field{" "}
-          <em>and</em> stored on the log row. On{" "}
+          On <strong>OpenAI</strong> chat routes, your original{" "}
+          <code className="font-mono">metadata</code> object is forwarded to
+          OpenAI&apos;s <code className="font-mono">metadata</code> field{" "}
+          <em>and</em> the supported keys are stored on the log row. On{" "}
           <strong>Anthropic</strong> routes, the OpenAI-shaped{" "}
           <code className="font-mono">metadata</code> field is stripped before
-          translation and stored on the log row only &mdash; use{" "}
+          translation and the supported keys are stored on the log row only
+          &mdash; use{" "}
           <code className="font-mono">provider_options.anthropic.metadata</code>{" "}
           for Anthropic-native tags.
         </Callout>
@@ -2042,10 +2075,10 @@ export function DocsView() {
             look up a specific call.
           </FeatureItem>
           <FeatureItem title="metadata (JSONB)">
-            The validated map from your request body. Tag{" "}
-            <code className="font-mono">feature</code>,{" "}
-            <code className="font-mono">env</code>, and{" "}
-            <code className="font-mono">end_user_id</code> to slice usage in the{" "}
+            The supported keys extracted from your request body &mdash;{" "}
+            <code className="font-mono">env</code>,{" "}
+            <code className="font-mono">feature</code>, and{" "}
+            <code className="font-mono">customer_user_id</code> &mdash; to slice usage in the{" "}
             <Link
               href="/dashboard"
               className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
@@ -3440,9 +3473,9 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
             organization&apos;s underlying OpenAI key.
           </FeatureItem>
           <FeatureItem title="Tag with metadata">
-            Include <code className="font-mono">feature</code>,{" "}
-            <code className="font-mono">env</code>, and{" "}
-            <code className="font-mono">end_user_id</code> on every call.
+            Include <code className="font-mono">env</code>,{" "}
+            <code className="font-mono">feature</code>, and{" "}
+            <code className="font-mono">customer_user_id</code> on every call.
             It costs nothing and makes the request log usable for cost
             attribution and abuse investigation.
           </FeatureItem>
