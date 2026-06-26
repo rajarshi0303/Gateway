@@ -14,6 +14,7 @@ import {
   Activity,
   Gauge,
   RefreshCw,
+  Tag,
 } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
@@ -28,11 +29,12 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { PROVIDER_LABELS } from "@/lib/validations/provider-keys";
-import type {
-  RequestLog,
-  RateLimitSnapshot,
-  RateLimitWindow,
-  RetryEvent,
+import {
+  metadataValue,
+  type RequestLog,
+  type RateLimitSnapshot,
+  type RateLimitWindow,
+  type RetryEvent,
 } from "./columns";
 
 type PayloadResponse = {
@@ -355,6 +357,50 @@ function RateLimitSection({ snapshot }: { snapshot: RateLimitSnapshot }) {
   );
 }
 
+// Caller metadata — the three supported keys persisted on the log row
+// (env, feature, customer_user_id). Renders nothing when none are present.
+const METADATA_FIELDS: Array<{ key: string; label: string; mono?: boolean }> = [
+  { key: "env", label: "Environment" },
+  { key: "feature", label: "Feature" },
+  { key: "customer_user_id", label: "Customer User ID", mono: true },
+];
+
+function MetadataSection({
+  metadata,
+}: {
+  metadata: Record<string, string> | null;
+}) {
+  const rows = METADATA_FIELDS.map((field) => ({
+    ...field,
+    value: metadataValue(metadata, field.key),
+  })).filter((row) => row.value != null);
+
+  if (rows.length === 0) return null;
+
+  return (
+    <Section title="Metadata" icon={Tag}>
+      <div className="divide-y divide-border/50 rounded-lg border border-border/60 px-3.5">
+        {rows.map((row) => (
+          <Row
+            key={row.key}
+            label={row.label}
+            value={
+              row.mono ? (
+                <span className="inline-flex items-center">
+                  {row.value}
+                  <CopyButton value={row.value!} />
+                </span>
+              ) : (
+                <span className="capitalize">{row.value}</span>
+              )
+            }
+          />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 // Titled section wrapper.
 function Section({
   title,
@@ -582,6 +628,9 @@ export function RequestLogDetailSheet({
                   </div>
                 </Section>
               )}
+
+              {/* Caller metadata (env / feature / customer_user_id) */}
+              <MetadataSection metadata={log.metadata} />
 
               {/* Error details */}
               {!isOk && (log.error_type || log.error_message) && (

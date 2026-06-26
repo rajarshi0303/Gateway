@@ -161,7 +161,7 @@ function RequestStatusCell({
 
 // Pull a single key out of the metadata jsonb for its own column. jsonb can
 // hold non-string values, so coerce defensively rather than assuming a string.
-function metadataValue(
+export function metadataValue(
   metadata: Record<string, string> | null,
   key: string,
 ): string | null {
