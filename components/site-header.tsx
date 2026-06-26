@@ -5,7 +5,17 @@ import { usePathname } from "next/navigation";
 import { SignInButton, SignUpButton, SignOutButton, Show } from "@clerk/nextjs";
 
 import { AxionLogoLink } from "@/components/axion-logo";
+import { LANDING_ANCHORS } from "@/components/landing/landing-data";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+
+const LANDING_NAV = [
+  { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
+  { label: "Features", href: `#${LANDING_ANCHORS.features}` },
+  { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
+  { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
+  { label: "Security", href: `#${LANDING_ANCHORS.security}` },
+] as const;
 
 function navLink(active: boolean) {
   return cn(
@@ -16,7 +26,6 @@ function navLink(active: boolean) {
   );
 }
 
-// Shared top navigation for public surfaces (landing + docs).
 export function SiteHeader({
   variant = "marketing",
 }: {
@@ -24,19 +33,29 @@ export function SiteHeader({
 }) {
   const pathname = usePathname();
   const isApp = variant === "app";
+  const isLanding = pathname === "/";
 
   return (
     <header
       className={cn(
-        "z-30 flex items-center justify-between",
-        isApp
-          ? "axion-shimmer-top sticky top-0 border-b border-border/60 bg-background/85 px-6 py-3 backdrop-blur-xl sm:px-10"
-          : "relative px-8 py-6 sm:px-16",
+        "flex items-center justify-between",
+        isLanding
+          ? "axion-shimmer-top fixed inset-x-0 top-0 z-50 h-(--site-header-height) border-b border-border/60 bg-background/85 px-6 backdrop-blur-xl sm:px-10"
+          : isApp
+            ? "axion-shimmer-top sticky top-0 z-50 h-(--site-header-height) border-b border-border/60 bg-background/85 px-6 backdrop-blur-xl sm:px-10"
+            : "relative z-30 px-8 py-6 sm:px-16",
       )}
     >
-      <div className="flex items-center gap-6">
+      <div className="flex min-w-0 items-center gap-4 sm:gap-6">
         <AxionLogoLink href="/" size="md" brandImage />
-        <nav className="flex items-center gap-4">
+        <nav className="hidden items-center gap-4 md:flex">
+          {isLanding
+            ? LANDING_NAV.map((item) => (
+                <a key={item.href} href={item.href} className={navLink(false)}>
+                  {item.label}
+                </a>
+              ))
+            : null}
           <Show when="signed-in">
             <Link
               href="/dashboard"
@@ -51,10 +70,11 @@ export function SiteHeader({
         </nav>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <ThemeToggle />
         <Show when="signed-out">
           <SignInButton forceRedirectUrl="/dashboard">
-            <button className="text-sm font-medium text-muted-foreground transition-colors hover:text-brand-strong dark:hover:text-brand">
+            <button className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-brand-strong sm:inline dark:hover:text-brand">
               Sign in
             </button>
           </SignInButton>

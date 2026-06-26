@@ -24,11 +24,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Axion — AI Infrastructure for Modern Applications",
   description:
-    "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+    "Axion is AI infrastructure for production teams — gateway, memory, and MCP on one unified control plane.",
   openGraph: {
     title: "Axion — AI Infrastructure for Modern Applications",
     description:
-      "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+      "Axion is AI infrastructure for production teams — gateway, memory, and MCP on one unified control plane.",
     siteName: "Axion",
     type: "website",
   },
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Axion — AI Infrastructure for Modern Applications",
     description:
-      "Axion is the unified platform to route, govern, and observe every AI model your team uses.",
+      "Axion is AI infrastructure for production teams — gateway, memory, and MCP on one unified control plane.",
   },
 };
 
@@ -46,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${geistMono.variable} antialiased`}
       >
