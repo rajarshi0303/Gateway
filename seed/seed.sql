@@ -126,7 +126,7 @@ on conflict (id) do nothing;
 -- 7. request_logs  (the analytics workhorse) — ~1500 rows over the last 90 days
 --    Covers: both providers & 7 models, ok/error, all error_types, 200/4xx/429/5xx,
 --    cached + reasoning + cache-creation tokens, retries, intelligent routing,
---    budget metadata, rate-limit snapshots, and env/feature/user metadata.
+--    budget metadata, rate-limit snapshots, and env/feature/customer_user_id metadata.
 -- =============================================================================
 with catalog(provider, model, in_cost, out_cost) as (
   values
@@ -223,7 +223,7 @@ select
   jsonb_build_object(
     'env', env,
     'feature', feature,
-    'user', (array['u_alice','u_bob','u_carol','u_dave','u_erin'])[1 + user_pick]),
+    'customer_user_id', (array['usr_alice_8a92','usr_bob_4xk2','usr_carol_9pq7','usr_dave_2mb5','usr_erin_7nf1'])[1 + user_pick]),
   started_at,
   case when r_retry < 0.10 then 1 + floor(random() * 3)::int else 0 end,
   case when r_retry < 0.10 then
@@ -254,11 +254,11 @@ insert into public.request_logs (
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb','openai','gpt-4o',1200,640,1840,
      0.0094, 1320, 'ok', 200, 'req_headroom_openai_001',
      '{"requests":{"limit":10000,"remaining":8740,"resetAt":"2099-01-01T00:00:00Z"},"tokens":{"limit":2000000,"remaining":1540000,"resetAt":"2099-01-01T00:00:00Z"}}'::jsonb,
-     jsonb_build_object('env','production','feature','chat','user','u_alice'), now() - interval '12 minutes', 500.00, 41.20, 'fallback_model', 'none'),
+     jsonb_build_object('env','production','feature','chat','customer_user_id','usr_alice_8a92'), now() - interval '12 minutes', 500.00, 41.20, 'fallback_model', 'none'),
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb','anthropic','claude-3-5-sonnet-20241022',2100,900,3000,
      0.0198, 1880, 'ok', 200, 'req_headroom_anthropic_001',
      '{"requests":{"limit":4000,"remaining":1220,"resetAt":"2099-01-01T00:00:00Z"},"tokens":{"limit":400000,"remaining":86000,"resetAt":"2099-01-01T00:00:00Z"},"inputTokens":{"limit":200000,"remaining":40000},"outputTokens":{"limit":80000,"remaining":12000}}'::jsonb,
-     jsonb_build_object('env','production','feature','rag','user','u_bob'), now() - interval '7 minutes', 500.00, 41.20, 'fallback_model', 'none');
+     jsonb_build_object('env','production','feature','rag','customer_user_id','usr_bob_4xk2'), now() - interval '7 minutes', 500.00, 41.20, 'fallback_model', 'none');
 
 -- 7c. Hand-crafted edge cases for top-N widgets (most-expensive request, big reasoning spend)
 insert into public.request_logs (
@@ -269,11 +269,11 @@ insert into public.request_logs (
 ) values
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb','anthropic','claude-3-opus-20240229',180000,4000,184000,
      0, 0, 3.0000, 9400, 'ok', 200, 'req_most_expensive_opus',
-     jsonb_build_object('env','production','feature','agent','user','u_alice'), now() - interval '2 days',
+     jsonb_build_object('env','production','feature','agent','customer_user_id','usr_alice_8a92'), now() - interval '2 days',
      'auto','best_quality','Highest quality tier selected for long-context agent run', 500.00, 88.50, 'fallback_model', 'alert_sent'),
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_carol_9pQ7','openai','o3-mini',12000,40000,52000,
      0, 28000, 0.1893, 31000, 'ok', 200, 'req_big_reasoning_o3',
-     jsonb_build_object('env','production','feature','agent','user','u_carol'), now() - interval '5 hours',
+     jsonb_build_object('env','production','feature','agent','customer_user_id','usr_carol_9pq7'), now() - interval '5 hours',
      null,null,null, 500.00, 72.10, 'fallback_model', 'none');
 
 -- =============================================================================

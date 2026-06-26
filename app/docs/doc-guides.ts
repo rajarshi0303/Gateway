@@ -175,16 +175,16 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   metadata: {
-    what: "Custom string tags on each request — stored on the log row and forwarded to OpenAI when applicable — for filtering and cost attribution.",
+    what: "Send any OpenAI-style metadata object; the gateway persists three supported keys — env, feature, customer_user_id — on the log row (and forwards the original metadata to OpenAI when applicable) for filtering and cost attribution.",
     does: [
-      "Persists up to 16 key/value pairs per request on request logs.",
-      "Powers dashboard analytics filters (env, feature, etc.).",
-      "Forwards to OpenAI metadata on OpenAI chat routes; stored on logs only for Anthropic unless using provider_options.anthropic.metadata.",
+      "Persists only env, feature, and customer_user_id; any other keys are accepted but ignored for storage.",
+      "Powers dashboard analytics filters (env, feature, customer_user_id).",
+      "Forwards your original metadata to OpenAI on OpenAI chat routes; stored on logs only for Anthropic unless using provider_options.anthropic.metadata.",
     ],
     how: [
-      "Add a metadata object to chat.completions.create (e.g. feature, env, end_user_id).",
-      "Keep keys ≤ 64 characters and values ≤ 512 characters; use consistent naming across your apps.",
-      "Filter by these tags on the Dashboard and Request Logs pages.",
+      "Add a metadata object to chat.completions.create (env, feature, customer_user_id).",
+      "Use a stable, unique value for customer_user_id (DB id, UUID, Clerk/Auth0/Firebase id) — not a name or email.",
+      "Keep keys ≤ 64 characters and values ≤ 512 characters; filter by these tags on the Dashboard and Request Logs pages.",
     ],
   },
   "log-fields": {

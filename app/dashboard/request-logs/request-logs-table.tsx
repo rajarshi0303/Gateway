@@ -125,6 +125,7 @@ type FetchParams = {
   model:    string;
   env:      string;
   feature:  string;
+  customer_user_id: string;
 };
 
 // Debounces a primitive value — used to delay API calls while the user is
@@ -149,6 +150,7 @@ function initFilters(params: ReturnType<typeof useSearchParams>): FilterState {
     model:    params.get("model")   ?? "",
     env:      params.get("env")     ?? "",
     feature:  params.get("feature") ?? "",
+    customer_user_id: params.get("customer_user_id") ?? "",
   };
 }
 
@@ -219,6 +221,7 @@ async function fetchRequestLogs(
   if (params.model)    url.set("model",     params.model);
   if (params.env)      url.set("env",       params.env);
   if (params.feature)  url.set("feature",   params.feature);
+  if (params.customer_user_id) url.set("customer_user_id", params.customer_user_id);
 
   const res = await fetch(`/api/request-logs?${url.toString()}`, {
     cache: "no-store",
@@ -410,6 +413,7 @@ export function RequestLogsTable() {
   // env is a Select (atomic click, no typing) so it's read directly — no debounce.
   const debouncedModel   = useDebounced(filters.model,   400);
   const debouncedFeature = useDebounced(filters.feature, 400);
+  const debouncedCustomerUserId = useDebounced(filters.customer_user_id, 400);
 
   // Convert sentinel "all" back to "" for the API (empty string = no filter).
   const activeProvider = filters.provider === REQUEST_LOGS_ALL ? "" : filters.provider;
@@ -421,6 +425,7 @@ export function RequestLogsTable() {
     !!filters.model,
     !!filters.env,
     !!filters.feature,
+    !!filters.customer_user_id,
   ].filter(Boolean).length;
 
   const hasActiveFilters = activeFilterCount > 0;
@@ -432,6 +437,7 @@ export function RequestLogsTable() {
       model: "",
       env: "",
       feature: "",
+      customer_user_id: "",
     });
 
   // Sync active filters to the URL so the view is bookmarkable/shareable.
@@ -443,12 +449,13 @@ export function RequestLogsTable() {
     if (debouncedModel)    params.set("model",     debouncedModel);
     if (filters.env)       params.set("env",       filters.env);
     if (debouncedFeature)  params.set("feature",   debouncedFeature);
+    if (debouncedCustomerUserId) params.set("customer_user_id", debouncedCustomerUserId);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   // router and pathname are stable refs; eslint exhaustive-deps would flag them
   // but including them causes a re-run on every navigation — intentionally omit.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature]);
+  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature, debouncedCustomerUserId]);
 
   // ── Pagination ────────────────────────────────────────────────────────────
   // pageIndex is 0-based in TanStack, converted to 1-based for the API.
@@ -461,7 +468,7 @@ export function RequestLogsTable() {
   // sees the first page of results rather than an empty/wrong page.
   React.useEffect(() => {
     setPagination(p => ({ ...p, pageIndex: 0 }));
-  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature]);
+  }, [activeProvider, activeStatus, debouncedModel, filters.env, debouncedFeature, debouncedCustomerUserId]);
 
   // ── Column visibility ───────────────────────────────────────────────────────
   // The saved preference is read synchronously in the initializer so the very
@@ -516,6 +523,7 @@ export function RequestLogsTable() {
     model:    debouncedModel,
     env:      filters.env,       // Select value — no debounce needed
     feature:  debouncedFeature,
+    customer_user_id: debouncedCustomerUserId,
   };
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
@@ -605,6 +613,7 @@ export function RequestLogsTable() {
           activeStatus={activeStatus}
           debouncedModel={debouncedModel}
           debouncedFeature={debouncedFeature}
+          debouncedCustomerUserId={debouncedCustomerUserId}
         />
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto flex w-full max-w-[1600px] flex-col px-6 py-8 sm:px-8">
@@ -682,6 +691,7 @@ export function RequestLogsTable() {
           activeStatus={activeStatus}
           debouncedModel={debouncedModel}
           debouncedFeature={debouncedFeature}
+          debouncedCustomerUserId={debouncedCustomerUserId}
           actions={toolbarActions}
         />
 

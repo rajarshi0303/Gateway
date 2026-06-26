@@ -161,7 +161,7 @@ function RequestStatusCell({
 
 // Pull a single key out of the metadata jsonb for its own column. jsonb can
 // hold non-string values, so coerce defensively rather than assuming a string.
-function metadataValue(
+export function metadataValue(
   metadata: Record<string, string> | null,
   key: string,
 ): string | null {
@@ -396,6 +396,22 @@ export const columns: ColumnDef<RequestLog>[] = [
       if (!value) return <EmptyCell />;
       return (
         <span className="font-mono text-xs text-foreground/80">{value}</span>
+      );
+    },
+  },
+  {
+    id: "customer_user_id",
+    accessorFn: (row) => metadataValue(row.metadata, "customer_user_id"),
+    header: "Customer User ID",
+    // Derived from metadata jsonb — not server-sortable.
+    enableSorting: false,
+    cell: ({ getValue }) => {
+      const value = getValue<string | null>();
+      if (!value) return <EmptyCell />;
+      return (
+        <span className="truncate font-mono text-xs text-foreground/80">
+          {value}
+        </span>
       );
     },
   },

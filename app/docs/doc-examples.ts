@@ -31,7 +31,7 @@ await openai.chat.completions.create({
   metadata: {
     env: "production",
     feature: "support-bot",
-    end_user_id: "user_12345",
+    customer_user_id: "usr_8a92c4f1",
   },
 });`,
       language: "typescript",
@@ -355,26 +355,29 @@ console.log(response.output_text);`,
     setup: {
       title: "Setup",
       description:
-        "No dashboard setup required. Decide on tag names (env, feature, end_user_id) and use them consistently.",
-      code: `Suggested keys:
-  env          → production | staging | local
-  feature      → support-bot | summarizer
-  end_user_id  → your app's user id`,
+        "No dashboard setup required. The gateway persists three supported keys — env, feature, and customer_user_id — and uses them consistently across apps.",
+      code: `Supported keys (persisted & filterable):
+  env               → production | staging | local
+  feature           → support-bot | summarizer
+  customer_user_id  → your app's stable user id
+                      (DB id, UUID, Clerk/Auth0/Firebase id —
+                       not a name or email)`,
       language: "text",
     },
     usage: {
       title: "Usage",
       description:
-        "Add a metadata object to any chat completion. Up to 16 string keys; longer values are truncated silently.",
+        "Add a metadata object to any chat completion. You can send any keys — only env, feature, and customer_user_id are stored; the rest are ignored. Keys ≤ 64 chars, values ≤ 512 chars (longer values truncated).",
       code: `${CLIENT}
 
 await openai.chat.completions.create({
   model: "gpt-4o-mini",
   messages: [{ role: "user", content: "Hi" }],
   metadata: {
-    feature: "support-bot",
     env: "production",
-    end_user_id: "user_12345",
+    feature: "support-bot",
+    customer_user_id: "usr_8a92c4f1",
+    tenant: "acme", // accepted, but not stored
   },
 });`,
       language: "typescript",
@@ -824,7 +827,7 @@ const openai = new OpenAI({
       code: `AI_GATE_API_KEY=ag_live_…
 AI_GATE_API_URL=http://localhost:5000/openai/v1
 
-metadata keys: env, feature, end_user_id`,
+metadata keys: env, feature, customer_user_id`,
       language: "text",
     },
     usage: {
