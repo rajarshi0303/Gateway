@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
 import { CommandMenu } from "@/components/dashboard/command-menu";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { getDashboardBreadcrumbs } from "@/lib/dashboard-nav";
 
@@ -59,7 +60,8 @@ export function DashboardHeader({ isAdmin }: DashboardHeaderProps) {
         </span>
       </div>
 
-      <div className="ml-auto flex items-center">
+      <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
         <CommandMenu isAdmin={isAdmin} />
       </div>
     </header>

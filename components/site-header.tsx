@@ -5,17 +5,8 @@ import { usePathname } from "next/navigation";
 import { SignInButton, SignUpButton, SignOutButton, Show } from "@clerk/nextjs";
 
 import { AxionLogoLink } from "@/components/axion-logo";
-import { LANDING_ANCHORS } from "@/components/landing/landing-data";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
-
-const LANDING_NAV = [
-  { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
-  { label: "Features", href: `#${LANDING_ANCHORS.features}` },
-  { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
-  { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
-  { label: "Security", href: `#${LANDING_ANCHORS.security}` },
-] as const;
 
 function navLink(active: boolean) {
   return cn(
@@ -49,13 +40,6 @@ export function SiteHeader({
       <div className="flex min-w-0 items-center gap-4 sm:gap-6">
         <AxionLogoLink href="/" size="md" brandImage />
         <nav className="hidden items-center gap-4 md:flex">
-          {isLanding
-            ? LANDING_NAV.map((item) => (
-                <a key={item.href} href={item.href} className={navLink(false)}>
-                  {item.label}
-                </a>
-              ))
-            : null}
           <Show when="signed-in">
             <Link
               href="/dashboard"

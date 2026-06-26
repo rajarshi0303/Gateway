@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { DocsSearch } from "./docs-search";
+import { navigateToDocPage } from "./docs-navigation";
 import {
   buildDocNavTree,
   DOC_PAGES,
@@ -52,6 +53,10 @@ function NavLink({ item, active }: { item: DocPageMeta; active: string }) {
       <a
         href={`#${item.id}`}
         aria-current={isActive ? "page" : undefined}
+        onClick={(e) => {
+          e.preventDefault();
+          navigateToDocPage(item.id);
+        }}
         className={cn(
           "block rounded-lg py-2 pl-3 pr-2 text-[13px] leading-snug transition-all duration-150",
           isActive
@@ -236,7 +241,7 @@ export function DocsMobileNav({ active }: { active: string }) {
         id="docs-mobile-nav"
         value={active}
         onChange={(e) => {
-          window.location.hash = e.target.value;
+          navigateToDocPage(e.target.value);
         }}
         className="w-full rounded-xl border border-border/80 bg-card/90 px-3 py-2.5 text-sm font-medium text-foreground shadow-sm outline-none backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-brand/30"
       >

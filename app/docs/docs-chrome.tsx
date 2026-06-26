@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, ExternalLink } from "lucide-react";
 
-import { AxionLogo, AxionLogoImage } from "@/components/axion-logo";
 import { DOC_PAGES, getPageSection } from "./docs-pages";
 
 export function DocsPageChrome({ active }: { active: string }) {
@@ -49,23 +48,11 @@ export function DocsPageChrome({ active }: { active: string }) {
 
 export function DocsQuickstartHero() {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-brand-border/30 bg-gradient-to-br from-brand-subtle/50 via-card to-card p-6 shadow-sm sm:p-8">
-      <div
-        className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-brand/10 blur-3xl"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute -bottom-12 -left-12 size-40 rounded-full bg-brand-strong/5 blur-3xl"
-        aria-hidden
-      />
-      <div className="relative flex items-center gap-3">
-        <AxionLogoImage size={40} />
-        <AxionLogo size="sm" className="uppercase tracking-widest" />
-      </div>
-      <h2 className="relative mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+    <div className="rounded-2xl border border-brand-border/30 bg-brand-subtle/20 px-6 py-5 sm:px-7 sm:py-6">
+      <p className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
         Ship AI features without rebuilding infrastructure
-      </h2>
-      <p className="relative mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
+      </p>
+      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
         A drop-in proxy for OpenAI&apos;s{" "}
         <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
           chat/completions

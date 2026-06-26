@@ -7,15 +7,17 @@ export function DocsProgress() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
+    const main = document.querySelector<HTMLElement>("[data-docs-main]");
+    if (!main) return;
+
     const onScroll = () => {
-      const el = document.documentElement;
-      const scrollTop = el.scrollTop;
-      const max = el.scrollHeight - el.clientHeight;
+      const scrollTop = main.scrollTop;
+      const max = main.scrollHeight - main.clientHeight;
       setProgress(max > 0 ? Math.min(100, (scrollTop / max) * 100) : 0);
     };
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => main.removeEventListener("scroll", onScroll);
   }, []);
 
   return (

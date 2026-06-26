@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { navigateToDocPage } from "./docs-navigation";
 import { DOC_PAGES, getPageSection } from "./docs-pages";
 
 function matchScore(label: string, query: string): number {
@@ -121,7 +122,9 @@ export function DocsSearch({ active }: { active: string }) {
               <li key={page.id} role="option" aria-selected={active === page.id}>
                 <a
                   href={`#${page.id}`}
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToDocPage(page.id);
                     setOpen(false);
                     setQuery("");
                   }}
