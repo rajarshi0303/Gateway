@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, AlertTriangle, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { DocsNav, DocsMobileNav } from "./docs-nav";
 import { DocsProgress } from "./docs-progress";
 import { DocsToc } from "./docs-toc";
 import { DocsPageChrome, DocsQuickstartHero } from "./docs-chrome";
+import { handleDocsPageLinkClick, navigateToDocPage } from "./docs-navigation";
 import { DOC_PAGES, PAGE_IDS, DEFAULT_PAGE, getPageSection } from "./docs-pages";
 import { FEATURE_GUIDES } from "./doc-guides";
 import { FEATURE_EXAMPLES } from "./doc-examples";
@@ -240,7 +241,7 @@ function Section({
       : section?.label ?? page?.group;
 
   return (
-    <section id={id} className="flex flex-col gap-8">
+    <section data-doc-page={id} className="flex flex-col gap-8">
       <header className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-brand-subtle/20 px-6 py-7 shadow-sm sm:px-8">
         <div
           className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-brand via-brand-strong to-brand/20"
@@ -296,6 +297,10 @@ function PrevNext({ active }: { active: string }) {
       {prev ? (
         <a
           href={`#${prev.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            navigateToDocPage(prev.id);
+          }}
           className="group flex flex-col gap-1.5 rounded-xl border border-border/60 bg-card/80 px-5 py-4 shadow-sm transition-all hover:border-brand-border/50 hover:bg-brand-subtle/20 hover:shadow-md"
         >
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -312,6 +317,10 @@ function PrevNext({ active }: { active: string }) {
       {next ? (
         <a
           href={`#${next.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            navigateToDocPage(next.id);
+          }}
           className="group flex flex-col items-end gap-1.5 rounded-xl border border-border/60 bg-card/80 px-5 py-4 text-right shadow-sm transition-all hover:border-brand-border/50 hover:bg-brand-subtle/20 hover:shadow-md sm:col-start-2"
         >
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
@@ -509,8 +518,6 @@ export function DocsView() {
       }
       if (PAGE_IDS.has(id)) {
         setActive(id);
-        // Reset scroll so each topic starts at the top, like a real page nav.
-        window.scrollTo({ top: 0 });
       } else if (!window.location.hash) {
         setActive(DEFAULT_PAGE);
       }
@@ -520,21 +527,29 @@ export function DocsView() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
+  // Reset scroll after the new topic has rendered — hashchange alone is too early
+  // and fights the browser's native fragment scroll + scroll anchoring.
+  useLayoutEffect(() => {
+    document.querySelector<HTMLElement>("[data-docs-main]")?.scrollTo({
+      top: 0,
+      left: 0,
+    });
+  }, [active]);
+
   return (
     <ActivePageContext.Provider value={active}>
       <DocsProgress />
-      <div className="mx-auto flex w-full max-w-[1400px] flex-1 gap-8 px-5 py-8 sm:px-8 lg:gap-10 lg:py-10">
-        {/* ── Left navigation ── */}
-        <aside className="hidden w-64 shrink-0 lg:block xl:w-72">
-          <div className="sticky top-[4.5rem] max-h-[calc(100vh-5.5rem)] overflow-y-auto pb-8 pr-1">
-            <DocsNav active={active} />
-          </div>
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-1 gap-8 px-5 py-6 sm:px-8 lg:gap-10 lg:py-8">
+        {/* ── Left navigation (fixed; scrolls independently when tall) ── */}
+        <aside className="docs-scroll hidden min-h-0 w-64 shrink-0 overflow-y-auto overscroll-y-contain pb-4 pr-1 lg:block xl:w-72">
+          <DocsNav active={active} />
         </aside>
 
-        {/* ── Single-topic content ── */}
+        {/* ── Single-topic content (only scrollable column) ── */}
         <main
           data-docs-main
-          className="flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-8"
+          onClick={handleDocsPageLinkClick}
+          className="docs-scroll flex min-h-0 w-full min-w-0 max-w-3xl flex-1 flex-col gap-8 overflow-y-auto overscroll-y-contain pb-8"
         >
           <DocsPageChrome active={active} />
           <DocsMobileNav active={active} />
@@ -3559,8 +3574,8 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           <PrevNext active={active} />
         </main>
 
-        {/* ── Right on-page TOC ── */}
-        <aside className="hidden w-52 shrink-0 xl:block">
+        {/* ── Right on-page TOC (fixed; scrolls independently when tall) ── */}
+        <aside className="docs-scroll hidden min-h-0 w-52 shrink-0 overflow-y-auto overscroll-y-contain pb-4 xl:block">
           <DocsToc active={active} />
         </aside>
       </div>

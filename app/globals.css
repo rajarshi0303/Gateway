@@ -212,6 +212,25 @@
     );
 }
 
+[data-docs-main] {
+  scroll-padding-top: 1.5rem;
+  overflow-anchor: none;
+}
+
+[data-docs-main] h3 {
+  scroll-margin-top: 1.5rem;
+}
+
+/* Docs — scrollable regions without visible scrollbars */
+.docs-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.docs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* Shared infra grid texture */
 .axion-grid {
   background-image:

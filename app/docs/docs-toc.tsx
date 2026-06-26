@@ -23,7 +23,7 @@ export function DocsToc({ active }: { active: string }) {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
-    const main = document.querySelector("[data-docs-main]");
+    const main = document.querySelector<HTMLElement>("[data-docs-main]");
     if (!main) return;
 
     const headings = Array.from(main.querySelectorAll("h3"));
@@ -40,6 +40,9 @@ export function DocsToc({ active }: { active: string }) {
   useEffect(() => {
     if (items.length === 0) return;
 
+    const main = document.querySelector<HTMLElement>("[data-docs-main]");
+    if (!main) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -47,7 +50,7 @@ export function DocsToc({ active }: { active: string }) {
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]?.target.id) setActiveId(visible[0].target.id);
       },
-      { rootMargin: "-20% 0px -70% 0px", threshold: 0 },
+      { root: main, rootMargin: "-20% 0px -70% 0px", threshold: 0 },
     );
 
     for (const item of items) {
@@ -60,39 +63,43 @@ export function DocsToc({ active }: { active: string }) {
   if (items.length < 2) return null;
 
   return (
-    <nav aria-label="On this page" className="hidden xl:block">
-      <div className="sticky top-24">
-        <div className="mb-3 flex items-center gap-2 px-1">
-          <ListTree className="size-3.5 text-brand-strong" aria-hidden />
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-            On this page
-          </p>
-        </div>
-        <ul className="flex flex-col gap-0.5 border-l border-border/60 pl-3">
-          {items.map((item) => (
-            <li key={item.id}>
-              <a
-                href={`#${item.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById(item.id)?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                  });
-                }}
-                className={cn(
-                  "block border-l-2 py-1 pl-3 -ml-3 text-[13px] leading-snug transition-colors",
-                  activeId === item.id
-                    ? "border-brand font-medium text-brand-strong"
-                    : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
-                )}
-              >
-                {item.text.replace(/\s+/g, " ")}
-              </a>
-            </li>
-          ))}
-        </ul>
+    <nav aria-label="On this page">
+      <div className="mb-3 flex items-center gap-2 px-1">
+        <ListTree className="size-3.5 text-brand-strong" aria-hidden />
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+          On this page
+        </p>
       </div>
+      <ul className="flex flex-col gap-0.5 border-l border-border/60 pl-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <a
+              href={`#${item.id}`}
+              onClick={(e) => {
+                e.preventDefault();
+                const main = document.querySelector<HTMLElement>(
+                  "[data-docs-main]",
+                );
+                const target = document.getElementById(item.id);
+                if (!main || !target) return;
+                const top =
+                  target.getBoundingClientRect().top -
+                  main.getBoundingClientRect().top +
+                  main.scrollTop;
+                main.scrollTo({ top, behavior: "smooth" });
+              }}
+              className={cn(
+                "block border-l-2 py-1 pl-3 -ml-3 text-[13px] leading-snug transition-colors",
+                activeId === item.id
+                  ? "border-brand font-medium text-brand-strong"
+                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+              )}
+            >
+              {item.text.replace(/\s+/g, " ")}
+            </a>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
