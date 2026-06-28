@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   Bell,
   CircleDollarSign,
@@ -191,17 +191,26 @@ export function CostGovernanceForm({
     window.location.reload();
   }, []);
 
+  // Keep the published save/reset callbacks reading the latest closures via a
+  // ref. handleSave is recreated every render and closes over limit/enabled/
+  // policy/thresholds/fallbackKey; publishing it directly froze the state at
+  // the render the effect last ran (when hasChanges first flipped), so later
+  // keystrokes were ignored and Save validated a stale value.
+  const latestRef = useRef({ handleSave, handleReset });
+  useEffect(() => {
+    latestRef.current = { handleSave, handleReset };
+  });
+
   useEffect(() => {
     if (!onSaveActionsChange) return;
     onSaveActionsChange({
       hasChanges,
       isPending,
-      onSave: handleSave,
-      onReset: handleReset,
+      onSave: () => latestRef.current.handleSave(),
+      onReset: () => latestRef.current.handleReset(),
     });
     return () => onSaveActionsChange(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasChanges, isPending, onSaveActionsChange, handleReset]);
+  }, [hasChanges, isPending, onSaveActionsChange]);
 
   return (
     <div className={cn("flex w-full flex-col", compact ? "gap-5" : "gap-6")}>
