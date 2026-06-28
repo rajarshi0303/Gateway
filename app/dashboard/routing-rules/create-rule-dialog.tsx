@@ -149,12 +149,14 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
                 value={field}
                 onValueChange={(v) => handleFieldChange(v as RuleField)}
               >
-                <SelectTrigger className="w-40">
+                <SelectTrigger className="w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="task">task</SelectItem>
-                  <SelectItem value="prompt_tokens">prompt_tokens</SelectItem>
+                  <SelectItem value="prompt_tokens">
+                    Route Based on Input Tokens
+                  </SelectItem>
                 </SelectContent>
               </Select>
 
@@ -193,7 +195,7 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
             <p className="text-xs text-muted-foreground">
               {field === "task"
                 ? "Matches the caller-supplied routing.task label (e.g. code_generation)."
-                : "Matches the estimated prompt token count of the request."}
+                : "Routes to your chosen model when the estimated input token count matches — does not block requests."}
             </p>
           </div>
 

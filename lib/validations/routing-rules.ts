@@ -54,3 +54,9 @@ export const deleteRoutingRuleSchema = z.object({
 export type CreateRoutingRuleInput = z.input<typeof createRoutingRuleSchema>;
 export type RuleField = "task" | "prompt_tokens";
 export type RuleOperator = "eq" | "gt" | "gte" | "lt" | "lte";
+
+// UI label map — internal API field names stay `task` / `prompt_tokens`.
+export const RULE_FIELD_LABELS: Record<RuleField, string> = {
+  task: "task",
+  prompt_tokens: "Route Based on Input Tokens",
+};
