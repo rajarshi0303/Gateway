@@ -12,6 +12,7 @@ import type { FallbackTarget, ToolChoice, ToolDef } from "./types";
 import type { PromptTemplate } from "./template-state";
 import {
   playgroundSettingsSchema,
+  type PlaygroundMetadataKey,
   type PlaygroundSettings,
 } from "@/lib/validations/prompt-templates";
 
@@ -21,7 +22,7 @@ const LAST_TEMPLATE_STORAGE_KEY = "playground:lastTemplateId";
 // truth) — used to reset the panel back to a blank state.
 const DEFAULT_PLAYGROUND_SETTINGS: PlaygroundSettings = playgroundSettingsSchema.parse({});
 
-type MetadataTag = { key: string; value: string };
+type MetadataTag = { key: PlaygroundMetadataKey; value: string };
 
 export type PlaygroundSettingsController = {
   // Core
