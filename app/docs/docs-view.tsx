@@ -1773,8 +1773,8 @@ export function DocsView() {
             <code className="font-mono">model: &quot;auto&quot;</code> request
             before any goal. A rule can match on{" "}
             <code className="font-mono">task</code> (a label you send on the
-            request) or on the estimated{" "}
-            <code className="font-mono">prompt_tokens</code>. Manage them in{" "}
+            request) or on estimated input token count (&ldquo;Route Based on Input
+            Tokens&rdquo; in the dashboard). Manage them in{" "}
             <Link
               href="/dashboard/routing-rules"
               className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
@@ -1800,10 +1800,9 @@ export function DocsView() {
               <code className="font-mono">task</code> rule only fires when you
               send one.
             </FeatureItem>
-            <FeatureItem title="prompt_tokens is estimated">
-              Size-based rules compare against an approximate token count of your
-              messages &mdash; a coarse threshold for routing, not a billing
-              figure.
+            <FeatureItem title="Input tokens are estimated">
+              Size-based rules compare against an approximate input token count of your
+              messages &mdash; used for model selection only, not blocking.
             </FeatureItem>
             <FeatureItem title="Create and delete only">
               The dashboard supports creating and deleting rules. There is no
@@ -2631,8 +2630,8 @@ cost = (2,500 / 1,000) × $0.003000
             <code className="font-mono">Warn</code> or{" "}
             <code className="font-mono">Block</code>.
           </FeatureItem>
-          <FeatureItem title="Max input tokens">
-            Reject a request whose estimated prompt size exceeds your limit &mdash; before
+          <FeatureItem title="Maximum allowed input tokens">
+            Hard limit: reject a request whose estimated input size exceeds your limit &mdash; before
             any provider call, so oversized prompts cost nothing. Set the token limit and
             toggle it on.
           </FeatureItem>

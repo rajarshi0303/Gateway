@@ -22,6 +22,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import {
+  PLAYGROUND_METADATA_KEYS,
+  type PlaygroundMetadataKey,
+} from "@/lib/validations/prompt-templates";
 import type { PlaygroundModelGroup } from "./models";
 import { modelProvider, TOOL_PRESETS } from "./playground-helpers";
 import { PlaygroundTemplates } from "./playground-templates";
@@ -802,21 +806,50 @@ export function PlaygroundSettingsPanel({
         >
             <div className="flex flex-col gap-2">
               <p className="text-[11px] text-muted-foreground">
-                String tags stored on the request log. Up to 16 key/value pairs.
+                Tags stored on the request log for filtering and attribution. Choose{" "}
+                <span className="font-mono">env</span>,{" "}
+                <span className="font-mono">feature</span>, or{" "}
+                <span className="font-mono">customer_user_id</span>.
               </p>
-              {metadataTags.map((tag, i) => (
+              {metadataTags.map((tag, i) => {
+                const usedKeys = new Set(
+                  metadataTags
+                    .filter((t, j) => j !== i && t.key)
+                    .map((t) => t.key),
+                );
+                const keyValue = (PLAYGROUND_METADATA_KEYS as readonly string[]).includes(
+                  tag.key,
+                )
+                  ? tag.key
+                  : PLAYGROUND_METADATA_KEYS[0];
+
+                return (
                 <div key={i} className="flex items-center gap-1.5">
-                  <Input
-                    value={tag.key}
-                    onChange={(e) =>
+                  <Select
+                    value={keyValue}
+                    onValueChange={(key: PlaygroundMetadataKey) =>
                       setMetadataTags((prev) =>
-                        prev.map((t, j) => j === i ? { ...t, key: e.target.value } : t),
+                        prev.map((t, j) => (j === i ? { ...t, key } : t)),
                       )
                     }
-                    placeholder="key"
-                    className="h-7 min-w-0 flex-1 text-xs"
                     disabled={isStreaming}
-                  />
+                  >
+                    <SelectTrigger className="h-7 min-w-0 flex-1 text-xs">
+                      <SelectValue placeholder="Key" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PLAYGROUND_METADATA_KEYS.map((key) => (
+                        <SelectItem
+                          key={key}
+                          value={key}
+                          disabled={usedKeys.has(key)}
+                          className="text-xs"
+                        >
+                          {key}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
                     value={tag.value}
                     onChange={(e) =>
@@ -839,13 +872,17 @@ export function PlaygroundSettingsPanel({
                     <X className="size-3.5" />
                   </button>
                 </div>
-              ))}
-              {metadataTags.length < 16 && (
+              );
+              })}
+              {metadataTags.length < PLAYGROUND_METADATA_KEYS.length && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setMetadataTags((prev) => [...prev, { key: "", value: "" }])
-                  }
+                  onClick={() => {
+                    const used = new Set(metadataTags.map((t) => t.key));
+                    const nextKey = PLAYGROUND_METADATA_KEYS.find((k) => !used.has(k));
+                    if (!nextKey) return;
+                    setMetadataTags((prev) => [...prev, { key: nextKey, value: "" }]);
+                  }}
                   disabled={isStreaming}
                   className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >

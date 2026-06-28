@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { RULE_FIELD_LABELS, type RuleField } from "@/lib/validations/routing-rules";
 import {
   GovernanceDataRow,
   GovernanceDataTable,
@@ -60,8 +61,12 @@ const OPERATOR_LABEL: Record<string, string> = {
 
 const FIELD_META: Record<string, { icon: LucideIcon; label: string }> = {
   task: { icon: Tag, label: "Task" },
-  prompt_tokens: { icon: Hash, label: "Tokens" },
+  prompt_tokens: { icon: Hash, label: "Input tokens" },
 };
+
+function fieldLabel(field: string): string {
+  return RULE_FIELD_LABELS[field as RuleField] ?? field;
+}
 
 const PROVIDER_LABEL: Record<string, string> = {
   openai: "OpenAI",
@@ -70,7 +75,7 @@ const PROVIDER_LABEL: Record<string, string> = {
 
 function describeCondition(c: RoutingRuleRow["condition"]): string {
   const op = OPERATOR_LABEL[c.operator] ?? c.operator;
-  return `${c.field} ${op} ${c.value}`;
+  return `${fieldLabel(c.field)} ${op} ${c.value}`;
 }
 
 function ConditionCell({ row }: { row: RoutingRuleRow }) {

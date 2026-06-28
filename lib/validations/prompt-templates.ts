@@ -29,8 +29,16 @@ const toolChoiceSchema = z.union([
   }),
 ]);
 
+export const PLAYGROUND_METADATA_KEYS = [
+  "env",
+  "feature",
+  "customer_user_id",
+] as const;
+
+export type PlaygroundMetadataKey = (typeof PLAYGROUND_METADATA_KEYS)[number];
+
 const metadataTagSchema = z.object({
-  key: z.string(),
+  key: z.enum(PLAYGROUND_METADATA_KEYS),
   value: z.string(),
 });
 
@@ -66,8 +74,26 @@ export const playgroundSettingsSchema = z.object({
   thinkingBudget: z.string().default("5000"),
   topK: z.string().default(""),
   serviceTier: z.string().default(""),
-  // Metadata tags
-  metadataTags: z.array(metadataTagSchema).default([]),
+  // Metadata tags (only the three gateway-supported keys are kept on restore)
+  metadataTags: z
+    .array(
+      z.object({
+        key: z.string(),
+        value: z.string(),
+      }),
+    )
+    .default([])
+    .transform((tags) =>
+      tags
+        .filter((t) =>
+          (PLAYGROUND_METADATA_KEYS as readonly string[]).includes(t.key),
+        )
+        .map((t) => ({
+          key: t.key as PlaygroundMetadataKey,
+          value: t.value,
+        })),
+    )
+    .pipe(z.array(metadataTagSchema)),
   // API mode / streaming
   apiMode: z.enum(["chat", "responses"]).default("chat"),
   streamMode: z.boolean().default(true),

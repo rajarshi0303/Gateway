@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { RoutingRulesToolbar } from "@/components/dashboard/routing-rules-toolbar";
 import { backend, BackendError } from "@/lib/backend/client";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { CreateRuleDialog, type CatalogModel } from "./create-rule-dialog";
 import { RoutingRulesBestPractices } from "./routing-rules-best-practices";
 import {
@@ -16,6 +15,11 @@ import { RoutingRulesTable, type RoutingRuleRow } from "./routing-rules-table";
 
 type RulesResponse = { data: RoutingRuleRow[] };
 type ProviderKeysResponse = { data: Array<{ provider: string }> };
+// The routing catalog is the backend's single source of truth for which models a
+// routing rule may target — the POST /routing-rules handler validates `action.model`
+// against the same list. Source the dropdown from here (not the model_pricing table)
+// so a model can never be selectable yet rejected on save.
+type CatalogResponse = { data: Array<{ provider: string; model: string }> };
 
 async function fetchRoutingData(): Promise<{
   rows: RoutingRuleRow[];
@@ -23,31 +27,25 @@ async function fetchRoutingData(): Promise<{
   error: string | null;
 }> {
   try {
-    const supabase = getSupabaseAdmin();
-
-    const [rulesRes, providerKeysRes, { data: models, error: dbError }] =
-      await Promise.all([
-        backend.get("/routing-rules") as Promise<RulesResponse>,
-        (backend.get("/provider-keys") as Promise<ProviderKeysResponse>).catch(
-          () => ({ data: [] as Array<{ provider: string }> }),
-        ),
-        supabase
-          .from("model_pricing")
-          .select("model_name, provider")
-          .in("provider", ["openai", "anthropic"])
-          .order("provider")
-          .order("model_name"),
-      ]);
-
-    if (dbError) throw new Error("Failed to load model catalog.");
+    const [rulesRes, providerKeysRes, catalogRes] = await Promise.all([
+      backend.get("/routing-rules") as Promise<RulesResponse>,
+      (backend.get("/provider-keys") as Promise<ProviderKeysResponse>).catch(
+        () => ({ data: [] as Array<{ provider: string }> }),
+      ),
+      backend.get("/routing-rules/catalog") as Promise<CatalogResponse>,
+    ]);
 
     const connectedProviders = new Set(
       (providerKeysRes.data ?? []).map((k) => k.provider),
     );
-    const catalog: CatalogModel[] = (models ?? [])
-      .filter((m) => connectedProviders.has(m.provider))
+    const catalog: CatalogModel[] = (catalogRes.data ?? [])
+      .filter(
+        (m) =>
+          (m.provider === "openai" || m.provider === "anthropic") &&
+          connectedProviders.has(m.provider),
+      )
       .map((m) => ({
-        model: m.model_name,
+        model: m.model,
         provider: m.provider as "openai" | "anthropic",
       }));
 

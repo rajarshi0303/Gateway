@@ -137,7 +137,7 @@ export function GuardrailsForm({
     if (maxInputEnabled) {
       const n = Number(maxInputLimit);
       if (!Number.isInteger(n) || n <= 0) {
-        toast.error("Max input tokens must be a positive whole number.");
+        toast.error("Maximum allowed input tokens must be a positive whole number.");
         return;
       }
       config.max_input_tokens = { limit: n };
@@ -387,17 +387,17 @@ export function GuardrailsForm({
               )}
             </GuardrailCard>
 
-            {/* Max input tokens */}
+            {/* Maximum allowed input tokens */}
             <GuardrailCard
-              title="Max Input Tokens"
-              description="Reject requests whose estimated input token count exceeds this limit before any provider call is made."
+              title="Maximum Allowed Input Tokens"
+              description="Hard limit: reject requests whose estimated input token count exceeds this value before any provider call is made."
               isActive={maxInputEnabled}
               icon={Lock}
               topRight={
                 <Switch
                   checked={maxInputEnabled}
                   onCheckedChange={setMaxInputEnabled}
-                  aria-label="Enable max input tokens"
+                  aria-label="Enable maximum allowed input tokens"
                 />
               }
             >

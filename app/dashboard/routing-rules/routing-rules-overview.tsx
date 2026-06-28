@@ -148,7 +148,7 @@ export function RoutingRulesOverview({
         }
         hint={
           catalog.length > 0
-            ? `${taskRules} task · ${tokenRules} token rules`
+            ? `${taskRules} task · ${tokenRules} input-token rules`
             : "Connect provider keys to populate the model picker"
         }
       />

@@ -69,7 +69,7 @@ export const GUARDRAIL_TYPE_LABELS: Record<string, string> = {
   pii: "PII detection",
   prompt_injection: "Prompt injection",
   keyword_blocking: "Keyword blocking",
-  max_input_tokens: "Max input tokens",
+  max_input_tokens: "Maximum Allowed Input Tokens",
   max_cost_per_request: "Max cost per request",
 };
 

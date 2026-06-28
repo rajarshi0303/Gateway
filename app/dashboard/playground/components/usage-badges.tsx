@@ -8,6 +8,12 @@
 import { cn, formatCostUsd } from "@/lib/utils";
 import type { Usage } from "../types";
 
+function formatTokenBadge(count: number, kind: string, localized = true) {
+  const formatted = localized ? count.toLocaleString() : String(count);
+  const noun = count === 1 ? "token" : "tokens";
+  return `${formatted} ${kind} ${noun}`;
+}
+
 export function UsageBadges({
   usage,
   size = "md",
@@ -33,21 +39,24 @@ export function UsageBadges({
   return (
     <>
       <span className={pill}>
-        {usage.promptTokens.toLocaleString()} in
-        {usage.cachedTokens ? ` · ${usage.cachedTokens.toLocaleString()} cached` : ""}
+        {formatTokenBadge(usage.promptTokens, "input")}
+        {usage.cachedTokens ? ` · ${formatTokenBadge(usage.cachedTokens, "cached")}` : ""}
       </span>
       <span className={pill}>
-        {usage.completionTokens.toLocaleString()} out
-        {usage.reasoningTokens ? ` · ${usage.reasoningTokens.toLocaleString()} reasoning` : ""}
+        {formatTokenBadge(usage.completionTokens, "output")}
+        {usage.reasoningTokens
+          ? ` · ${formatTokenBadge(usage.reasoningTokens, "reasoning")}`
+          : ""}
       </span>
-      <span className={pill}>{total.toLocaleString()} total</span>
+      <span className={pill}>{formatTokenBadge(total, "total")}</span>
       {showCost && (
         <span
           className={cn(
-            "inline-flex items-center rounded-full border border-brand-border bg-brand-subtle font-semibold text-brand-strong",
+            "inline-flex items-center gap-1 rounded-full border border-brand-border bg-brand-subtle font-semibold text-brand-strong",
             pad,
           )}
         >
+          <span className="font-medium text-brand-strong/80">Cost</span>
           {formatCostUsd(usage.costUsd ?? null)}
         </span>
       )}
@@ -58,8 +67,11 @@ export function UsageBadges({
 // Token summary parts for the compare markdown export — same fields as the pills
 // but plain (non-localized) so the exported figures stay copy-paste exact.
 export function usageTokenParts(usage: Usage): string[] {
-  const parts = [`${usage.promptTokens} in`, `${usage.completionTokens} out`];
-  if (usage.cachedTokens) parts.push(`${usage.cachedTokens} cached`);
-  if (usage.reasoningTokens) parts.push(`${usage.reasoningTokens} reasoning`);
+  const parts = [
+    formatTokenBadge(usage.promptTokens, "input", false),
+    formatTokenBadge(usage.completionTokens, "output", false),
+  ];
+  if (usage.cachedTokens) parts.push(formatTokenBadge(usage.cachedTokens, "cached", false));
+  if (usage.reasoningTokens) parts.push(formatTokenBadge(usage.reasoningTokens, "reasoning", false));
   return parts;
 }
