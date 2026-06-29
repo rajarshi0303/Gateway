@@ -10,9 +10,9 @@ import {
 const PRACTICES = [
   {
     icon: ListOrdered,
-    title: "Priority matters",
+    title: "Newest rule wins",
     description:
-      "Lower priority numbers run first. Put your most specific rules at the top — the first match wins and the rest are skipped.",
+      "Rules are evaluated newest-first — the most recently created matching rule wins and the rest are skipped. Add a new rule to override an older one.",
   },
   {
     icon: Tag,

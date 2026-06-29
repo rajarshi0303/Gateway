@@ -71,7 +71,7 @@ const ROUTING_OPTIONS_TS = `await openai.chat.completions.create({
 });`;
 
 // Reliability: retry + provider fallback (gateway-only request fields)
-const AUTO_PRIORITY_FLOW = `model: "auto"
+const AUTO_RESOLUTION_FLOW = `model: "auto"
 ↓
 1. Org routing rules     (first matching rule wins)
 ↓
@@ -109,14 +109,14 @@ rule matches  (task = code_generation)
 ↓
 gpt-5.5        ← goal "cheapest" is never consulted`;
 
-const AUTO_EX_MULTI = `priority 1:  IF task = code_generation  → gpt-5.5
-priority 2:  IF task = summarization    → claude-haiku`;
+const AUTO_EX_MULTI = `newer:  IF task = code_generation  → gpt-5.5
+older:  IF task = summarization    → claude-haiku`;
 
 const AUTO_EX_MULTI_FLOW = `task = code_generation
 ↓
-rule 1 matches → stop
+newer rule matches → stop
 ↓
-gpt-5.5        ← rule 2 is never evaluated`;
+gpt-5.5        ← older rule is never evaluated`;
 
 const AUTO_EX_NOMATCH_REQ = `{
   "model": "auto",
@@ -1726,11 +1726,11 @@ export function DocsView() {
             How a model is chosen
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Resolution runs in priority order &mdash; explicit business rules
+            Resolution runs in a fixed order &mdash; explicit business rules
             win over a generic optimization goal, and a goal wins over the
             system default. The first step that produces a model stops the chain.
           </p>
-          <CodeBlock language="text" code={AUTO_PRIORITY_FLOW} />
+          <CodeBlock language="text" code={AUTO_RESOLUTION_FLOW} />
         </div>
 
         {/* Routing goals */}
@@ -1790,9 +1790,9 @@ export function DocsView() {
               &mdash; explicit business rules are more specific than a generic
               optimization goal.
             </FeatureItem>
-            <FeatureItem title="Priority order">
-              Rules run lowest-<code className="font-mono">priority</code>-number
-              first; the first match wins. The rest are not evaluated.
+            <FeatureItem title="Evaluation order">
+              Rules run newest-first; the first match wins. The rest are not
+              evaluated. Add a new rule to override an older one.
             </FeatureItem>
             <FeatureItem title="Task is yours to set">
               <code className="font-mono">task</code> is a free-form label you
@@ -1862,10 +1862,9 @@ export function DocsView() {
             Multiple rules, and when none match
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            With several rules, they&apos;re checked in{" "}
-            <code className="font-mono">priority</code> order (lowest number
-            first) and the <span className="font-medium">first match wins</span>{" "}
-            &mdash; the remaining rules are never evaluated.
+            With several rules, they&apos;re checked newest-first and the{" "}
+            <span className="font-medium">first match wins</span> &mdash; the
+            remaining rules are never evaluated.
           </p>
           <CodeBlock language="text" code={AUTO_EX_MULTI} />
           <CodeBlock language="text" code={AUTO_EX_MULTI_FLOW} />

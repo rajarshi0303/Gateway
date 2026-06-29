@@ -44,7 +44,6 @@ import { CreateRuleDialog, type CatalogModel } from "./create-rule-dialog";
 export type RoutingRuleRow = {
   id: string;
   enabled: boolean;
-  priority: number;
   condition: { field: string; operator: string; value: string | number };
   action: { model: string; provider?: "openai" | "anthropic" };
   created_at?: string;
@@ -92,9 +91,6 @@ function ConditionCell({ row }: { row: RoutingRuleRow }) {
         </span>
         <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           {meta.label}
-        </span>
-        <span className="rounded-full border border-border/60 bg-muted/30 px-1.5 py-px font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
-          P{row.priority}
         </span>
       </div>
     </div>

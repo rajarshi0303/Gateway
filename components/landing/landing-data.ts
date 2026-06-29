@@ -259,7 +259,7 @@ export type BentoFeature = {
 export const BENTO_FEATURES: BentoFeature[] = [
   {
     title: "Intelligent routing",
-    description: "model: \"auto\" with priority IF→THEN rules — right model per request without hardcoding.",
+    description: "model: \"auto\" with IF→THEN rules — right model per request without hardcoding.",
     icon: GitBranch,
     large: true,
     status: "live",

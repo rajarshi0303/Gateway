@@ -992,13 +992,13 @@
             <p class="section-subtitle">Visual rule builder for intelligent model routing <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">When a request uses <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">model: "auto"</code>, these rules decide which real model to use. Build simple IF → THEN conditions (e.g. prompt size, task type) and pick a target model with priority ordering.</p>
+        <p class="feature-description">When a request uses <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">model: "auto"</code>, these rules decide which real model to use. Build simple IF → THEN conditions (e.g. prompt size, task type) and pick a target model. Rules are evaluated newest-first; the first match wins.</p>
         <div class="panel">
           <ul class="feature-list">
             <li>Setup banner (connect provider to unlock targets) + empty banner (model:"auto" explainer)</li>
             <li>Overview cards (active rules, evaluation order, target models, catalog available)</li>
-            <li>Create rule dialog (If/Then visual; field task|prompt_tokens; operator =/&gt;/≥/&lt;/≤; value; model picker with provider grouping + search; priority; enabled toggle)</li>
-            <li>Rules table (condition description, field + priority badges, action route-to-model, status, delete)</li>
+            <li>Create rule dialog (If/Then visual; field task|prompt_tokens; operator =/&gt;/≥/&lt;/≤; value; model picker with provider grouping + search; enabled toggle)</li>
+            <li>Rules table (condition description, field badge, action route-to-model, status, delete)</li>
             <li>Empty state + quick-start + best-practices panel</li>
           </ul>
         </div>

@@ -36,12 +36,6 @@ export const ruleActionSchema = z.object({
 
 export const createRoutingRuleSchema = z.object({
   enabled: z.boolean().default(true),
-  priority: z
-    .number()
-    .int("Priority must be a whole number.")
-    .min(0, "Priority must be ≥ 0.")
-    .max(10_000, "Priority must be ≤ 10000.")
-    .default(100),
   condition: ruleConditionSchema,
   action: ruleActionSchema,
 });

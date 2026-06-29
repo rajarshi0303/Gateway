@@ -119,7 +119,7 @@ export function RoutingRulesOverview({
         value={String(total)}
         icon={ListOrdered}
         iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
-        hint="Lower priority number runs first — first match wins"
+        hint="Newest rule runs first — first match wins"
       />
       <MetricOverviewCard
         label="Target models"

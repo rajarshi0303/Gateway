@@ -5,7 +5,7 @@ import { ArrowUpRight, GitBranch, Workflow } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
 
-const PRIORITY_FLOW = `model: "auto"
+const RESOLUTION_FLOW = `model: "auto"
 ↓
 1. Org routing rules     (first matching rule wins)
 ↓
@@ -46,7 +46,7 @@ export function RoutingRulesQuickStart() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground">
-              Resolution priority
+              Resolution order
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               Explicit business rules beat generic optimization goals. The first
@@ -57,7 +57,7 @@ export function RoutingRulesQuickStart() {
         </div>
 
         <div className="flex flex-col gap-4 p-5">
-          <CodeBlock language="text" code={PRIORITY_FLOW} />
+          <CodeBlock language="text" code={RESOLUTION_FLOW} />
         </div>
       </div>
 
@@ -86,7 +86,7 @@ export function RoutingRulesQuickStart() {
 
         <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/20 px-5 py-3">
           <p className="text-[11px] text-muted-foreground">
-            Full guide with token thresholds, multi-rule priority, and log fields
+            Full guide with token thresholds, evaluation order, and log fields
           </p>
           <Link
             href="/docs#auto-routing"

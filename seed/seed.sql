@@ -330,19 +330,19 @@ insert into public.prompt_templates (clerk_org_id, clerk_user_id, name, settings
      now() - interval '6 days', now() - interval '6 days');
 
 -- =============================================================================
--- 10. routing_rules  (FK org + created_by) — enabled/disabled, varied priorities
+-- 10. routing_rules  (FK org + created_by) — enabled/disabled, evaluated newest-first
 -- =============================================================================
-insert into public.routing_rules (clerk_org_id, created_by, enabled, priority, condition, action, created_at, updated_at) values
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,  10,
+insert into public.routing_rules (clerk_org_id, created_by, enabled, condition, action, created_at, updated_at) values
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,
      '{"field":"task","operator":"eq","value":"summarize"}'::jsonb, '{"model":"gpt-4o-mini","provider":"openai"}'::jsonb,
      now() - interval '30 days', now() - interval '30 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,  20,
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,
      '{"field":"task","operator":"eq","value":"code-review"}'::jsonb, '{"model":"o3-mini","provider":"openai"}'::jsonb,
      now() - interval '28 days', now() - interval '5 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_bob_4xK2',             true,  50,
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_bob_4xK2',
      '{"field":"prompt_tokens","operator":"gt","value":50000}'::jsonb, '{"model":"claude-3-5-sonnet-20241022","provider":"anthropic"}'::jsonb,
      now() - interval '20 days', now() - interval '20 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', false, 100,
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', false,
      '{"field":"prompt_tokens","operator":"lte","value":1000}'::jsonb, '{"model":"gpt-4o-mini"}'::jsonb,
      now() - interval '15 days', now() - interval '2 days');
 

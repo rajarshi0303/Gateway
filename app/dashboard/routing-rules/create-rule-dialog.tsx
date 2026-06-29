@@ -52,7 +52,6 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
   const [operator, setOperator] = useState<RuleOperator>("eq");
   const [value, setValue] = useState("");
   const [model, setModel] = useState("");
-  const [priority, setPriority] = useState("100");
   const [enabled, setEnabled] = useState(true);
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [modelSearch, setModelSearch] = useState("");
@@ -63,7 +62,6 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
     setOperator("eq");
     setValue("");
     setModel("");
-    setPriority("100");
     setEnabled(true);
   }
 
@@ -97,7 +95,6 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
     startTransition(async () => {
       const result = await createRoutingRule({
         enabled,
-        priority: Number(priority),
         condition,
         action: { model, provider: selected?.provider },
       });
@@ -122,8 +119,8 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
         <DialogHeader>
           <DialogTitle>New routing rule</DialogTitle>
           <DialogDescription>
-            Applied to <code>model: &quot;auto&quot;</code> requests in priority
-            order, before any routing goal. The first matching rule wins.
+            Applied to <code>model: &quot;auto&quot;</code> requests before any
+            routing goal. The first matching rule wins.
           </DialogDescription>
         </DialogHeader>
 
@@ -137,7 +134,7 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
               Then
             </span>
             <span className="text-muted-foreground/80">
-              Lower priority runs first
+              Newest rule runs first
             </span>
           </div>
 
@@ -311,22 +308,8 @@ export function CreateRuleDialog({ catalog }: { catalog: CatalogModel[] }) {
             </Popover>
           </div>
 
-          {/* Priority + enabled */}
+          {/* Enabled */}
           <div className="flex items-center gap-6">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-foreground">
-                Priority
-              </label>
-              <Input
-                type="number"
-                min={0}
-                max={10000}
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-                className="w-28"
-              />
-              <p className="text-xs text-muted-foreground">Lower runs first.</p>
-            </div>
             <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
               <input
                 type="checkbox"

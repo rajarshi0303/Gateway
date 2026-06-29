@@ -232,7 +232,7 @@ await openai.chat.completions.create({
         "Create routing rules in the dashboard (optional), then send model: \"auto\" with a routing goal and optional task label.",
       code: `Dashboard → Intelligent Routing → Create rule
   IF task = code_generation → THEN gpt-5.5
-  Priority: 10`,
+  (newest rule wins when several match)`,
       language: "text",
     },
     usage: {
