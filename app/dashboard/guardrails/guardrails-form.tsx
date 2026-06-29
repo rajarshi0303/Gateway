@@ -1,15 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   X,
   Shield,
-  DollarSign,
   Lock,
   Fingerprint,
   Brain,
   Tag,
-  Zap,
   CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +27,6 @@ import {
   type PiiType,
   type WarnAction,
 } from "@/lib/validations/guardrails";
-import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { saveGuardrails } from "./actions";
 
 // ─── option configs ────────────────────────────────────────────────────────
@@ -49,12 +46,21 @@ const WARN_OPTIONS: ActionOption[] = [
 
 // ─── main component ────────────────────────────────────────────────────────
 
+export type GuardrailsSaveActions = {
+  hasChanges: boolean;
+  isPending: boolean;
+  onSave: () => void;
+  onReset: () => void;
+};
+
 export function GuardrailsForm({
   initialSettings,
-  catalog,
+  hideStickyFooter = false,
+  onSaveActionsChange,
 }: {
   initialSettings: GuardrailSettings;
-  catalog: CatalogModel[];
+  hideStickyFooter?: boolean;
+  onSaveActionsChange?: (actions: GuardrailsSaveActions | null) => void;
 }) {
   const cfg = initialSettings.config;
   const [isPending, startTransition] = useTransition();
@@ -76,16 +82,6 @@ export function GuardrailsForm({
   const [maxInputLimit, _setMaxInputLimit] = useState(
     cfg.max_input_tokens?.limit?.toString() ?? "20000",
   );
-  const [maxCostEnabled, _setMaxCostEnabled] = useState(!!cfg.max_cost_per_request);
-  const [maxCostLimit, _setMaxCostLimit] = useState(
-    cfg.max_cost_per_request?.limit_usd?.toString() ?? "0.50",
-  );
-  const [costAwareEnabled, _setCostAwareEnabled] = useState(
-    !!cfg.max_cost_per_request?.cost_aware_routing,
-  );
-  const [candidates, _setCandidates] = useState<string[]>(
-    cfg.max_cost_per_request?.candidates ?? [],
-  );
 
   // ── dirty-tracking wrappers ───────────────────────────────────────────────
   function mark<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
@@ -102,15 +98,8 @@ export function GuardrailsForm({
   const setKeywords      = mark(_setKeywords);
   const setMaxInputEnabled = mark(_setMaxInputEnabled);
   const setMaxInputLimit = mark(_setMaxInputLimit);
-  const setMaxCostEnabled  = mark(_setMaxCostEnabled);
-  const setMaxCostLimit    = mark(_setMaxCostLimit);
-  const setCostAwareEnabled = mark(_setCostAwareEnabled);
-  const setCandidates    = mark(_setCandidates);
 
   // ── helpers ───────────────────────────────────────────────────────────────
-  function toggleCandidate(model: string, checked: boolean) {
-    setCandidates((prev) => checked ? [...prev, model] : prev.filter((m) => m !== model));
-  }
   function togglePiiType(type: PiiType, checked: boolean) {
     setPiiTypes((prev) => checked ? [...prev, type] : prev.filter((t) => t !== type));
   }
@@ -142,20 +131,6 @@ export function GuardrailsForm({
       }
       config.max_input_tokens = { limit: n };
     }
-    if (maxCostEnabled) {
-      const n = Number(maxCostLimit);
-      if (!Number.isFinite(n) || n <= 0) {
-        toast.error("Max cost per request must be a positive number.");
-        return;
-      }
-      config.max_cost_per_request = { limit_usd: n };
-      if (costAwareEnabled) {
-        config.max_cost_per_request.cost_aware_routing = true;
-        if (candidates.length > 0) {
-          config.max_cost_per_request.candidates = candidates as [string, ...string[]];
-        }
-      }
-    }
     startTransition(async () => {
       const result = await saveGuardrails({ enabled: masterEnabled, config });
       if (result.ok) {
@@ -167,12 +142,40 @@ export function GuardrailsForm({
     });
   }
 
+  const handleReset = useCallback(() => {
+    _setMasterEnabled(initialSettings.enabled);
+    _setPiiAction(cfg.pii?.action ?? "disabled");
+    _setPiiTypes(cfg.pii?.types ?? [...PII_TYPES]);
+    _setInjectionAction(cfg.prompt_injection?.action ?? "disabled");
+    _setKeywordAction(cfg.keyword_blocking?.action ?? "disabled");
+    _setKeywords(cfg.keyword_blocking?.keywords ?? []);
+    setKeywordDraft("");
+    _setMaxInputEnabled(!!cfg.max_input_tokens);
+    _setMaxInputLimit(cfg.max_input_tokens?.limit?.toString() ?? "20000");
+    setHasChanges(false);
+  }, [cfg, initialSettings.enabled]);
+
+  const latestRef = useRef({ handleSave, handleReset });
+  useEffect(() => {
+    latestRef.current = { handleSave, handleReset };
+  });
+
+  useEffect(() => {
+    if (!onSaveActionsChange) return;
+    onSaveActionsChange({
+      hasChanges,
+      isPending,
+      onSave: () => latestRef.current.handleSave(),
+      onReset: () => latestRef.current.handleReset(),
+    });
+    return () => onSaveActionsChange(null);
+  }, [hasChanges, isPending, onSaveActionsChange]);
+
   const activeCount = [
     piiAction !== "disabled",
     injectionAction !== "disabled",
     keywordAction !== "disabled",
     maxInputEnabled,
-    maxCostEnabled,
   ].filter(Boolean).length;
 
   return (
@@ -205,7 +208,7 @@ export function GuardrailsForm({
               <p className="text-sm font-semibold text-foreground">Guardrail engine</p>
               <p className="text-xs text-muted-foreground">
                 {masterEnabled
-                  ? `${activeCount} of 5 guardrail${activeCount !== 1 ? "s" : ""} active`
+                  ? `${activeCount} of 4 guardrail${activeCount !== 1 ? "s" : ""} active`
                   : "Disabled — gateway processes all requests without filtering"}
               </p>
             </div>
@@ -429,197 +432,61 @@ export function GuardrailsForm({
 
           </div>
         </div>
-
-        {/* ── Usage & cost — full width ──────────────────────────────────────── */}
-        <div className="flex flex-col gap-4">
-          <SectionHeader
-            icon={DollarSign}
-            title="Usage & cost"
-            subtitle="Budget enforcement · run after model selection"
-            tag="After routing"
-            tagVariant="brand"
-          />
-
-          <GuardrailCard
-            title="Max Cost Per Request"
-            description="Estimate the request cost using the selected model's pricing and reject it if it exceeds the threshold (USD)."
-            isActive={maxCostEnabled}
-            icon={DollarSign}
-            topRight={
-              <Switch
-                checked={maxCostEnabled}
-                onCheckedChange={setMaxCostEnabled}
-                aria-label="Enable max cost per request"
-              />
-            }
-          >
-            {maxCostEnabled && (
-              <div className="flex flex-col gap-5">
-                <div className="flex items-end gap-4">
-                  <div className="flex flex-col gap-1.5">
-                    <label
-                      htmlFor="guardrail-max-cost"
-                      className="text-xs font-medium text-muted-foreground"
-                    >
-                      Cost limit (USD)
-                    </label>
-                    <div className="relative">
-                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                        $
-                      </span>
-                      <Input
-                        id="guardrail-max-cost"
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={maxCostLimit}
-                        onChange={(e) => setMaxCostLimit(e.target.value)}
-                        className="h-9 w-36 pl-6 font-mono text-sm"
-                      />
-                    </div>
-                  </div>
-                  <p className="pb-2.5 text-xs text-muted-foreground">per individual request</p>
-                </div>
-
-                {/* Cost-aware routing */}
-                <div className={cn(
-                  "rounded-xl border p-4 transition-all duration-200",
-                  costAwareEnabled
-                    ? "border-brand-border/50 bg-brand-subtle/20"
-                    : "border-border/50 bg-muted/20",
-                )}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <Zap className="size-3.5 text-brand-strong" />
-                        <p className="text-sm font-semibold text-foreground">Cost-aware routing</p>
-                        <span className="rounded-full border border-brand-border/50 bg-brand-subtle px-2 py-0.5 text-[10px] font-semibold text-brand-strong">
-                          Smart
-                        </span>
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                        Instead of blocking an over-limit{" "}
-                        <code className="rounded bg-muted px-1 font-mono text-[11px]">
-                          model: &quot;auto&quot;
-                        </code>{" "}
-                        request, automatically select the best model that fits under the limit — ranked by
-                        quality, cost, and latency. Explicitly-named models are never swapped.
-                      </p>
-                    </div>
-                    <Switch
-                      checked={costAwareEnabled}
-                      onCheckedChange={setCostAwareEnabled}
-                      aria-label="Enable cost-aware routing"
-                    />
-                  </div>
-
-                  {costAwareEnabled && (
-                    <div className="mt-4 flex flex-col gap-3 border-t border-border/40 pt-4">
-                      <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          Candidate models
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          Models the gateway may fall back to. Leave all unchecked to consider every configured model.
-                        </p>
-                      </div>
-                      {catalog.length > 0 ? (
-                        <div className="max-h-56 overflow-y-auto rounded-lg border border-border/60">
-                          {(["openai", "anthropic"] as const)
-                            .filter((p) => catalog.some((m) => m.provider === p))
-                            .map((provider) => (
-                              <div key={provider}>
-                                <div className="sticky top-0 border-b border-border/40 bg-muted/60 px-3 py-1.5 backdrop-blur-sm">
-                                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                    {provider}
-                                  </span>
-                                </div>
-                                {catalog
-                                  .filter((m) => m.provider === provider)
-                                  .map((m) => (
-                                    <label
-                                      key={`${m.provider}/${m.model}`}
-                                      className={cn(
-                                        "flex cursor-pointer items-center gap-2.5 border-b border-border/30 px-3 py-2 text-xs last:border-0 transition-colors hover:bg-muted/40",
-                                        candidates.includes(m.model) && "bg-brand-subtle/20",
-                                      )}
-                                    >
-                                      <Checkbox
-                                        checked={candidates.includes(m.model)}
-                                        onCheckedChange={(c) => toggleCandidate(m.model, c === true)}
-                                        className="size-3.5 shrink-0"
-                                      />
-                                      <span className="min-w-0 flex-1 truncate font-mono font-medium text-foreground">
-                                        {m.model}
-                                      </span>
-                                    </label>
-                                  ))}
-                              </div>
-                            ))}
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          Model catalog unavailable — all configured models will be considered.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </GuardrailCard>
-        </div>
       </div>
 
       {/* ── Sticky save footer ─────────────────────────────────────────────── */}
-      <div className={cn(
-        "sticky bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-md transition-all duration-300",
-        hasChanges
-          ? "border-brand-border/60 shadow-brand-border/20 ring-1 ring-brand-border/20"
-          : "border-border/60 shadow-black/5",
-      )}>
-        <div className="flex items-center gap-2.5">
-          {hasChanges ? (
-            <>
-              <span className="size-2 animate-pulse rounded-full bg-brand" />
-              <span className="text-xs text-muted-foreground">Unsaved changes</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="size-4 text-emerald-500" />
-              <span className="text-xs text-muted-foreground">Settings saved</span>
-            </>
+      {!hideStickyFooter ? (
+        <div
+          className={cn(
+            "sticky bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-md transition-all duration-300",
+            hasChanges
+              ? "border-brand-border/60 shadow-brand-border/20 ring-1 ring-brand-border/20"
+              : "border-border/60 shadow-black/5",
           )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending || !hasChanges}
-            className="h-8 text-xs"
-            onClick={() => window.location.reload()}
-          >
-            Reset
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSave}
-            disabled={isPending || !hasChanges}
-            className="h-8 min-w-32 text-xs"
-          >
-            {isPending ? (
-              <span className="flex items-center gap-2">
-                <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving…
-              </span>
+        >
+          <div className="flex items-center gap-2.5">
+            {hasChanges ? (
+              <>
+                <span className="size-2 animate-pulse rounded-full bg-brand" />
+                <span className="text-xs text-muted-foreground">Unsaved changes</span>
+              </>
             ) : (
-              "Save guardrails"
+              <>
+                <CheckCircle2 className="size-4 text-emerald-500" />
+                <span className="text-xs text-muted-foreground">Settings saved</span>
+              </>
             )}
-          </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending || !hasChanges}
+              className="h-8 text-xs"
+              onClick={handleReset}
+            >
+              Reset
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSave}
+              disabled={isPending || !hasChanges}
+              className="h-8 min-w-32 text-xs"
+            >
+              {isPending ? (
+                <span className="flex items-center gap-2">
+                  <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Saving…
+                </span>
+              ) : (
+                "Save guardrails"
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

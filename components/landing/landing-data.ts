@@ -229,7 +229,7 @@ export const PILLARS: Pillar[] = [
     bullets: [
       "Guardrails for PII, prompt injection, and keyword filters",
       "Monthly budgets with alerts, hard stops, and fallback models",
-      "Per-request token and cost limits before providers are called",
+      "Max input token limits before providers are called",
     ],
     href: "/docs",
     icon: ShieldCheck,

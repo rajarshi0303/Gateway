@@ -2589,7 +2589,7 @@ cost = (2,500 / 1,000) × $0.003000
       <Section
         id="guardrails"
         title="Guardrails"
-        description="Organization-wide safety, privacy, and cost controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
+        description="Organization-wide safety and privacy controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Guardrails are <strong>off by default</strong> and fully opt-in. An admin
@@ -2602,9 +2602,9 @@ cost = (2,500 / 1,000) × $0.003000
 
         <Callout tone="info" title="When each control runs">
           Safety checks (PII, prompt injection, keywords, max input tokens) run{" "}
-          <em>before</em> the model is chosen, so a blocked request costs nothing. The
-          cost limit runs <em>after</em> routing, so the estimate uses the model actually
-          selected. Response checks run on the way back.
+          <em>before</em> the model is chosen, so a blocked request costs nothing.
+          Response checks (PII on the assistant output) run on the way back — mask or
+          block on non-streaming responses; detect-only on streams.
         </Callout>
 
         <h3 className="mt-2 text-sm font-semibold text-foreground">
@@ -2634,13 +2634,6 @@ cost = (2,500 / 1,000) × $0.003000
             Hard limit: reject a request whose estimated input size exceeds your limit &mdash; before
             any provider call, so oversized prompts cost nothing. Set the token limit and
             toggle it on.
-          </FeatureItem>
-          <FeatureItem title="Max cost per request">
-            Estimate the request&apos;s cost (using the selected model&apos;s pricing) and
-            reject it if it would exceed your USD threshold. Set the dollar limit and
-            toggle it on. Optionally enable{" "}
-            <strong>Cost-aware routing</strong> to auto-downgrade to a cheaper model
-            instead of blocking &mdash; see below.
           </FeatureItem>
         </ul>
 
@@ -2696,76 +2689,19 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
 }`}
         />
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Usage limit blocks (max input tokens or max cost per request) use HTTP{" "}
+          Usage limit blocks (max input tokens) use HTTP{" "}
           <code className="font-mono">400</code>:
         </p>
         <CodeBlock
           language="json"
           code={`{
   "error": {
-    "message": "Request exceeds organization guardrail limit (max_cost_per_request): ...",
+    "message": "Request exceeds organization guardrail limit (max_input_tokens): ...",
     "type": "guardrail_limit_exceeded",
-    "code": "max_cost_per_request"
+    "code": "max_input_tokens"
   }
 }`}
         />
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Cost-aware routing (instead of blocking)
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          By default, a request over your <span className="font-medium">Max cost per
-          request</span> limit is rejected. With{" "}
-          <strong>Cost-aware routing</strong> enabled, the gateway instead{" "}
-          <em>automatically picks the best model that fits under your limit</em>, and only
-          blocks if none qualifies. It applies <strong>only to{" "}
-          <code className="font-mono">model: &quot;auto&quot;</code> requests</strong> &mdash;
-          a model you name explicitly is never swapped.
-        </p>
-        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-          <li>
-            Among the models whose estimated cost is within your limit, it picks the{" "}
-            <strong>best value</strong> &mdash; a weighted blend of <strong>quality</strong>,
-            cost, and latency &mdash; so a stronger model that still fits beats a cheaper,
-            lower-quality one.
-          </li>
-          <li>
-            It only considers models that can still serve the request &mdash; e.g. it
-            won&apos;t downgrade an image prompt to a non-vision model, or a tool-calling
-            request to a model without tools, or exceed a model&apos;s context window.
-          </li>
-          <li>
-            Candidates come from your configured providers&apos; models by default. You can
-            optionally restrict them to a specific list (each must be a supported model).
-          </li>
-          <li>
-            The chosen model is shown in the response&apos;s{" "}
-            <code className="font-mono">routing</code> info (the{" "}
-            <code className="font-mono">reason</code> notes the downgrade), and recorded in
-            your request logs.
-          </li>
-        </ul>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          This is configured on the same <span className="font-medium">Max cost per
-          request</span> card. The underlying config looks like:
-        </p>
-        <CodeBlock
-          language="json"
-          code={`{
-  "max_cost_per_request": {
-    "limit_usd": 0.25,
-    "cost_aware_routing": true,
-    "candidates": ["claude-sonnet-4-6", "gpt-5.4-mini"]
-  }
-}`}
-        />
-        <Callout tone="info" title="candidates is optional">
-          Omit <code className="font-mono">candidates</code> and the gateway considers all
-          of your configured providers&apos; models, ranked by best value. When you do set
-          it, each entry must be a supported model id (e.g.{" "}
-          <code className="font-mono">gpt-5.4-mini</code>,{" "}
-          <code className="font-mono">claude-haiku-4-5</code>) &mdash; an unknown name is
-          rejected on save.
-        </Callout>
 
         <Callout tone="info" title="Streaming responses">
           On <strong>streamed</strong> responses, output PII checks are{" "}
@@ -2784,11 +2720,6 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           When a guardrail <strong>blocks</strong> a request, it never reaches a
           provider and does <strong>not</strong> write a row to Request Logs.
           Review blocks in Recent violations on the Guardrails page.
-        </Callout>
-        <Callout tone="info" title="Max cost when pricing is unknown">
-          The max-cost guardrail uses an estimated cost before the provider call.
-          If the resolved model has no pricing entry, the limit may not enforce
-          (the request is allowed through rather than blocked).
         </Callout>
       </Section>
 
@@ -3437,8 +3368,8 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           <ErrorRow
             status="400"
             type="guardrail_limit_exceeded"
-            meaning="A usage guardrail rejected the request (max input tokens or max cost per request)."
-            fix="Shorten the prompt, raise the limit in Guardrails, or enable cost-aware routing for auto requests."
+            meaning="A safety guardrail rejected the request (max input tokens)."
+            fix="Shorten the prompt or raise the limit in Guardrails."
           />
           <ErrorRow
             status="403"

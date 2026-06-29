@@ -28,22 +28,12 @@ const maxInputTokensConfigSchema = z.object({
   limit: z.number().int().positive(),
 });
 
-const maxCostPerRequestConfigSchema = z.object({
-  limit_usd: z.number().positive(),
-  // Cost-Aware Routing (opt-in). When true, an over-limit `model: "auto"` request
-  // tries cheaper candidate models instead of being blocked. Backend validates
-  // `candidates` against the routing catalog on PUT /guardrails.
-  cost_aware_routing: z.boolean().optional(),
-  candidates: z.array(z.string().min(1)).nonempty().optional(),
-});
-
 export const guardrailConfigSchema = z
   .object({
     pii: piiConfigSchema.optional(),
     prompt_injection: promptInjectionConfigSchema.optional(),
     keyword_blocking: keywordBlockingConfigSchema.optional(),
     max_input_tokens: maxInputTokensConfigSchema.optional(),
-    max_cost_per_request: maxCostPerRequestConfigSchema.optional(),
   })
   .strict();
 
@@ -70,7 +60,6 @@ export const GUARDRAIL_TYPE_LABELS: Record<string, string> = {
   prompt_injection: "Prompt injection",
   keyword_blocking: "Keyword blocking",
   max_input_tokens: "Maximum Allowed Input Tokens",
-  max_cost_per_request: "Max cost per request",
 };
 
 // A violation row as returned by GET /guardrails/violations.
@@ -84,4 +73,19 @@ export interface GuardrailViolation {
   model: string | null;
   provider: string | null;
   created_at: string;
+}
+
+export interface GuardrailViolationStats {
+  today: number;
+  week: number;
+  blocked: number;
+  total: number;
+}
+
+export interface GuardrailViolationsPage {
+  data: GuardrailViolation[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }
