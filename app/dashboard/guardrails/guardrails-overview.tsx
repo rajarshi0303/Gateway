@@ -30,7 +30,6 @@ export function countActiveGuardrails(settings: GuardrailSettings): number {
   if (cfg.keyword_blocking?.action && cfg.keyword_blocking.action !== "disabled")
     count++;
   if (cfg.max_input_tokens) count++;
-  if (cfg.max_cost_per_request) count++;
   return count;
 }
 
@@ -70,7 +69,7 @@ export function GuardrailsSetupBanner() {
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
               Without enforcement, every request passes through unfiltered — no
-              PII screening, injection detection, or cost caps are applied.
+              PII screening, injection detection, or token limits are applied.
             </p>
           </div>
         </div>
@@ -85,7 +84,7 @@ export function GuardrailsSetupBanner() {
   );
 }
 
-const MAX_GUARDRAIL_TYPES = 5;
+const MAX_GUARDRAIL_TYPES = 4;
 
 export function GuardrailsOverview({
   settings,
@@ -173,11 +172,6 @@ const PIPELINE_STEPS = [
     label: "Routing",
     detail: "Rules & goals",
     tone: "neutral" as const,
-  },
-  {
-    label: "Usage & cost",
-    detail: "Per-request budget · smart fallback",
-    tone: "brand" as const,
   },
   {
     label: "Provider",

@@ -16,9 +16,9 @@ const PRACTICES = [
   },
   {
     icon: Lock,
-    title: "Layer safety before cost",
+    title: "Layer safety before routing",
     description:
-      "Safety checks run before routing — a blocked injection attempt never reaches a provider. Cost caps apply only after model selection.",
+      "Safety checks run before routing — a blocked injection attempt or oversized prompt never reaches a provider.",
   },
   {
     icon: ScrollText,

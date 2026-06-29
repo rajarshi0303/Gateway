@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  DollarSign,
   ExternalLink,
   Fingerprint,
   Hash,
@@ -34,7 +33,6 @@ const GUARDRAIL_META: Record<string, { icon: LucideIcon }> = {
   prompt_injection: { icon: ShieldAlert },
   keyword_blocking: { icon: TextSearch },
   max_input_tokens: { icon: Hash },
-  max_cost_per_request: { icon: DollarSign },
 };
 
 const PROVIDER_LABEL: Record<string, string> = {

@@ -3,14 +3,12 @@ import { redirect } from "next/navigation";
 import { ScrollText } from "lucide-react";
 
 import { backend } from "@/lib/backend/client";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   guardrailSettingsSchema,
   type GuardrailSettings,
   type GuardrailViolation,
 } from "@/lib/validations/guardrails";
 import { GuardrailsForm } from "./guardrails-form";
-import type { CatalogModel } from "../routing-rules/create-rule-dialog";
 import { GuardrailViolationsTable } from "./violations-table";
 import { GuardrailsBestPractices } from "./guardrails-best-practices";
 import {
@@ -22,8 +20,6 @@ import {
 
 const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
 
-type ProviderKeysResponse = { data: Array<{ provider: string }> };
-
 async function fetchSettings(): Promise<{
   settings: GuardrailSettings;
   error: string | null;
@@ -34,35 +30,6 @@ async function fetchSettings(): Promise<{
     return { settings: parsed.success ? parsed.data : EMPTY_SETTINGS, error: null };
   } catch {
     return { settings: EMPTY_SETTINGS, error: "Failed to load guardrail settings." };
-  }
-}
-
-async function fetchCatalog(): Promise<CatalogModel[]> {
-  try {
-    const supabase = getSupabaseAdmin();
-    const [providerKeysRes, { data: models, error: dbError }] = await Promise.all([
-      (backend.get("/provider-keys") as Promise<ProviderKeysResponse>).catch(
-        () => ({ data: [] as Array<{ provider: string }> }),
-      ),
-      supabase
-        .from("model_pricing")
-        .select("model_name, provider")
-        .in("provider", ["openai", "anthropic"])
-        .order("provider")
-        .order("model_name"),
-    ]);
-    if (dbError) return [];
-    const connectedProviders = new Set(
-      (providerKeysRes.data ?? []).map((k) => k.provider),
-    );
-    return (models ?? [])
-      .filter((m) => connectedProviders.has(m.provider))
-      .map((m) => ({
-        model: m.model_name,
-        provider: m.provider as "openai" | "anthropic",
-      }));
-  } catch {
-    return [];
   }
 }
 
@@ -84,10 +51,9 @@ export default async function GuardrailsPage() {
   if (!userId || !orgId) redirect("/dashboard");
   if (orgRole !== "org:admin") redirect("/dashboard");
 
-  const [{ settings, error }, violations, catalog] = await Promise.all([
+  const [{ settings, error }, violations] = await Promise.all([
     fetchSettings(),
     fetchViolations(),
-    fetchCatalog(),
   ]);
 
   return (
@@ -110,7 +76,7 @@ export default async function GuardrailsPage() {
                     Configuration
                   </h2>
                 </div>
-                <GuardrailsForm initialSettings={settings} catalog={catalog} />
+                <GuardrailsForm initialSettings={settings} />
               </section>
 
               <section className="flex flex-col gap-3">

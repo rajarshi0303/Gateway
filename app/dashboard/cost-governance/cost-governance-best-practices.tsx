@@ -89,8 +89,8 @@ export function CostGovernanceBestPractices() {
 
         <CardFooter className="justify-between gap-3 border-t border-border/50 bg-muted/20 py-3">
           <p className="text-[11px] text-muted-foreground">
-            Per-request cost caps live in Guardrails — combine both for full
-            coverage.
+            Pair monthly budgets with Guardrails for request safety, PII
+            screening, and token limits.
           </p>
           <Button variant="ghost" size="xs" asChild className="shrink-0 text-[11px]">
             <Link href="/dashboard/guardrails">

@@ -355,8 +355,7 @@ insert into public.org_guardrails (clerk_org_id, enabled, config, created_by, cr
       "pii": {"action":"mask","types":["email","phone","ssn","credit_card"]},
       "prompt_injection": {"action":"block"},
       "keyword_blocking": {"action":"warn","keywords":["confidential","internal-only","password"]},
-      "max_input_tokens": {"limit":120000},
-      "max_cost_per_request": {"limit_usd":2.50}
+      "max_input_tokens": {"limit":120000}
     }'::jsonb,
    'user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', now() - interval '50 days', now() - interval '4 days');
 
@@ -372,9 +371,7 @@ with t(guardrail_type, phase, action, reason, model, provider) as (
     ('prompt_injection',    'safety', 'warn',   'Suspicious override phrasing',              'claude-3-5-haiku-20241022',  'anthropic'),
     ('keyword_blocking',    'safety', 'warn',   'Blocked keyword label: confidential',       'gpt-4.1',                    'openai'),
     ('keyword_blocking',    'safety', 'block',  'Blocked keyword label: password',           'gpt-4o',                     'openai'),
-    ('max_input_tokens',    'safety', 'block',  'Input 138204 tokens exceeds limit 120000',  'claude-3-opus-20240229',     'anthropic'),
-    ('max_cost_per_request','usage',  'block',  'Estimated cost $3.10 exceeds cap $2.50',     'claude-3-opus-20240229',     'anthropic'),
-    ('max_cost_per_request','usage',  'cap',    'Capped max_tokens to stay under $2.50',      'gpt-4o',                     'openai')
+    ('max_input_tokens',    'safety', 'block',  'Input 138204 tokens exceeds limit 120000',  'claude-3-opus-20240229',     'anthropic')
 )
 insert into public.guardrail_violations (clerk_org_id, request_id, guardrail_type, phase, action, reason, model, provider, created_at)
 select
