@@ -131,7 +131,6 @@ export async function POST(req: Request): Promise<Response> {
     responseFormat,
     tools,
     tool_choice,
-    routing,
   } = parsed.data;
 
   const { userId, orgId, getToken } = await auth();
@@ -186,7 +185,6 @@ export async function POST(req: Request): Promise<Response> {
     ...(responseFormat !== undefined && { response_format: responseFormat }),
     ...(tools !== undefined && tools.length > 0 && { tools }),
     ...(tool_choice !== undefined && { tool_choice }),
-    ...(routing !== undefined && { routing }),
   };
 
   // ── Non-streaming path ───────────────────────────────────────────────────

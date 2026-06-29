@@ -111,15 +111,15 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   "auto-routing": {
-    what: "Intelligent routing resolves model: \"auto\" to a concrete provider and model using your rules and a routing goal (cheapest, fastest, etc.).",
+    what: "Intelligent routing resolves model: \"auto\" to a concrete provider and model using the Feature Routing Policy for your request's metadata.feature (or the org's default policy).",
     does: [
-      "Evaluates organization routing rules first (task or prompt size).",
-      "Falls back to routing.goal, then a balanced default.",
+      "Loads the feature's policy (or the default policy when no feature matches).",
+      "Applies the policy's goal, required capabilities, preferred providers/models, and any input-token rule.",
       "Records the decision on the request log so you can audit why a model was picked.",
     ],
     how: [
-      "Set model: \"auto\" and optionally routing: { goal: \"cheapest\", task: \"support\" } on the request body.",
-      "Create routing rules under Intelligent Routing in the dashboard for business-specific overrides.",
+      "Set model: \"auto\" and optionally metadata: { feature: \"chat\" } on the request body.",
+      "Configure one policy per feature (and a default policy) under Intelligent Routing in the dashboard.",
       "Inspect request logs for requested_model, resolved model, and routing_reason.",
     ],
   },

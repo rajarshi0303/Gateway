@@ -229,25 +229,23 @@ await openai.chat.completions.create({
     setup: {
       title: "Setup",
       description:
-        "Create routing rules in the dashboard (optional), then send model: \"auto\" with a routing goal and optional task label.",
-      code: `Dashboard → Intelligent Routing → Create rule
-  IF task = code_generation → THEN gpt-5.5
-  (newest rule wins when several match)`,
+        "Create one Feature Routing Policy per feature in the dashboard (plus a default policy), then send model: \"auto\" with a metadata.feature tag.",
+      code: `Dashboard → Intelligent Routing → New policy
+  Feature: chat
+  Goal: balanced · Required: tool calling · Preferred: OpenAI
+  (the default policy applies when no feature matches)`,
       language: "text",
     },
     usage: {
       title: "Usage",
       description:
-        "The gateway resolves auto to a concrete model using rules first, then your goal, then the balanced default. The decision is recorded on the request log.",
+        "The gateway loads the policy for your metadata.feature (or the default policy) and resolves auto to a concrete model. The decision is recorded on the request log.",
       code: `${CLIENT}
 
 await openai.chat.completions.create({
   model: "auto",
   messages: [{ role: "user", content: "Refactor this function." }],
-  routing: {
-    goal: "cheapest",
-    task: "code_generation",
-  },
+  metadata: { feature: "code_assistant" },
 } as Parameters<typeof openai.chat.completions.create>[0]);`,
       language: "typescript",
     },

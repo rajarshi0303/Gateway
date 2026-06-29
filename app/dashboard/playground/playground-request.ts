@@ -145,14 +145,9 @@ export function buildPlaygroundRequest(
         metadata: metadataBody,
         responseFormat: responseFormatBody,
         ...(toolsBody && { tools: toolsBody, tool_choice: safeToolChoice }),
-        // Intelligent routing envelope — only for the "auto" pseudo-model. The
-        // gateway strips it before forwarding upstream. `task` omitted when blank.
-        ...(model === "auto" && {
-          routing: {
-            goal: settings.routingGoal,
-            ...(settings.routingTask.trim() && { task: settings.routingTask.trim() }),
-          },
-        }),
+        // Intelligent routing for the "auto" pseudo-model is driven by the org's
+        // Feature Routing Policies and metadata.feature (set via metadata tags) —
+        // there is no per-request routing envelope here anymore.
       };
 
   const endpoint = isResponsesMode ? "/api/playground/responses" : "/api/playground/chat";

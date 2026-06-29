@@ -149,14 +149,9 @@ export const playgroundChatSchema = z.object({
   tools: toolsSchema.optional(),
   tool_choice: toolChoiceSchema.optional(),
   responseFormat: responseFormatSchema.optional(),
-  // Intelligent routing envelope (model "auto"). Stripped by the proxy before
-  // upstream; drives provider/model resolution in the routing engine.
-  routing: z
-    .object({
-      goal: z.enum(["cheapest", "fastest", "best_quality", "balanced"]).optional(),
-      task: z.string().max(200).optional(),
-    })
-    .optional(),
+  // Intelligent routing (model "auto") is driven by the org's Feature Routing
+  // Policies and the request's metadata.feature tag — there is no per-request
+  // routing envelope. metadata.feature rides along in the standard `metadata`.
 });
 
 export type PlaygroundChatInput = z.infer<typeof playgroundChatSchema>;

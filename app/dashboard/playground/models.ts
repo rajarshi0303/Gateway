@@ -17,7 +17,3 @@ export type PlaygroundModelGroup = {
 // groups so it never leaks into the Compare selector or the fallback-target
 // dropdown. Chat-Completions-only; offered as its own group in the chat selector.
 export const AUTO_MODEL = { id: "auto", label: "Auto (Intelligent Routing)" } as const;
-
-// Routing goals the gateway accepts (see Backend src/routing/extract-routing.ts).
-export const ROUTING_GOALS = ["balanced", "cheapest", "fastest", "best_quality"] as const;
-export type RoutingGoal = (typeof ROUTING_GOALS)[number];

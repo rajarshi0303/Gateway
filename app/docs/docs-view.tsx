@@ -70,72 +70,59 @@ const ROUTING_OPTIONS_TS = `await openai.chat.completions.create({
   messages: [{ role: "user", content: "Plan a complex refactor." }],
 });`;
 
-// Reliability: retry + provider fallback (gateway-only request fields)
+// Intelligent routing (V2) — feature routing policies
 const AUTO_RESOLUTION_FLOW = `model: "auto"
 ↓
-1. Org routing rules     (first matching rule wins)
+metadata.feature provided?
+├── yes → Feature Routing Policy (if one exists)
+└── no / no match → Default Routing Policy
 ↓
-2. routing.goal          (cheapest | fastest | best_quality | balanced)
-↓
-3. System default        (balanced)`;
+no policy at all → balanced default`;
 
-// Worked example — rules in action
-const AUTO_EX_PLAIN_REQ = `{
+// Worked example — a feature policy in action
+const AUTO_EX_FEATURE_REQ = `{
   "model": "auto",
-  "routing": { "goal": "cheapest" }
+  "metadata": { "feature": "code_assistant" }
 }`;
 
-const AUTO_EX_PLAIN_FLOW = `goal = cheapest
-↓
-pick cheapest model
-↓
-gpt-4o-mini`;
+const AUTO_EX_FEATURE_POLICY = `Policy: code_assistant
+  Goal:                 best_quality
+  Required capabilities: reasoning, coding
+  Preferred provider:    Anthropic`;
 
-const AUTO_EX_RULE = `IF task = code_generation
+const AUTO_EX_FEATURE_FLOW = `load "code_assistant" policy
 ↓
-use gpt-5.5`;
+filter to reasoning + coding capable
+↓
+prefer Anthropic, rank by best_quality
+↓
+claude-opus-4-8`;
 
-const AUTO_EX_RULE_REQ = `{
-  "model": "auto",
-  "routing": {
-    "goal": "cheapest",
-    "task": "code_generation"
-  }
+const AUTO_EX_DEFAULT_REQ = `{
+  "model": "auto"
 }`;
 
-const AUTO_EX_RULE_FLOW = `check rules
+const AUTO_EX_DEFAULT_FLOW = `no feature
 ↓
-rule matches  (task = code_generation)
+load Default Routing Policy
 ↓
-gpt-5.5        ← goal "cheapest" is never consulted`;
+rank by its goal → resolved model`;
 
-const AUTO_EX_MULTI = `newer:  IF task = code_generation  → gpt-5.5
-older:  IF task = summarization    → claude-haiku`;
+const AUTO_EX_TOKEN = `Policy: docs
+  Goal: cheapest
+  Input tokens > 50000 → claude-sonnet-4-6`;
 
-const AUTO_EX_MULTI_FLOW = `task = code_generation
+const AUTO_EX_TOKEN_FLOW = `estimate input tokens
 ↓
-newer rule matches → stop
-↓
-gpt-5.5        ← older rule is never evaluated`;
-
-const AUTO_EX_NOMATCH_REQ = `{
-  "model": "auto",
-  "routing": { "goal": "fastest" }
-}`;
-
-const AUTO_EX_NOMATCH_FLOW = `check rules
-↓
-no match
-↓
-goal = fastest
-↓
-pick fastest model`;
+> 50000 → pin claude-sonnet-4-6
+↓        (overrides the cheapest goal)
+otherwise → rank by cheapest`;
 
 const AUTO_EX_LOG = `{
   "requested_model": "auto",
-  "model": "gpt-5.5",
-  "routing_goal": "rule",
-  "routing_reason": "matched rule: task = code_generation"
+  "model": "claude-opus-4-8",
+  "routing_goal": "best_quality",
+  "routing_reason": "highest quality score (96)"
 }`;
 
 // Circuit Breaker
@@ -1703,18 +1690,21 @@ export function DocsView() {
           <>
             Send <code className="font-mono">model: &quot;auto&quot;</code> and
             the gateway resolves it to a concrete provider and model for you
-            &mdash; driven by your organization&apos;s routing rules and a
-            routing goal, not a name you hardcode. The decision is recorded on
-            the request log so you can always see why a model was picked.
+            &mdash; driven by the{" "}
+            <span className="font-medium">Feature Routing Policy</span> for your
+            request&apos;s <code className="font-mono">metadata.feature</code>,
+            configured in the dashboard, not a name you hardcode. The decision is
+            recorded on the request log so you can always see why a model was
+            picked.
           </>
         }
       >
-        <Callout tone="info" title="Gateway-only field">
-          <code className="font-mono">routing</code> is an Axion extension,
-          not part of the OpenAI SDK types &mdash; add it to your request body
-          as shown (TypeScript projects may need a type assertion). It&apos;s
-          stripped from the body before the request reaches any upstream. It
-          only takes effect when{" "}
+        <Callout tone="info" title="The dashboard decides how to route">
+          Developers only declare <span className="font-medium">what</span> the
+          request is, via the <code className="font-mono">feature</code> tag in
+          the standard <code className="font-mono">metadata</code> object. The
+          dashboard decides <span className="font-medium">how</span> to route it.
+          The routing only takes effect when{" "}
           <code className="font-mono">model</code> is{" "}
           <code className="font-mono">&quot;auto&quot;</code>; any other model is
           forwarded unchanged.
@@ -1726,57 +1716,24 @@ export function DocsView() {
             How a model is chosen
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Resolution runs in a fixed order &mdash; explicit business rules
-            win over a generic optimization goal, and a goal wins over the
-            system default. The first step that produces a model stops the chain.
+            The gateway loads the policy for your{" "}
+            <code className="font-mono">metadata.feature</code>. With no feature
+            (or no matching policy) it uses the org&apos;s Default Routing Policy;
+            with no default policy it falls back to a balanced default.
           </p>
           <CodeBlock language="text" code={AUTO_RESOLUTION_FLOW} />
         </div>
 
-        {/* Routing goals */}
+        {/* What a policy contains */}
         <div className="flex flex-col gap-3">
           <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Routing goals
+            What a Feature Routing Policy contains
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Set <code className="font-mono">routing.goal</code> to tell the
-            gateway what to optimize for. Each goal ranks the model catalog by a
-            different dimension.
-          </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="cheapest">
-              Lowest cost per token, from the same pricing table used for
-              billing.
-            </FeatureItem>
-            <FeatureItem title="fastest">
-              Lowest average latency.
-            </FeatureItem>
-            <FeatureItem title="best_quality">
-              Highest quality score in the catalog.
-            </FeatureItem>
-            <FeatureItem title="balanced">
-              The best overall tradeoff of cost, speed, and quality. This is the
-              default when no goal (and no matching rule) applies.
-            </FeatureItem>
-          </ul>
-        </div>
-
-        {/* Intelligent routing rules */}
-        <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Organization routing rules
-          </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Rules are organization-wide{" "}
-            <span className="font-medium">IF condition → THEN model</span>{" "}
-            overrides, applied to every{" "}
-            <code className="font-mono">model: &quot;auto&quot;</code> request
-            before any goal. A rule can match on{" "}
-            <code className="font-mono">task</code> (a label you send on the
-            request) or on estimated input token count (&ldquo;Route Based on Input
-            Tokens&rdquo; in the dashboard). Manage them in{" "}
+            There is exactly one policy per feature, plus one Default Routing
+            Policy per org. Manage them in{" "}
             <Link
-              href="/dashboard/routing-rules"
+              href="/dashboard/routing-policies"
               className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
             >
               Intelligent routing
@@ -1784,30 +1741,23 @@ export function DocsView() {
             .
           </p>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Rules beat goals">
-              If a rule matches, its model is used even when{" "}
-              <code className="font-mono">routing.goal</code> says otherwise
-              &mdash; explicit business rules are more specific than a generic
-              optimization goal.
+            <FeatureItem title="Goal">
+              Ranks eligible models &mdash; <code className="font-mono">cheapest</code>,{" "}
+              <code className="font-mono">fastest</code>,{" "}
+              <code className="font-mono">best_quality</code>, or{" "}
+              <code className="font-mono">balanced</code>.
             </FeatureItem>
-            <FeatureItem title="Evaluation order">
-              Rules run newest-first; the first match wins. The rest are not
-              evaluated. Add a new rule to override an older one.
+            <FeatureItem title="Required capabilities">
+              A hard filter &mdash; a model must support every selected capability
+              (reasoning, coding, vision, tool calling) to be eligible.
             </FeatureItem>
-            <FeatureItem title="Task is yours to set">
-              <code className="font-mono">task</code> is a free-form label you
-              attach to the request. The gateway never infers it, so a{" "}
-              <code className="font-mono">task</code> rule only fires when you
-              send one.
+            <FeatureItem title="Preferred providers / models">
+              A soft preference &mdash; the router narrows to them when at least
+              one is eligible, otherwise it falls back to all candidates.
             </FeatureItem>
-            <FeatureItem title="Input tokens are estimated">
-              Size-based rules compare against an approximate input token count of your
-              messages &mdash; used for model selection only, not blocking.
-            </FeatureItem>
-            <FeatureItem title="Create and delete only">
-              The dashboard supports creating and deleting rules. There is no
-              edit flow &mdash; to change a rule, delete it and create a new one.
-              The enabled flag is set when the rule is created.
+            <FeatureItem title="Input-token rule">
+              Optional &mdash; when the estimated input size matches your
+              threshold, pin a specific model (this overrides the goal).
             </FeatureItem>
           </ul>
         </div>
@@ -1815,66 +1765,48 @@ export function DocsView() {
         {/* Worked example */}
         <div className="flex flex-col gap-3">
           <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Worked example: a rule in action
+            Worked example: a feature policy in action
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            A routing rule is an organization-wide override &mdash; an{" "}
-            <span className="font-medium">IF something happens → FORCE a model</span>{" "}
-            instruction that runs before the normal routing logic. The contrast
-            below makes the difference concrete.
+            The request names a feature; the dashboard policy for that feature
+            does the rest.
           </p>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Without a rule
+                With a feature
               </span>
-              <CodeBlock language="json" code={AUTO_EX_PLAIN_REQ} />
-              <CodeBlock language="text" code={AUTO_EX_PLAIN_FLOW} />
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                The goal decides &mdash; the gateway ranks the catalog by cost
-                and picks the cheapest model.
-              </p>
+              <CodeBlock language="json" code={AUTO_EX_FEATURE_REQ} />
+              <CodeBlock language="text" code={AUTO_EX_FEATURE_POLICY} />
+              <CodeBlock language="text" code={AUTO_EX_FEATURE_FLOW} />
             </div>
             <div className="flex flex-col gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                With a rule
+                With no feature
               </span>
-              <CodeBlock language="text" code={AUTO_EX_RULE} />
-              <CodeBlock language="json" code={AUTO_EX_RULE_REQ} />
-              <CodeBlock language="text" code={AUTO_EX_RULE_FLOW} />
+              <CodeBlock language="json" code={AUTO_EX_DEFAULT_REQ} />
+              <CodeBlock language="text" code={AUTO_EX_DEFAULT_FLOW} />
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                The Default Routing Policy applies, so bare{" "}
+                <code className="font-mono">model: &quot;auto&quot;</code> still
+                routes the way you configured.
+              </p>
             </div>
           </div>
-
-          <Callout tone="info" title="Why rules win">
-            A rule encodes business intent &mdash; &ldquo;all code-generation
-            requests must use <code className="font-mono">gpt-5.5</code>&rdquo;
-            &mdash; which is more specific than a generic &ldquo;try to save
-            money&rdquo; goal. So the order is always{" "}
-            <span className="font-medium">rules → goals → default</span>. When a
-            rule matches, the goal is never consulted.
-          </Callout>
         </div>
 
-        {/* Multiple rules + no-match */}
+        {/* Input-token rule */}
         <div className="flex flex-col gap-3">
           <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Multiple rules, and when none match
+            Routing large inputs to a specific model
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            With several rules, they&apos;re checked newest-first and the{" "}
-            <span className="font-medium">first match wins</span> &mdash; the
-            remaining rules are never evaluated.
+            A policy can carry one input-token rule. When the estimated input
+            size matches, the gateway pins that model and skips goal ranking.
           </p>
-          <CodeBlock language="text" code={AUTO_EX_MULTI} />
-          <CodeBlock language="text" code={AUTO_EX_MULTI_FLOW} />
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            If no rule matches, resolution falls through to{" "}
-            <code className="font-mono">routing.goal</code>, and finally the{" "}
-            <code className="font-mono">balanced</code> default.
-          </p>
-          <CodeBlock language="json" code={AUTO_EX_NOMATCH_REQ} />
-          <CodeBlock language="text" code={AUTO_EX_NOMATCH_FLOW} />
+          <CodeBlock language="text" code={AUTO_EX_TOKEN} />
+          <CodeBlock language="text" code={AUTO_EX_TOKEN_FLOW} />
         </div>
 
         {/* Visibility */}
@@ -1893,14 +1825,14 @@ export function DocsView() {
             </Link>{" "}
             row: the requested model (<code className="font-mono">auto</code>),
             the resolved provider and model, the goal that drove it (or{" "}
-            <code className="font-mono">rule</code> when a rule matched), and a
-            human-readable reason. The resolved model is also what the response
-            and cost are billed against.
+            <code className="font-mono">input_token</code> when a token rule
+            pinned the model), and a human-readable reason. The resolved model is
+            also what the response and cost are billed against.
           </p>
           <CodeBlock language="json" code={AUTO_EX_LOG} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            So &ldquo;why did <code className="font-mono">gpt-5.5</code> get
-            picked?&rdquo; is always answerable after the fact &mdash; the
+            So &ldquo;why did <code className="font-mono">claude-opus-4-8</code>{" "}
+            get picked?&rdquo; is always answerable after the fact &mdash; the
             decision is on the row.
           </p>
         </div>

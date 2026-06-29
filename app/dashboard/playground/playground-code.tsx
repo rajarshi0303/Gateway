@@ -115,8 +115,6 @@ export type PlaygroundCodeProps = {
   responseFormat?: ResponseFormat;
   tools?: ToolDef[];
   toolChoice?: "auto" | "required" | "none" | { type: "function"; function: { name: string } };
-  // Intelligent routing envelope — only set for the "auto" pseudo-model (Chat).
-  routing?: { goal: string; task?: string };
   apiMode?: "chat" | "responses";
   headless?: boolean;
 };
@@ -275,13 +273,6 @@ export function buildCodeProps(
     responseFormat,
     tools,
     toolChoice: tools ? sanitizeToolChoice(settings.toolChoice, validTools) : undefined,
-    routing:
-      opts.model === "auto"
-        ? {
-            goal: settings.routingGoal,
-            ...(settings.routingTask.trim() && { task: settings.routingTask.trim() }),
-          }
-        : undefined,
   };
 }
 
@@ -765,11 +756,6 @@ function buildTS(p: PlaygroundCodeProps): string {
     params.push(`  fallback: {`, `    enabled: true,`, `    targets: [`, ...targetLines, `    ],`, `  },`);
   }
 
-  if (p.routing) {
-    const taskLine = p.routing.task ? [`    task: ${JSON.stringify(p.routing.task)},`] : [];
-    params.push(`  routing: {`, `    goal: ${JSON.stringify(p.routing.goal)},`, ...taskLine, `  },`);
-  }
-
   if (p.providerOptions) {
     const lines = JSON.stringify(p.providerOptions, null, 2).split("\n");
     const rendered = lines
@@ -884,9 +870,6 @@ function buildPython(p: PlaygroundCodeProps): string {
     };
   }
 
-  if (p.routing) {
-    extraBody.routing = { goal: p.routing.goal, ...(p.routing.task && { task: p.routing.task }) };
-  }
   if (p.providerOptions) extraBody.provider_options = p.providerOptions;
   if (p.metadata && Object.keys(p.metadata).length > 0) extraBody.metadata = p.metadata;
 
@@ -974,9 +957,6 @@ function buildCurl(p: PlaygroundCodeProps): string {
     };
   }
 
-  if (p.routing) {
-    body.routing = { goal: p.routing.goal, ...(p.routing.task && { task: p.routing.task }) };
-  }
   if (p.providerOptions) body.provider_options = p.providerOptions;
   if (p.metadata && Object.keys(p.metadata).length > 0) body.metadata = p.metadata;
   if (p.responseFormat) body.response_format = p.responseFormat;

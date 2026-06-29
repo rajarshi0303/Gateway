@@ -26,7 +26,7 @@ delete from public.guardrail_violations where clerk_org_id = 'org_3E8gh2R55tXz1l
 delete from public.budget_actions      where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
 delete from public.budget_periods      where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
 delete from public.cost_forecasts      where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
-delete from public.routing_rules       where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
+delete from public.feature_routing_policies where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
 delete from public.prompt_templates    where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
 delete from public.gateway_api_keys    where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
 delete from public.provider_keys       where clerk_org_id = 'org_3E8gh2R55tXz1luHBdAKWJG6pIL';
@@ -231,9 +231,9 @@ select
   else null end,
   -- intelligent routing on ~22% of requests (requested_model = 'auto')
   case when r_route < 0.22 then 'auto' else null end,
-  case when r_route < 0.22 then (array['rule','cheapest','fastest','best_quality','balanced'])[1 + goal_pick] else null end,
+  case when r_route < 0.22 then (array['input_token','cheapest','fastest','best_quality','balanced'])[1 + goal_pick] else null end,
   case when r_route < 0.22 then
-    (array['Matched org rule: task=summarize → gpt-4o-mini','Cheapest model meeting context window','Lowest p95 latency for this model class','Highest quality tier selected','Balanced cost/quality trade-off'])[1 + goal_pick]
+    (array['Matched input-token rule: prompt_tokens > 50000 → claude-3-5-sonnet-20241022','Cheapest model meeting context window','Lowest p95 latency for this model class','Highest quality tier selected','Balanced cost/quality trade-off'])[1 + goal_pick]
   else null end,
   -- budget metadata only on current-month rows (org has a budget enabled)
   case when started_at >= date_trunc('month', now()) then 500.00 else null end,
@@ -317,34 +317,41 @@ limit 40;
 -- are stored as STRINGS, keys are camelCase, and there is no `messages` key.
 insert into public.prompt_templates (clerk_org_id, clerk_user_id, name, settings, created_at, updated_at) values
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb','Support reply drafter',
-     '{"model":"gpt-4o","routingGoal":"balanced","routingTask":"","compareModels":["gpt-4o","claude-3-5-sonnet-20241022"],"system":"You are a concise support agent.","temperature":"0.4","maxTokens":"512","topP":"","retries":"2","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[{"key":"feature","value":"support"}],"apiMode":"chat","streamMode":true}'::jsonb,
+     '{"model":"gpt-4o","compareModels":["gpt-4o","claude-3-5-sonnet-20241022"],"system":"You are a concise support agent.","temperature":"0.4","maxTokens":"512","topP":"","retries":"2","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[{"key":"feature","value":"support"}],"apiMode":"chat","streamMode":true}'::jsonb,
      now() - interval '40 days', now() - interval '3 days'),
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb','Long-doc summarizer',
-     '{"model":"claude-3-5-sonnet-20241022","routingGoal":"best_quality","routingTask":"summarize","compareModels":["claude-3-5-sonnet-20241022","gpt-4o"],"system":"Summarize the document in bullet points.","temperature":"0.2","maxTokens":"2048","topP":"","retries":"","totalTimeoutSec":"120","perAttemptTimeoutSec":"","fallbackTargets":[{"provider":"openai","model":"gpt-4o"}],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":true,"thinkingBudget":"8000","topK":"","serviceTier":"","metadataTags":[],"apiMode":"chat","streamMode":true}'::jsonb,
+     '{"model":"claude-3-5-sonnet-20241022","compareModels":["claude-3-5-sonnet-20241022","gpt-4o"],"system":"Summarize the document in bullet points.","temperature":"0.2","maxTokens":"2048","topP":"","retries":"","totalTimeoutSec":"120","perAttemptTimeoutSec":"","fallbackTargets":[{"provider":"openai","model":"gpt-4o"}],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":true,"thinkingBudget":"8000","topK":"","serviceTier":"","metadataTags":[],"apiMode":"chat","streamMode":true}'::jsonb,
      now() - interval '25 days', now() - interval '25 days'),
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_bob_4xK2','Code reviewer',
-     '{"model":"o3-mini","routingGoal":"balanced","routingTask":"","compareModels":["o3-mini","claude-3-5-sonnet-20241022"],"system":"Review the diff for bugs.","temperature":"0.1","maxTokens":"4096","topP":"1","retries":"1","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[],"apiMode":"responses","streamMode":true}'::jsonb,
+     '{"model":"o3-mini","compareModels":["o3-mini","claude-3-5-sonnet-20241022"],"system":"Review the diff for bugs.","temperature":"0.1","maxTokens":"4096","topP":"1","retries":"1","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"off","jsonSchemaName":"response","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[],"apiMode":"responses","streamMode":true}'::jsonb,
      now() - interval '12 days', now() - interval '1 day'),
   ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_carol_9pQ7','Cheap classifier',
-     '{"model":"gpt-4o-mini","routingGoal":"cheapest","routingTask":"classify","compareModels":["gpt-4o-mini","claude-3-5-haiku-20241022"],"system":"Classify sentiment as pos/neg/neutral.","temperature":"0","maxTokens":"64","topP":"","retries":"","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"json_object","jsonSchemaName":"sentiment","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[{"key":"feature","value":"classify"}],"apiMode":"chat","streamMode":false}'::jsonb,
+     '{"model":"gpt-4o-mini","compareModels":["gpt-4o-mini","claude-3-5-haiku-20241022"],"system":"Classify sentiment as pos/neg/neutral.","temperature":"0","maxTokens":"64","topP":"","retries":"","totalTimeoutSec":"","perAttemptTimeoutSec":"","fallbackTargets":[],"responseFormatMode":"json_object","jsonSchemaName":"sentiment","jsonSchemaText":"","tools":[],"toolChoice":"auto","extendedThinking":false,"thinkingBudget":"5000","topK":"","serviceTier":"","metadataTags":[{"key":"feature","value":"classify"}],"apiMode":"chat","streamMode":false}'::jsonb,
      now() - interval '6 days', now() - interval '6 days');
 
 -- =============================================================================
--- 10. routing_rules  (FK org + created_by) — enabled/disabled, evaluated newest-first
+-- 10. feature_routing_policies (FK org + created_by) — one policy per feature,
+--     plus the org Default Routing Policy (feature = null, is_default = true)
 -- =============================================================================
-insert into public.routing_rules (clerk_org_id, created_by, enabled, condition, action, created_at, updated_at) values
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,
-     '{"field":"task","operator":"eq","value":"summarize"}'::jsonb, '{"model":"gpt-4o-mini","provider":"openai"}'::jsonb,
-     now() - interval '30 days', now() - interval '30 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', true,
-     '{"field":"task","operator":"eq","value":"code-review"}'::jsonb, '{"model":"o3-mini","provider":"openai"}'::jsonb,
-     now() - interval '28 days', now() - interval '5 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_bob_4xK2',
-     '{"field":"prompt_tokens","operator":"gt","value":50000}'::jsonb, '{"model":"claude-3-5-sonnet-20241022","provider":"anthropic"}'::jsonb,
-     now() - interval '20 days', now() - interval '20 days'),
-  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', false,
-     '{"field":"prompt_tokens","operator":"lte","value":1000}'::jsonb, '{"model":"gpt-4o-mini"}'::jsonb,
-     now() - interval '15 days', now() - interval '2 days');
+insert into public.feature_routing_policies
+  (clerk_org_id, created_by, feature, is_default, goal, required_capabilities, preferred_providers, preferred_models, input_token, enabled, created_at, updated_at) values
+  -- Default policy: balanced, prefer OpenAI.
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', null, true,
+     'balanced', '[]'::jsonb, '["openai"]'::jsonb, '[]'::jsonb, null,
+     true, now() - interval '30 days', now() - interval '30 days'),
+  -- Chat: fastest, tool calling required, prefer OpenAI.
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', 'chat', false,
+     'fastest', '["tools"]'::jsonb, '["openai"]'::jsonb, '[]'::jsonb, null,
+     true, now() - interval '28 days', now() - interval '5 days'),
+  -- Code assistant: best quality, with an input-token rule pinning a large model.
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_member_bob_4xK2', 'code_assistant', false,
+     'best_quality', '["reasoning","coding"]'::jsonb, '["anthropic"]'::jsonb, '[]'::jsonb,
+     '{"operator":"gt","value":50000,"action":{"model":"claude-3-5-sonnet-20241022","provider":"anthropic"}}'::jsonb,
+     true, now() - interval '20 days', now() - interval '20 days'),
+  -- Translation: cheapest (disabled to show the disabled state).
+  ('org_3E8gh2R55tXz1luHBdAKWJG6pIL','user_3E8ggWPpgnBYn3F9H0yT8OTTMUb', 'translation', false,
+     'cheapest', '[]'::jsonb, '[]'::jsonb, '["gpt-4o-mini"]'::jsonb, null,
+     false, now() - interval '15 days', now() - interval '2 days');
 
 -- =============================================================================
 -- 11. org_guardrails  (singleton per org) — enabled, all guardrail blocks configured

@@ -1,24 +1,24 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
-  ListOrdered,
   ScrollText,
   ShieldCheck,
-  Tag,
+  Sparkles,
+  Star,
 } from "lucide-react";
 
 const PRACTICES = [
   {
-    icon: ListOrdered,
-    title: "Newest rule wins",
+    icon: Star,
+    title: "Set a default policy",
     description:
-      "Rules are evaluated newest-first — the most recently created matching rule wins and the rest are skipped. Add a new rule to override an older one.",
+      "The default policy routes every request without a matching feature. Set it so bare model: \"auto\" calls still route the way you want.",
   },
   {
-    icon: Tag,
-    title: "Task labels are explicit",
+    icon: Sparkles,
+    title: "One policy per feature",
     description:
-      "Task rules only fire when you send routing.task on the request. The gateway never infers a task for you.",
+      "Each feature owns a single policy with all its routing settings. Change the dashboard, not application code, to retune routing.",
   },
   {
     icon: ScrollText,
@@ -28,15 +28,13 @@ const PRACTICES = [
   },
 ] as const;
 
-export function RoutingRulesBestPractices() {
+export function RoutingPoliciesBestPractices() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-sm font-semibold text-foreground">
-          Best practices
-        </h2>
+        <h2 className="text-sm font-semibold text-foreground">Best practices</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Design rules that stay predictable as your traffic grows
+          Keep routing predictable as your traffic grows
         </p>
       </div>
 
@@ -47,11 +45,12 @@ export function RoutingRulesBestPractices() {
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              Create and delete — no inline edit
+              The dashboard is the source of truth
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              To change a rule, delete it and create a new one. This keeps
-              evaluation order explicit and avoids silent drift in production.
+              Developers send only a feature name. Routing goals, capabilities,
+              and model preferences all live here — edit a policy to change
+              behavior instantly, with no redeploy.
             </p>
           </div>
         </div>

@@ -3,28 +3,24 @@ import {
   ArrowRight,
   CheckCircle2,
   Layers,
-  ListOrdered,
   Sparkles,
+  Star,
   Workflow,
 } from "lucide-react";
 
 import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
-import type { CatalogModel } from "./create-rule-dialog";
-import type { RoutingRuleRow } from "./routing-rules-table";
+import type { CatalogModel, RoutingPolicyRow } from "./types";
 
-function computeStats(rows: RoutingRuleRow[]) {
+function computeStats(rows: RoutingPolicyRow[]) {
   const total = rows.length;
   const enabled = rows.filter((r) => r.enabled).length;
-  const uniqueModels = new Set(rows.map((r) => r.action.model)).size;
-  const taskRules = rows.filter((r) => r.condition.field === "task").length;
-  const tokenRules = rows.filter(
-    (r) => r.condition.field === "prompt_tokens",
-  ).length;
-
-  return { total, enabled, uniqueModels, taskRules, tokenRules };
+  const hasDefault = rows.some((r) => r.is_default);
+  const features = rows.filter((r) => !r.is_default).length;
+  const tokenRules = rows.filter((r) => r.input_token).length;
+  return { total, enabled, hasDefault, features, tokenRules };
 }
 
-export function RoutingRulesSetupBanner({
+export function RoutingPoliciesSetupBanner({
   catalogSize,
 }: {
   catalogSize: number;
@@ -44,7 +40,7 @@ export function RoutingRulesSetupBanner({
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Intelligent routing needs at least one connected provider key so you can
-              pick destination models from your catalog.
+              pick preferred and pinned models from your catalog.
             </p>
           </div>
         </div>
@@ -60,7 +56,7 @@ export function RoutingRulesSetupBanner({
   );
 }
 
-export function RoutingRulesEmptyBanner() {
+export function RoutingPoliciesEmptyBanner() {
   return (
     <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
       <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -70,19 +66,19 @@ export function RoutingRulesEmptyBanner() {
           </div>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-foreground">
-              Define your first routing override
+              Create your first routing policy
             </p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Rules apply to{" "}
+              Until then,{" "}
               <code className="font-mono text-[11px]">model: &quot;auto&quot;</code>{" "}
-              requests before any routing goal — the first matching rule wins.
+              requests use a balanced default across your connected providers.
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-border/70 bg-muted/20 px-3 py-2">
           <span className="size-1.5 rounded-full bg-brand" />
           <span className="text-xs font-medium text-muted-foreground">
-            No rules yet
+            No policies yet
           </span>
         </div>
       </div>
@@ -90,66 +86,70 @@ export function RoutingRulesEmptyBanner() {
   );
 }
 
-export function RoutingRulesOverview({
+export function RoutingPoliciesOverview({
   rows,
   catalog,
 }: {
-  rows: RoutingRuleRow[];
+  rows: RoutingPolicyRow[];
   catalog: CatalogModel[];
 }) {
-  const { total, enabled, uniqueModels, taskRules, tokenRules } =
-    computeStats(rows);
+  const { total, enabled, hasDefault, features, tokenRules } = computeStats(rows);
   const activeRate = total > 0 ? Math.round((enabled / total) * 100) : 0;
 
   return (
     <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <MetricOverviewCard
-        label="Active rules"
+        label="Active policies"
         value={String(enabled)}
         icon={CheckCircle2}
         iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
         progress={activeRate}
-        progressClassName={
-          activeRate >= 100 ? "bg-emerald-500" : undefined
+        progressClassName={activeRate >= 100 ? "bg-emerald-500" : undefined}
+        hint="Enabled policies the router can resolve"
+      />
+      <MetricOverviewCard
+        label="Default policy"
+        value={hasDefault ? "Set" : "Not set"}
+        icon={Star}
+        iconClassName={
+          hasDefault
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-muted text-muted-foreground"
         }
-        hint="Enabled rules evaluated on every auto-routed request"
-      />
-      <MetricOverviewCard
-        label="Evaluation order"
-        value={String(total)}
-        icon={ListOrdered}
-        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
-        hint="Newest rule runs first — first match wins"
-      />
-      <MetricOverviewCard
-        label="Target models"
-        value={String(uniqueModels)}
-        icon={Layers}
-        iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
+        valueClassName={hasDefault ? undefined : "text-muted-foreground"}
         hint={
-          uniqueModels > 0
-            ? `${uniqueModels} distinct model${uniqueModels === 1 ? "" : "s"} across your rules`
-            : "Models you route to when a rule matches"
+          hasDefault
+            ? "Used when no feature matches"
+            : "Falls back to a balanced default"
+        }
+      />
+      <MetricOverviewCard
+        label="Feature policies"
+        value={String(features)}
+        icon={Workflow}
+        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+        hint={
+          tokenRules > 0
+            ? `${tokenRules} with an input-token rule`
+            : "One policy per feature"
         }
       />
       <MetricOverviewCard
         label="Catalog available"
         value={String(catalog.length)}
-        icon={Sparkles}
+        icon={Layers}
         iconClassName={
           catalog.length === 0
             ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
             : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
         }
         valueClassName={
-          catalog.length === 0
-            ? "text-amber-600 dark:text-amber-500"
-            : undefined
+          catalog.length === 0 ? "text-amber-600 dark:text-amber-500" : undefined
         }
         hint={
           catalog.length > 0
-            ? `${taskRules} task · ${tokenRules} input-token rules`
-            : "Connect provider keys to populate the model picker"
+            ? "Models you can prefer or pin"
+            : "Connect provider keys to populate the picker"
         }
       />
     </div>

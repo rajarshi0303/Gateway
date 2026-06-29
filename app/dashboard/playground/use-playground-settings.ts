@@ -6,7 +6,7 @@
 // client so both render an identical settings panel from one source of truth.
 
 import { useEffect, useState } from "react";
-import type { PlaygroundModelGroup, RoutingGoal } from "./models";
+import type { PlaygroundModelGroup } from "./models";
 import { modelProvider } from "./playground-helpers";
 import type { FallbackTarget, ToolChoice, ToolDef } from "./types";
 import type { PromptTemplate } from "./template-state";
@@ -28,11 +28,6 @@ export type PlaygroundSettingsController = {
   // Core
   model: string;
   setModel: (v: string) => void;
-  // Intelligent routing (model "auto", Chat Completions only)
-  routingGoal: RoutingGoal;
-  setRoutingGoal: (v: RoutingGoal) => void;
-  routingTask: string;
-  setRoutingTask: (v: string) => void;
   compareModels: string[];
   setCompareModels: React.Dispatch<React.SetStateAction<string[]>>;
   system: string;
@@ -114,8 +109,6 @@ export function usePlaygroundSettings(opts: {
   // ── Core ──
   const [model, setModel] = useState<string>(playgroundSettingsSchema.parse({}).model);
   // ── Intelligent routing (model "auto") ──
-  const [routingGoal, setRoutingGoal] = useState(DEFAULT_PLAYGROUND_SETTINGS.routingGoal);
-  const [routingTask, setRoutingTask] = useState(DEFAULT_PLAYGROUND_SETTINGS.routingTask);
   const [compareModels, setCompareModels] = useState<string[]>(
     DEFAULT_PLAYGROUND_SETTINGS.compareModels,
   );
@@ -170,8 +163,6 @@ export function usePlaygroundSettings(opts: {
   // and UI-only toggles). Mirrors playgroundSettingsSchema.
   const currentSettings: PlaygroundSettings = {
     model,
-    routingGoal,
-    routingTask,
     compareModels,
     system,
     temperature,
@@ -199,8 +190,6 @@ export function usePlaygroundSettings(opts: {
   // was produced by the UI, so they're applied directly.
   function applySettings(s: PlaygroundSettings) {
     setModel(s.model);
-    setRoutingGoal(s.routingGoal);
-    setRoutingTask(s.routingTask);
     setCompareModels(s.compareModels);
     setSystem(s.system);
     setTemperature(s.temperature);
@@ -258,8 +247,6 @@ export function usePlaygroundSettings(opts: {
 
   return {
     model, setModel,
-    routingGoal, setRoutingGoal,
-    routingTask, setRoutingTask,
     compareModels, setCompareModels,
     system, setSystem,
     temperature, setTemperature,

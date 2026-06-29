@@ -7,35 +7,34 @@ import { CodeBlock } from "@/components/code-block";
 
 const RESOLUTION_FLOW = `model: "auto"
 ↓
-1. Org routing rules     (first matching rule wins)
+metadata.feature provided?
+├── Yes → Feature Routing Policy (if one exists)
+└── No / no match → Default Routing Policy
 ↓
-2. routing.goal          (cheapest | fastest | best_quality | balanced)
-↓
-3. System default        (balanced)`;
+no policy at all → balanced default`;
 
-const TASK_RULE_EXAMPLE = `{
+const SDK_EXAMPLE = `{
   "model": "auto",
-  "routing": {
-    "goal": "cheapest",
-    "task": "code_generation"
+  "metadata": {
+    "feature": "chat"
   }
 }`;
 
-const TASK_RULE_RESULT = `check rules
+const SDK_RESULT = `load "chat" policy
 ↓
-rule matches  (task = code_generation)
+goal, required capabilities,
+preferred providers / models,
+input-token rule
 ↓
-gpt-5.5        ← goal "cheapest" is never consulted`;
+best matching model is selected`;
 
-export function RoutingRulesQuickStart() {
+export function RoutingPoliciesQuickStart() {
   return (
     <section className="flex flex-col gap-4">
       <div>
         <h2 className="text-sm font-semibold text-foreground">How it works</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Rules are organization-wide IF → THEN overrides for{" "}
-          <code className="font-mono text-[11px]">model: &quot;auto&quot;</code>{" "}
-          requests — evaluated before any routing goal
+          Developers send a feature; the dashboard decides how to route it.
         </p>
       </div>
 
@@ -49,13 +48,12 @@ export function RoutingRulesQuickStart() {
               Resolution order
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              Explicit business rules beat generic optimization goals. The first
-              step that produces a model stops the chain — every decision is
-              logged on the request.
+              A request&apos;s <code className="font-mono text-[11px]">metadata.feature</code>{" "}
+              picks its policy. With no feature (or no matching policy) the default
+              policy applies. Every decision is logged on the request.
             </p>
           </div>
         </div>
-
         <div className="flex flex-col gap-4 p-5">
           <CodeBlock language="text" code={RESOLUTION_FLOW} />
         </div>
@@ -68,25 +66,21 @@ export function RoutingRulesQuickStart() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-foreground">
-              Example: task-based override
+              Example: feature-based routing
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-              Attach a{" "}
-              <code className="font-mono text-[11px]">routing.task</code> label
-              to your request. When a rule matches, its model is used even if the
-              goal says otherwise.
+              The SDK only declares <code className="font-mono text-[11px]">feature</code>.
+              No routing goals or task labels in application code.
             </p>
           </div>
         </div>
-
         <div className="grid gap-4 p-5 lg:grid-cols-2">
-          <CodeBlock language="JSON" code={TASK_RULE_EXAMPLE} />
-          <CodeBlock language="text" code={TASK_RULE_RESULT} />
+          <CodeBlock language="JSON" code={SDK_EXAMPLE} />
+          <CodeBlock language="text" code={SDK_RESULT} />
         </div>
-
         <div className="flex items-center justify-between gap-3 border-t border-border/50 bg-muted/20 px-5 py-3">
           <p className="text-[11px] text-muted-foreground">
-            Full guide with token thresholds, evaluation order, and log fields
+            Full guide with policy fields, the default policy, and log fields
           </p>
           <Link
             href="/docs#auto-routing"

@@ -7,7 +7,7 @@ import {
   budgetResponseSchema,
   type BudgetResponse,
 } from "@/lib/validations/budget";
-import type { CatalogModel } from "../routing-rules/create-rule-dialog";
+import type { CatalogModel } from "../routing-policies/types";
 import { CostGovernanceShell } from "./cost-governance-shell";
 
 type ProviderKeysResponse = { data: Array<{ provider: string }> };

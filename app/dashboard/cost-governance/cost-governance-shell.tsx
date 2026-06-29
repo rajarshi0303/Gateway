@@ -25,7 +25,7 @@ import type {
   BudgetSettings,
   BudgetStatus,
 } from "@/lib/validations/budget";
-import type { CatalogModel } from "../routing-rules/create-rule-dialog";
+import type { CatalogModel } from "../routing-policies/types";
 import { AlertsBillingPanel } from "./alerts-billing-panel";
 import { BudgetOverviewPanel } from "./budget-overview-panel";
 import {
