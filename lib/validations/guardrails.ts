@@ -74,3 +74,18 @@ export interface GuardrailViolation {
   provider: string | null;
   created_at: string;
 }
+
+export interface GuardrailViolationStats {
+  today: number;
+  week: number;
+  blocked: number;
+  total: number;
+}
+
+export interface GuardrailViolationsPage {
+  data: GuardrailViolation[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}

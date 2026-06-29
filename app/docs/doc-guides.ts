@@ -124,7 +124,7 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   guardrails: {
-    what: "Organization-wide safety and usage controls — PII, prompt injection, keywords, token limits, and cost limits — applied to every API call.",
+    what: "Organization-wide safety and usage controls — PII, prompt injection, keywords, and max input tokens — applied to every API call.",
     does: [
       "Runs on all gateway-key traffic when enabled; no code changes in your app.",
       "Can detect, warn, mask, or block depending on each control’s action.",

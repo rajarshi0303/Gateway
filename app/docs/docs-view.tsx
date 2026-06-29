@@ -2589,7 +2589,7 @@ cost = (2,500 / 1,000) × $0.003000
       <Section
         id="guardrails"
         title="Guardrails"
-        description="Organization-wide safety, privacy, and cost controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
+        description="Organization-wide safety and privacy controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
       >
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Guardrails are <strong>off by default</strong> and fully opt-in. An admin
@@ -2602,9 +2602,9 @@ cost = (2,500 / 1,000) × $0.003000
 
         <Callout tone="info" title="When each control runs">
           Safety checks (PII, prompt injection, keywords, max input tokens) run{" "}
-          <em>before</em> the model is chosen, so a blocked request costs nothing. The
-          cost limit runs <em>after</em> routing, so the estimate uses the model actually
-          selected. Response checks run on the way back.
+          <em>before</em> the model is chosen, so a blocked request costs nothing.
+          Response checks (PII on the assistant output) run on the way back — mask or
+          block on non-streaming responses; detect-only on streams.
         </Callout>
 
         <h3 className="mt-2 text-sm font-semibold text-foreground">
@@ -3368,7 +3368,7 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
           <ErrorRow
             status="400"
             type="guardrail_limit_exceeded"
-            meaning="A usage guardrail rejected the request (max input tokens)."
+            meaning="A safety guardrail rejected the request (max input tokens)."
             fix="Shorten the prompt or raise the limit in Guardrails."
           />
           <ErrorRow

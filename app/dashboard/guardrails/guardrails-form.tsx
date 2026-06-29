@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   X,
   Shield,
@@ -46,10 +46,21 @@ const WARN_OPTIONS: ActionOption[] = [
 
 // ─── main component ────────────────────────────────────────────────────────
 
+export type GuardrailsSaveActions = {
+  hasChanges: boolean;
+  isPending: boolean;
+  onSave: () => void;
+  onReset: () => void;
+};
+
 export function GuardrailsForm({
   initialSettings,
+  hideStickyFooter = false,
+  onSaveActionsChange,
 }: {
   initialSettings: GuardrailSettings;
+  hideStickyFooter?: boolean;
+  onSaveActionsChange?: (actions: GuardrailsSaveActions | null) => void;
 }) {
   const cfg = initialSettings.config;
   const [isPending, startTransition] = useTransition();
@@ -130,6 +141,35 @@ export function GuardrailsForm({
       }
     });
   }
+
+  const handleReset = useCallback(() => {
+    _setMasterEnabled(initialSettings.enabled);
+    _setPiiAction(cfg.pii?.action ?? "disabled");
+    _setPiiTypes(cfg.pii?.types ?? [...PII_TYPES]);
+    _setInjectionAction(cfg.prompt_injection?.action ?? "disabled");
+    _setKeywordAction(cfg.keyword_blocking?.action ?? "disabled");
+    _setKeywords(cfg.keyword_blocking?.keywords ?? []);
+    setKeywordDraft("");
+    _setMaxInputEnabled(!!cfg.max_input_tokens);
+    _setMaxInputLimit(cfg.max_input_tokens?.limit?.toString() ?? "20000");
+    setHasChanges(false);
+  }, [cfg, initialSettings.enabled]);
+
+  const latestRef = useRef({ handleSave, handleReset });
+  useEffect(() => {
+    latestRef.current = { handleSave, handleReset };
+  });
+
+  useEffect(() => {
+    if (!onSaveActionsChange) return;
+    onSaveActionsChange({
+      hasChanges,
+      isPending,
+      onSave: () => latestRef.current.handleSave(),
+      onReset: () => latestRef.current.handleReset(),
+    });
+    return () => onSaveActionsChange(null);
+  }, [hasChanges, isPending, onSaveActionsChange]);
 
   const activeCount = [
     piiAction !== "disabled",
@@ -395,54 +435,58 @@ export function GuardrailsForm({
       </div>
 
       {/* ── Sticky save footer ─────────────────────────────────────────────── */}
-      <div className={cn(
-        "sticky bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-md transition-all duration-300",
-        hasChanges
-          ? "border-brand-border/60 shadow-brand-border/20 ring-1 ring-brand-border/20"
-          : "border-border/60 shadow-black/5",
-      )}>
-        <div className="flex items-center gap-2.5">
-          {hasChanges ? (
-            <>
-              <span className="size-2 animate-pulse rounded-full bg-brand" />
-              <span className="text-xs text-muted-foreground">Unsaved changes</span>
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="size-4 text-emerald-500" />
-              <span className="text-xs text-muted-foreground">Settings saved</span>
-            </>
+      {!hideStickyFooter ? (
+        <div
+          className={cn(
+            "sticky bottom-4 z-10 flex items-center justify-between gap-4 rounded-xl border bg-background/95 px-5 py-3 shadow-lg backdrop-blur-md transition-all duration-300",
+            hasChanges
+              ? "border-brand-border/60 shadow-brand-border/20 ring-1 ring-brand-border/20"
+              : "border-border/60 shadow-black/5",
           )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isPending || !hasChanges}
-            className="h-8 text-xs"
-            onClick={() => window.location.reload()}
-          >
-            Reset
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSave}
-            disabled={isPending || !hasChanges}
-            className="h-8 min-w-32 text-xs"
-          >
-            {isPending ? (
-              <span className="flex items-center gap-2">
-                <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving…
-              </span>
+        >
+          <div className="flex items-center gap-2.5">
+            {hasChanges ? (
+              <>
+                <span className="size-2 animate-pulse rounded-full bg-brand" />
+                <span className="text-xs text-muted-foreground">Unsaved changes</span>
+              </>
             ) : (
-              "Save guardrails"
+              <>
+                <CheckCircle2 className="size-4 text-emerald-500" />
+                <span className="text-xs text-muted-foreground">Settings saved</span>
+              </>
             )}
-          </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isPending || !hasChanges}
+              className="h-8 text-xs"
+              onClick={handleReset}
+            >
+              Reset
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleSave}
+              disabled={isPending || !hasChanges}
+              className="h-8 min-w-32 text-xs"
+            >
+              {isPending ? (
+                <span className="flex items-center gap-2">
+                  <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Saving…
+                </span>
+              ) : (
+                "Save guardrails"
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
