@@ -667,7 +667,7 @@
         <div class="nav-group-title">Platform</div>
         <a class="nav-link" href="#api-keys">API Keys</a>
         <a class="nav-link" href="#provider-keys">Provider Keys</a>
-        <a class="nav-link" href="#routing-rules">Routing Rules</a>
+        <a class="nav-link" href="#routing-policies">Routing Policies</a>
         <a class="nav-link" href="#guardrails">Guardrails</a>
         <a class="nav-link" href="#cost-governance">Cost Governance</a>
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
@@ -981,24 +981,24 @@
         </div>
       </section>
 
-      <!-- Routing Rules -->
-      <section class="section" id="routing-rules">
+      <!-- Routing Policies -->
+      <section class="section" id="routing-policies">
         <div class="section-header">
           <div class="section-icon" style="color:#6d28d9;background:var(--purple-subtle);border-color:#ddd6fe">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
           </div>
           <div>
-            <h3 class="section-title">Routing Rules</h3>
-            <p class="section-subtitle">Visual rule builder for intelligent model routing <span class="badge badge-admin">Admin only</span></p>
+            <h3 class="section-title">Routing Policies</h3>
+            <p class="section-subtitle">Feature routing policies for intelligent model routing <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">When a request uses <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">model: "auto"</code>, these rules decide which real model to use. Build simple IF → THEN conditions (e.g. prompt size, task type) and pick a target model with priority ordering.</p>
+        <p class="feature-description">When a request uses <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">model: "auto"</code>, the policy for the request's <code style="font-family:'JetBrains Mono',monospace;font-size:13px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">metadata.feature</code> decides which real model to use. There is exactly one policy per feature, plus one Default Routing Policy used when no feature matches.</p>
         <div class="panel">
           <ul class="feature-list">
             <li>Setup banner (connect provider to unlock targets) + empty banner (model:"auto" explainer)</li>
-            <li>Overview cards (active rules, evaluation order, target models, catalog available)</li>
-            <li>Create rule dialog (If/Then visual; field task|prompt_tokens; operator =/&gt;/≥/&lt;/≤; value; model picker with provider grouping + search; priority; enabled toggle)</li>
-            <li>Rules table (condition description, field + priority badges, action route-to-model, status, delete)</li>
+            <li>Overview cards (active policies, default policy set, feature policies, catalog available)</li>
+            <li>Create/edit policy dialog (feature name or default toggle; goal; required capabilities; preferred providers/models; optional input-token rule; enabled toggle)</li>
+            <li>Policies table (feature/default, goal, conditions summary, status, edit + delete)</li>
             <li>Empty state + quick-start + best-practices panel</li>
           </ul>
         </div>
@@ -1302,7 +1302,7 @@
             <div class="card-title"><span class="dot"></span>Model &amp; Routing</div>
             <ul class="feature-list">
               <li>Model combobox (provider-grouped + search, "auto" option for Chat)</li>
-              <li>Routing controls for "auto" (goal: cheapest/fastest/best_quality/balanced; optional task field)</li>
+              <li>Routing hint for "auto" (driven by Feature Routing Policies; set a feature via the metadata tags)</li>
               <li>Generation params (temperature with provider-aware range, max tokens, top-p)</li>
               <li>System prompt textarea</li>
             </ul>
@@ -1491,7 +1491,7 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Validation &amp; Actions</div>
             <ul class="feature-list">
-              <li>Zod validation schemas per feature (account, api-keys, provider-keys, team, budget, forecast, guardrails, routing-rules, playground, prompt-templates, organization-settings)</li>
+              <li>Zod validation schemas per feature (account, api-keys, provider-keys, team, budget, forecast, guardrails, routing-policies, playground, prompt-templates, organization-settings)</li>
               <li>Server-actions pattern (auth/role re-check + Zod validate + backend call + revalidatePath)</li>
             </ul>
           </div>

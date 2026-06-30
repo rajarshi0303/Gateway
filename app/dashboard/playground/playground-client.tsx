@@ -41,8 +41,8 @@ import { ModelCombobox } from "@/components/model-combobox";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { GATEWAY_HEADERS } from "@/lib/playground-gateway";
-import { AUTO_MODEL, ROUTING_GOALS } from "./models";
-import type { PlaygroundModelGroup, RoutingGoal } from "./models";
+import { AUTO_MODEL } from "./models";
+import type { PlaygroundModelGroup } from "./models";
 import {
   buildUserContent,
   contentImages,
@@ -247,10 +247,6 @@ export function PlaygroundClient({
     selectedTemplateId,
     setSelectedTemplateId,
     setModel,
-    routingGoal,
-    setRoutingGoal,
-    routingTask,
-    setRoutingTask,
     setExtendedThinking,
     setThinkingBudget,
     setTopK,
@@ -850,38 +846,20 @@ export function PlaygroundClient({
                 isResponsesMode={isResponsesMode}
               />
 
-              {/* Routing controls — shown only for the "auto" pseudo-model in
-                  Chat mode (matches the dropdown, which hides "auto" in Responses). */}
+              {/* Routing for the "auto" pseudo-model is driven by the org's
+                  Feature Routing Policies. Add a `feature` metadata tag below to
+                  select a policy; with none, the org's default policy applies. */}
               {model === "auto" && !isResponsesMode && (
-                <div className="mt-1.5 flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Routing Goal
-                    </label>
-                    <Select value={routingGoal} onValueChange={(v) => setRoutingGoal(v as RoutingGoal)}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ROUTING_GOALS.map((g) => (
-                          <SelectItem key={g} value={g}>
-                            {g}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Task <span className="normal-case text-muted-foreground/70">(optional)</span>
-                    </label>
-                    <Input
-                      value={routingTask}
-                      onChange={(e) => setRoutingTask(e.target.value)}
-                      maxLength={200}
-                      placeholder="e.g. code_generation"
-                    />
-                  </div>
+                <div className="mt-1.5 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                  Routing is set by your{" "}
+                  <a
+                    href="/dashboard/routing-policies"
+                    className="font-medium text-brand-strong hover:underline"
+                  >
+                    Feature Routing Policies
+                  </a>
+                  . Add a <code className="font-mono">feature</code> metadata tag
+                  to pick one; otherwise the default policy applies.
                 </div>
               )}
             </div>

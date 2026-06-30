@@ -37,7 +37,7 @@ import {
   type BudgetSettings,
   type EnforcementPolicy,
 } from "@/lib/validations/budget";
-import type { CatalogModel } from "../routing-rules/create-rule-dialog";
+import type { CatalogModel } from "../routing-policies/types";
 import { saveBudget } from "./actions";
 
 const POLICY_OPTIONS: {

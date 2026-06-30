@@ -61,10 +61,10 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
       },
       {
         label: "Intelligent Routing",
-        href: "/dashboard/routing-rules",
+        href: "/dashboard/routing-policies",
         icon: Workflow,
         adminOnly: true,
-        description: "IF → THEN overrides for model: auto",
+        description: "Feature routing policies for model: auto",
       },
       {
         label: "Guardrails",

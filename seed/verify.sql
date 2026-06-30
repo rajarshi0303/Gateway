@@ -13,7 +13,7 @@ union all select 'gateway_api_keys',      count(*) from public.gateway_api_keys 
 union all select 'request_logs',          count(*) from public.request_logs where clerk_org_id = :org
 union all select 'request_log_payloads',  count(*) from public.request_log_payloads p join public.request_logs r on r.id = p.request_log_id where r.clerk_org_id = :org
 union all select 'prompt_templates',      count(*) from public.prompt_templates where clerk_org_id = :org
-union all select 'routing_rules',         count(*) from public.routing_rules where clerk_org_id = :org
+union all select 'feature_routing_policies', count(*) from public.feature_routing_policies where clerk_org_id = :org
 union all select 'org_guardrails',        count(*) from public.org_guardrails where clerk_org_id = :org
 union all select 'guardrail_violations',  count(*) from public.guardrail_violations where clerk_org_id = :org
 union all select 'org_budgets',           count(*) from public.org_budgets where clerk_org_id = :org
