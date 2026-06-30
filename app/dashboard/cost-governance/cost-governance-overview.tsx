@@ -10,13 +10,6 @@ import {
 } from "lucide-react";
 
 import { StatCard } from "@/components/dashboard/stat-card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
-} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   ENFORCEMENT_POLICY_LABELS,
@@ -40,7 +33,7 @@ export function headerBadge(
   settings: BudgetSettings,
   status: BudgetStatus,
 ): { label: string; variant?: "live" } {
-  if (!settings.enabled) return { label: "Enforcement off" };
+  if (!settings.enabled) return { label: "Enforcement inactive" };
   const pct = status.usagePercent ?? 0;
   if (status.overBudget) {
     return { label: "Over budget", variant: "live" };
@@ -52,36 +45,6 @@ export function headerBadge(
     label: `${Math.round(pct)}% used · ${ENFORCEMENT_POLICY_LABELS[settings.enforcement_policy]}`,
     variant: "live",
   };
-}
-
-export function CostGovernanceSetupBanner() {
-  return (
-    <Card className="rounded-lg gap-0 py-0 shadow-sm">
-      <CardContent className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
-            <CircleDollarSign className="size-4" />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <CardTitle className="text-sm">
-              Enable budget enforcement to protect spend at scale
-            </CardTitle>
-            <CardDescription className="text-xs leading-relaxed">
-              Without enforcement, every request passes through unchecked — no
-              monthly caps, threshold alerts, or over-budget policies are applied.
-            </CardDescription>
-          </div>
-        </div>
-        <Badge
-          variant="outline"
-          className="shrink-0 gap-2 border-dashed px-3 py-1.5 text-xs font-medium text-muted-foreground"
-        >
-          <span className="size-1.5 rounded-full bg-amber-500" />
-          Enforcement inactive
-        </Badge>
-      </CardContent>
-    </Card>
-  );
 }
 
 export function CostGovernanceOverview({

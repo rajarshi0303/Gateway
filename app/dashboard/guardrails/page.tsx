@@ -1,12 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import {
   guardrailSettingsSchema,
   type GuardrailSettings,
   type GuardrailViolationStats,
 } from "@/lib/validations/guardrails";
+import { headerBadge } from "./guardrails-overview";
 import { GuardrailsShell } from "./guardrails-shell";
 
 const EMPTY_SETTINGS: GuardrailSettings = { enabled: false, config: {} };
@@ -54,6 +57,13 @@ export default async function GuardrailsPage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
+      <DashboardPageHeader
+        icon={ShieldCheck}
+        title="Guardrails"
+        description="PII screening, prompt injection detection, and token limits for your organization"
+        badge={headerBadge(settings)}
+      />
+
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-6 py-8 sm:px-8">
           {error ? (

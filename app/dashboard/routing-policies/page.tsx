@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { Workflow } from "lucide-react";
 
-import { RoutingPoliciesToolbar } from "@/components/dashboard/routing-policies-toolbar";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import { PolicyFormDialog } from "./policy-form-dialog";
 import {
@@ -59,11 +60,16 @@ async function fetchRoutingData(): Promise<{
   }
 }
 
-function toolbarStatusLabel(rows: RoutingPolicyRow[]) {
+function headerBadge(rows: RoutingPolicyRow[]) {
   const enabled = rows.filter((r) => r.enabled).length;
-  if (rows.length === 0) return "No policies yet";
-  if (enabled > 0) return `${enabled} active · ${rows.length} total`;
-  return `${rows.length} policies · all disabled`;
+  if (rows.length === 0) return { label: "No policies yet" };
+  if (enabled > 0) {
+    return {
+      label: `${enabled} active · ${rows.length} total`,
+      variant: "live" as const,
+    };
+  }
+  return { label: `${rows.length} policies · all disabled` };
 }
 
 export default async function RoutingPoliciesPage() {
@@ -77,8 +83,11 @@ export default async function RoutingPoliciesPage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <RoutingPoliciesToolbar
-        statusLabel={toolbarStatusLabel(rows)}
+      <DashboardPageHeader
+        icon={Workflow}
+        title="Intelligent routing"
+        description="Feature-based routing with preferred and pinned models for auto requests"
+        badge={headerBadge(rows)}
         actions={
           <PolicyFormDialog
             catalog={catalog}
@@ -102,19 +111,7 @@ export default async function RoutingPoliciesPage() {
                 <RoutingPoliciesDefaultPrompt catalog={catalog} />
               ) : null}
 
-              <section className="flex flex-col gap-3">
-                <div className="flex items-center gap-2.5 px-1">
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                    Your policies
-                  </h2>
-                  {hasPolicies ? (
-                    <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {rows.length}
-                    </span>
-                  ) : null}
-                </div>
-                <RoutingPoliciesTable rows={rows} catalog={catalog} />
-              </section>
+              <RoutingPoliciesTable rows={rows} catalog={catalog} />
             </>
           )}
         </div>

@@ -1,6 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { CircleDollarSign } from "lucide-react";
 
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -8,6 +10,7 @@ import {
   type BudgetResponse,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-policies/types";
+import { headerBadge } from "./cost-governance-overview";
 import { CostGovernanceShell } from "./cost-governance-shell";
 
 type ProviderKeysResponse = { data: Array<{ provider: string }> };
@@ -84,6 +87,13 @@ export default async function CostGovernancePage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
+      <DashboardPageHeader
+        icon={CircleDollarSign}
+        title="Cost governance"
+        description="Monthly caps, threshold alerts, and over-budget policies for your organization"
+        badge={headerBadge(data.settings, data.status)}
+      />
+
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-6 py-8 sm:px-8">
           {error ? (

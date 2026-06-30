@@ -27,7 +27,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-import { TOOLBAR_INPUT_CLASS, TOOLBAR_SELECT_TRIGGER_CLASS } from "./filter-toolbar-primitives";
+import { DashboardFilterToolbarShell } from "./dashboard-filter-toolbar-shell";
+import {
+  TOOLBAR_INPUT_CLASS,
+  TOOLBAR_SELECT_TRIGGER_CLASS,
+} from "./filter-toolbar-primitives";
 
 export const REQUEST_LOGS_ALL = "all" as const;
 
@@ -100,9 +104,76 @@ export function RequestLogsFilterToolbar({
 }: RequestLogsFilterToolbarProps) {
   const hasActiveFilters = activeFilterCount > 0;
 
+  const filterChipsFooter = hasActiveFilters ? (
+    <>
+      <span className="mr-0.5 text-[11px] text-muted-foreground/55">
+        Filtering by
+      </span>
+      {activeProvider ? (
+        <FilterChip
+          label="Provider"
+          value={activeProvider}
+          onRemove={() =>
+            onFiltersChange((prev) => ({
+              ...prev,
+              provider: REQUEST_LOGS_ALL,
+            }))
+          }
+        />
+      ) : null}
+      {activeStatus ? (
+        <FilterChip
+          label="Status"
+          value={activeStatus}
+          onRemove={() =>
+            onFiltersChange((prev) => ({
+              ...prev,
+              status: REQUEST_LOGS_ALL,
+            }))
+          }
+        />
+      ) : null}
+      {debouncedModel ? (
+        <FilterChip
+          label="Model"
+          value={debouncedModel}
+          onRemove={() =>
+            onFiltersChange((prev) => ({ ...prev, model: "" }))
+          }
+        />
+      ) : null}
+      {filters.env ? (
+        <FilterChip
+          label="Env"
+          value={filters.env}
+          onRemove={() =>
+            onFiltersChange((prev) => ({ ...prev, env: "" }))
+          }
+        />
+      ) : null}
+      {debouncedFeature ? (
+        <FilterChip
+          label="Feature"
+          value={debouncedFeature}
+          onRemove={() =>
+            onFiltersChange((prev) => ({ ...prev, feature: "" }))
+          }
+        />
+      ) : null}
+      {debouncedCustomerUserId ? (
+        <FilterChip
+          label="Customer User ID"
+          value={debouncedCustomerUserId}
+          onRemove={() =>
+            onFiltersChange((prev) => ({ ...prev, customer_user_id: "" }))
+          }
+        />
+      ) : null}
+    </>
+  ) : undefined;
+
   return (
-    <div className="relative z-30 shrink-0 border-b border-border/50 bg-background">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-4">
+    <DashboardFilterToolbarShell footer={filterChipsFooter}>
         <div className="mr-1 flex items-center gap-2 pr-1">
           <SlidersHorizontal className="size-3.5 text-muted-foreground" />
           <span className="text-xs font-medium text-muted-foreground">
@@ -302,75 +373,6 @@ export function RequestLogsFilterToolbar({
           ) : null}
           {actions}
         </div>
-      </div>
-
-      {hasActiveFilters ? (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/40 px-3 py-2 sm:px-4">
-          <span className="mr-0.5 text-[11px] text-muted-foreground/55">
-            Filtering by
-          </span>
-          {activeProvider ? (
-            <FilterChip
-              label="Provider"
-              value={activeProvider}
-              onRemove={() =>
-                onFiltersChange((prev) => ({
-                  ...prev,
-                  provider: REQUEST_LOGS_ALL,
-                }))
-              }
-            />
-          ) : null}
-          {activeStatus ? (
-            <FilterChip
-              label="Status"
-              value={activeStatus}
-              onRemove={() =>
-                onFiltersChange((prev) => ({
-                  ...prev,
-                  status: REQUEST_LOGS_ALL,
-                }))
-              }
-            />
-          ) : null}
-          {debouncedModel ? (
-            <FilterChip
-              label="Model"
-              value={debouncedModel}
-              onRemove={() =>
-                onFiltersChange((prev) => ({ ...prev, model: "" }))
-              }
-            />
-          ) : null}
-          {filters.env ? (
-            <FilterChip
-              label="Env"
-              value={filters.env}
-              onRemove={() =>
-                onFiltersChange((prev) => ({ ...prev, env: "" }))
-              }
-            />
-          ) : null}
-          {debouncedFeature ? (
-            <FilterChip
-              label="Feature"
-              value={debouncedFeature}
-              onRemove={() =>
-                onFiltersChange((prev) => ({ ...prev, feature: "" }))
-              }
-            />
-          ) : null}
-          {debouncedCustomerUserId ? (
-            <FilterChip
-              label="Customer User ID"
-              value={debouncedCustomerUserId}
-              onRemove={() =>
-                onFiltersChange((prev) => ({ ...prev, customer_user_id: "" }))
-              }
-            />
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    </DashboardFilterToolbarShell>
   );
 }

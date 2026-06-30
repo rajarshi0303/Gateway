@@ -1,7 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { GitCompare } from "lucide-react";
 
-import { PlaygroundNavToolbar } from "@/components/dashboard/playground-nav-toolbar";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PlaygroundNavLinks } from "@/components/dashboard/playground-nav-links";
 import { CompareClient } from "./compare-client";
 import { listTemplates } from "../template-actions";
 
@@ -14,7 +16,12 @@ export default async function ComparePage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <PlaygroundNavToolbar />
+      <DashboardPageHeader
+        icon={GitCompare}
+        title="Compare models"
+        description="Run the same prompt against multiple models side by side"
+        actions={<PlaygroundNavLinks />}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div

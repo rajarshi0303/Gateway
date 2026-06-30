@@ -24,7 +24,6 @@ import {
 import { GuardrailViolationsTable } from "./violations-table";
 import {
   GuardrailsOverview,
-  GuardrailsSetupBanner,
 } from "./guardrails-overview";
 
 type TabId = "configuration" | "violations";
@@ -209,8 +208,6 @@ export function GuardrailsShell({
 
   return (
     <div className="flex flex-col gap-6">
-      {!settings.enabled ? <GuardrailsSetupBanner /> : null}
-
       <GuardrailsOverview settings={settings} stats={stats} />
 
       <Tabs

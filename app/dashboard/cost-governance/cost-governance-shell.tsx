@@ -32,7 +32,6 @@ import {
   CostGovernanceForm,
   type CostGovernanceSaveActions,
 } from "./cost-governance-form";
-import { CostGovernanceSetupBanner } from "./cost-governance-overview";
 
 type SectionId = "configuration" | "budget-overview" | "alerts-billing";
 
@@ -327,8 +326,6 @@ export function CostGovernanceShell({
 
   return (
     <div className="flex flex-col gap-6">
-      {!enabled ? <CostGovernanceSetupBanner /> : null}
-
       <Tabs
         value={activeSection}
         onValueChange={(value) => setActiveSection(value as SectionId)}

@@ -27,6 +27,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
+import { DashboardFilterToolbarShell } from "./dashboard-filter-toolbar-shell";
 import { TOOLBAR_SELECT_TRIGGER_CLASS } from "./filter-toolbar-primitives";
 
 const RANGE_OPTIONS = [
@@ -182,8 +183,7 @@ export function AnalyticsFilterToolbar({
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
 
   return (
-    <div className="relative z-30 shrink-0 border-b border-border/50 bg-background px-3 py-2.5 sm:px-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <DashboardFilterToolbarShell>
         <div className="mr-1 flex items-center gap-2 pr-1">
           <SlidersHorizontal className="size-3.5 text-muted-foreground" />
           <span className="text-xs font-medium text-muted-foreground">
@@ -265,8 +265,7 @@ export function AnalyticsFilterToolbar({
             </SelectContent>
           </Select>
         </div>
-      </div>
-    </div>
+    </DashboardFilterToolbarShell>
   );
 }
 
