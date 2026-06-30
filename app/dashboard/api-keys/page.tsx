@@ -6,8 +6,6 @@ import { ApiKeysToolbar } from "@/components/dashboard/api-keys-toolbar";
 import { backend, BackendError } from "@/lib/backend/client";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { ApiKeysTable, type ApiKeyRow } from "./api-keys-table";
-import { ApiKeysSetupBanner } from "./api-keys-overview";
-import { ApiKeysQuickStart } from "./api-keys-quick-start";
 import { ApiKeysSecurityPanel } from "./api-keys-security";
 
 type BackendListResponse = {
@@ -84,8 +82,6 @@ export default async function ApiKeysPage() {
             </div>
           ) : (
             <>
-              {!hasKeys && <ApiKeysSetupBanner />}
-
               <section className="flex flex-col gap-3">
                 <div className="flex items-center gap-2.5 px-1">
                   <KeyRound className="size-4 text-muted-foreground" />
@@ -101,7 +97,6 @@ export default async function ApiKeysPage() {
                 <ApiKeysTable rows={rows} />
               </section>
 
-              <ApiKeysQuickStart />
               <ApiKeysSecurityPanel />
             </>
           )}
