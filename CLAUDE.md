@@ -99,7 +99,7 @@ Required for the app to boot:
 
 ## Feature documentation
 
-`documentation/Frontend_Features.html` is a self-contained, human-readable catalog of every shipped frontend feature, grouped into four sections: **User Experience** (app shell, landing, auth/onboarding, account, team), **Platform** (API keys, provider keys, routing rules, guardrails, cost governance, cost forecast, request logs, dashboard analytics, settings), **Playground** (chat completions, responses API, settings/templates/inspect/code, compare), and **Engineering** (in-app docs, BFF API routes, frontend infrastructure).
+`documentation/Frontend_Features.html` is a self-contained, human-readable catalog of every shipped frontend feature, grouped into four sections: **User Experience** (app shell, landing, auth/onboarding, account, team), **Platform** (API keys, provider keys, routing policies, guardrails, cost governance, cost forecast, request logs, dashboard analytics, settings), **Playground** (chat completions, responses API, settings/templates/inspect/code, compare), and **Engineering** (in-app docs, BFF API routes, frontend infrastructure).
 
 **Keep it current.** This file does not auto-generate — it must be updated by hand whenever the frontend's feature surface changes. As part of the same change (not a follow-up), update it when you:
 

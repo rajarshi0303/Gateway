@@ -165,7 +165,7 @@ export const PLATFORM_LAYERS: PlatformLayer[] = [
     status: "live",
     bullets: [
       "OpenAI & Anthropic via one SDK",
-      "IF→THEN routing and model: \"auto\"",
+      "Feature Routing Policies and model: \"auto\"",
       "Guardrails, budgets, and request logs",
     ],
     icon: Route,
@@ -215,8 +215,8 @@ export const PILLARS: Pillar[] = [
     title: "Route",
     headline: "Intelligent multi-provider routing",
     bullets: [
-      "model: \"auto\" with cheapest, fastest, or balanced goals",
-      "IF→THEN routing rules by task type and prompt size",
+      "model: \"auto\" with Feature Routing Policies per metadata.feature",
+      "Per-policy goals, capabilities, preferences, and input-token rules",
       "Retries, fallbacks, and circuit breaker on unhealthy providers",
     ],
     href: "/docs",
@@ -259,7 +259,7 @@ export type BentoFeature = {
 export const BENTO_FEATURES: BentoFeature[] = [
   {
     title: "Intelligent routing",
-    description: "model: \"auto\" with IF→THEN rules — right model per request without hardcoding.",
+    description: "model: \"auto\" — dashboard Feature Routing Policies pick the model from metadata.feature.",
     icon: GitBranch,
     large: true,
     status: "live",
@@ -341,8 +341,8 @@ export const RELIABILITY_ITEMS = [
 ] as const;
 
 export const ROUTING_ITEMS = [
-  "Routing goals: cheapest, fastest, best_quality, balanced",
-  "IF→THEN rules override auto-routing by context",
+  "Per-feature policies: goal, capabilities, preferences, input-token rules",
+  "metadata.feature selects the policy; default policy when none matches",
   "Circuit breaker skips unhealthy providers for 5 minutes",
   "model: \"auto\" lets the gateway decide per request",
 ] as const;

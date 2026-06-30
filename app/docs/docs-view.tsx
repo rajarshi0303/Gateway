@@ -808,8 +808,9 @@ export function DocsView() {
           </FeatureItem>
           <FeatureItem title="Model selection">
             Pick any model from connected providers, or use{" "}
-            <strong>Auto (Intelligent Routing)</strong> with goals like balanced,
-            cheapest, fastest, or best quality.
+            <strong>Auto (Intelligent Routing)</strong> — resolved by your
+            org&apos;s Feature Routing Policies (set a <code className="font-mono">feature</code>{" "}
+            metadata tag to select one).
           </FeatureItem>
           <FeatureItem title="Capabilities">
             Attach images (URL or upload), define tools, choose structured output

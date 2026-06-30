@@ -90,7 +90,7 @@ async function verify(pool) {
      union all select 'budget_periods',       count(*)::int from public.budget_periods       where clerk_org_id = $1
      union all select 'budget_actions',       count(*)::int from public.budget_actions       where clerk_org_id = $1
      union all select 'cost_forecasts',       count(*)::int from public.cost_forecasts       where clerk_org_id = $1
-     union all select 'routing_rules',        count(*)::int from public.routing_rules        where clerk_org_id = $1
+     union all select 'feature_routing_policies', count(*)::int from public.feature_routing_policies where clerk_org_id = $1
      union all select 'prompt_templates',     count(*)::int from public.prompt_templates     where clerk_org_id = $1
      union all select 'gateway_api_keys',     count(*)::int from public.gateway_api_keys     where clerk_org_id = $1
      union all select 'provider_keys',        count(*)::int from public.provider_keys        where clerk_org_id = $1

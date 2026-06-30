@@ -72,7 +72,7 @@ export type RequestLog = {
   // Intelligent-routing decision (backend migration 020). Populated only when
   // the caller sent model: "auto". requested_model is what they asked for
   // ("auto"); the resolved provider/model are the provider/model fields above.
-  // routing_goal is "rule" when an org rule matched, else the applied goal.
+  // routing_goal is the applied policy goal (or input_token / budget_fallback).
   requested_model: string | null;
   routing_goal: string | null;
   routing_reason: string | null;
@@ -205,9 +205,8 @@ function latencyTone(ms: number): string {
   return "text-muted-foreground";
 }
 
-// Routing decision for model: "auto" requests. A "rule" match is highlighted
-// (brand), a goal-based decision is neutral. The reason is shown on hover. Rows
-// where routing didn't run (non-"auto") render an em dash.
+// Routing decision for model: "auto" requests. The reason is shown on hover.
+// Rows where routing didn't run (non-"auto") render an em dash.
 function RoutingCell({
   requestedModel,
   goal,
@@ -219,13 +218,10 @@ function RoutingCell({
 }) {
   if (requestedModel !== "auto" || !goal) return <EmptyCell />;
 
-  const tone =
-    goal === "rule"
-      ? "border-brand-border bg-brand-subtle text-brand-strong dark:text-brand"
-      : "border-border bg-muted/40 text-foreground";
-
   const chip = (
-    <Chip className={cn("capitalize", tone)}>{goal.replace(/_/g, " ")}</Chip>
+    <Chip className="border-border bg-muted/40 capitalize text-foreground">
+      {goal.replace(/_/g, " ")}
+    </Chip>
   );
 
   if (!reason) return chip;
