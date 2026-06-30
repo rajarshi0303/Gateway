@@ -4,13 +4,10 @@ import { redirect } from "next/navigation";
 import { RoutingPoliciesToolbar } from "@/components/dashboard/routing-policies-toolbar";
 import { backend, BackendError } from "@/lib/backend/client";
 import { PolicyFormDialog } from "./policy-form-dialog";
-import { RoutingPoliciesBestPractices } from "./routing-policies-best-practices";
 import {
-  RoutingPoliciesEmptyBanner,
-  RoutingPoliciesOverview,
+  RoutingPoliciesDefaultPrompt,
   RoutingPoliciesSetupBanner,
 } from "./routing-policies-overview";
-import { RoutingPoliciesQuickStart } from "./routing-policies-quick-start";
 import { RoutingPoliciesTable } from "./routing-policies-table";
 import type { CatalogModel, RoutingPolicyRow } from "./types";
 
@@ -76,12 +73,19 @@ export default async function RoutingPoliciesPage() {
 
   const { rows, catalog, error } = await fetchRoutingData();
   const hasPolicies = rows.length > 0;
+  const hasDefaultPolicy = rows.some((r) => r.is_default);
 
   return (
     <main className="flex h-full min-h-0 flex-col">
       <RoutingPoliciesToolbar
         statusLabel={toolbarStatusLabel(rows)}
-        actions={<PolicyFormDialog catalog={catalog} />}
+        actions={
+          <PolicyFormDialog
+            catalog={catalog}
+            hasExistingDefault={rows.some((r) => r.is_default)}
+            createAs="feature"
+          />
+        }
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -94,11 +98,9 @@ export default async function RoutingPoliciesPage() {
             <>
               <RoutingPoliciesSetupBanner catalogSize={catalog.length} />
 
-              {hasPolicies ? (
-                <RoutingPoliciesOverview rows={rows} catalog={catalog} />
-              ) : (
-                <RoutingPoliciesEmptyBanner />
-              )}
+              {hasPolicies && !hasDefaultPolicy ? (
+                <RoutingPoliciesDefaultPrompt catalog={catalog} />
+              ) : null}
 
               <section className="flex flex-col gap-3">
                 <div className="flex items-center gap-2.5 px-1">
@@ -113,9 +115,6 @@ export default async function RoutingPoliciesPage() {
                 </div>
                 <RoutingPoliciesTable rows={rows} catalog={catalog} />
               </section>
-
-              <RoutingPoliciesQuickStart />
-              <RoutingPoliciesBestPractices />
             </>
           )}
         </div>

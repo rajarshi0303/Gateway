@@ -1,18 +1,30 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Check, ChevronDown, Plus, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Brain,
+  Check,
+  ChevronDown,
+  Code2,
+  Coins,
+  Eye,
+  GitBranch,
+  Loader2,
+  Plus,
+  Scale,
+  Search,
+  Sparkles,
+  Star,
+  Workflow,
+  Wrench,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -26,6 +38,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
   CAPABILITY_KEYS,
@@ -48,18 +68,284 @@ function toggle<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
-// Grouped model picker. Single-select (input-token target) or multi-select
-// (preferred models), driven by `selected` + `onToggle`.
+const GOAL_META: Record<
+  RoutingGoal,
+  { icon: LucideIcon; description: string }
+> = {
+  balanced: {
+    icon: Scale,
+    description: "Balance cost, latency, and capability",
+  },
+  cheapest: {
+    icon: Coins,
+    description: "Minimize spend per request",
+  },
+  fastest: {
+    icon: Zap,
+    description: "Prioritize low-latency models",
+  },
+  best_quality: {
+    icon: Sparkles,
+    description: "Prioritize the strongest models",
+  },
+};
+
+const CAPABILITY_ICONS: Record<CapabilityKey, LucideIcon> = {
+  reasoning: Brain,
+  coding: Code2,
+  vision: Eye,
+  tools: Wrench,
+};
+
+function FormSection({
+  title,
+  description,
+  badge,
+  children,
+}: {
+  title: string;
+  description?: string;
+  badge?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold tracking-tight text-foreground">
+            {title}
+          </h3>
+          {badge ? (
+            <Badge
+              variant="outline"
+              className="h-5 border-border/60 bg-muted/30 px-1.5 text-[10px] font-medium text-muted-foreground"
+            >
+              {badge}
+            </Badge>
+          ) : null}
+        </div>
+        {description ? (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+type PolicyKind = "feature" | "default";
+
+const POLICY_KIND_OPTIONS: {
+  kind: PolicyKind;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  example: string;
+}[] = [
+  {
+    kind: "feature",
+    icon: Workflow,
+    title: "Feature policy",
+    description:
+      "Applies when the request sends a matching metadata.feature value.",
+    example: 'feature: "chat" → this policy',
+  },
+  {
+    kind: "default",
+    icon: Star,
+    title: "Default policy",
+    description:
+      "Catch-all when no feature is sent, or no feature policy matches.",
+    example: "Unknown features → this policy",
+  },
+];
+
+function PolicyTypePicker({
+  value,
+  onChange,
+}: {
+  value: PolicyKind;
+  onChange: (kind: PolicyKind) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {POLICY_KIND_OPTIONS.map((opt) => {
+        const Icon = opt.icon;
+        const selected = value === opt.kind;
+        const isDefaultOption = opt.kind === "default";
+
+        return (
+          <button
+            key={opt.kind}
+            type="button"
+            onClick={() => onChange(opt.kind)}
+            className={cn(
+              "relative flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-all",
+              selected
+                ? "border-brand-border/70 bg-brand-subtle/40 ring-1 ring-brand-border/30"
+                : "border-border/60 bg-card hover:border-border hover:bg-muted/20",
+            )}
+          >
+            {selected ? (
+              <span className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-brand text-background">
+                <Check className="size-3" />
+              </span>
+            ) : null}
+            <div
+              className={cn(
+                "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+                selected
+                  ? isDefaultOption
+                    ? "border-amber-200/70 bg-amber-50 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400"
+                    : "border-brand-border/60 bg-brand-subtle/80 text-brand-strong"
+                  : "border-border/60 bg-muted/40 text-muted-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+            </div>
+            <div className="min-w-0 pr-6">
+              <p className="text-sm font-semibold text-foreground">{opt.title}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                {opt.description}
+              </p>
+              <p className="mt-2 rounded-md bg-muted/40 px-2 py-1 font-mono text-[10px] text-muted-foreground">
+                {opt.example}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PolicyTypeLocked({ kind }: { kind: PolicyKind }) {
+  const opt = POLICY_KIND_OPTIONS.find((o) => o.kind === kind)!;
+  const Icon = opt.icon;
+
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/20 px-4 py-3">
+      <div
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg border",
+          kind === "default"
+            ? "border-amber-200/70 bg-amber-50 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-400"
+            : "border-brand-border/60 bg-brand-subtle/60 text-brand-strong",
+        )}
+      >
+        <Icon className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold text-foreground">{opt.title}</p>
+          <Badge
+            variant="outline"
+            className="h-5 border-border/60 bg-background px-1.5 text-[10px] text-muted-foreground"
+          >
+            Cannot change
+          </Badge>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">{opt.description}</p>
+      </div>
+    </div>
+  );
+}
+
+function ToggleChip({
+  selected,
+  onClick,
+  icon: Icon,
+  label,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  icon?: LucideIcon;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-all",
+        selected
+          ? "border-brand-border/70 bg-brand-subtle/60 text-brand-strong shadow-sm"
+          : "border-border/70 bg-background text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground",
+      )}
+    >
+      {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+      {label}
+      {selected ? <Check className="size-3 shrink-0 opacity-80" /> : null}
+    </button>
+  );
+}
+
+function GoalPicker({
+  value,
+  onChange,
+}: {
+  value: RoutingGoal;
+  onChange: (goal: RoutingGoal) => void;
+}) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {ROUTING_GOALS.map((goal) => {
+        const meta = GOAL_META[goal];
+        const Icon = meta.icon;
+        const selected = value === goal;
+        return (
+          <button
+            key={goal}
+            type="button"
+            onClick={() => onChange(goal)}
+            className={cn(
+              "flex items-start gap-3 rounded-xl border p-3 text-left transition-all",
+              selected
+                ? "border-brand-border/70 bg-brand-subtle/40 ring-1 ring-brand-border/30"
+                : "border-border/60 bg-card hover:border-border hover:bg-muted/20",
+            )}
+          >
+            <div
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-lg border",
+                selected
+                  ? "border-brand-border/60 bg-brand-subtle/80 text-brand-strong"
+                  : "border-border/60 bg-muted/40 text-muted-foreground",
+              )}
+            >
+              <Icon className="size-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">
+                {GOAL_LABELS[goal]}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                {meta.description}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function ModelPicker({
   catalog,
   selected,
   onToggle,
+  onRemove,
   placeholder,
+  single = false,
 }: {
   catalog: CatalogModel[];
   selected: string[];
   onToggle: (model: string) => void;
+  onRemove?: (model: string) => void;
   placeholder: string;
+  single?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -73,95 +359,133 @@ function ModelPicker({
         : `${selected.length} models selected`;
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) setTimeout(() => searchRef.current?.focus(), 15);
-        else setSearch("");
-      }}
-    >
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-expanded={open}
-          className={cn(
-            "flex h-9 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent px-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30",
-            selected.length === 0 && "text-muted-foreground",
-          )}
+    <div className="flex flex-col gap-2">
+      <Popover
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) setTimeout(() => searchRef.current?.focus(), 15);
+          else setSearch("");
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-expanded={open}
+            className={cn(
+              "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 text-sm transition-colors outline-none select-none hover:bg-muted/30 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+              selected.length === 0 && "text-muted-foreground",
+            )}
+          >
+            <span className="truncate font-mono text-xs">{label}</span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-(--radix-popover-trigger-width) p-0"
+          align="start"
         >
-          <span className="truncate font-mono text-xs">{label}</span>
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-        <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-          <Search className="size-3.5 shrink-0 text-muted-foreground" />
-          <input
-            ref={searchRef}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search models…"
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
+          <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
+            <Search className="size-3.5 shrink-0 text-muted-foreground" />
+            <input
+              ref={searchRef}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search models…"
+              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+          <div className="max-h-60 overflow-y-auto p-1.5">
+            {PROVIDERS.map((provider) => ({
+              provider,
+              models: catalog.filter(
+                (m) =>
+                  m.provider === provider &&
+                  (!search.trim() ||
+                    m.model
+                      .toLowerCase()
+                      .includes(search.trim().toLowerCase())),
+              ),
+            }))
+              .filter((g) => g.models.length > 0)
+              .map((g) => (
+                <div key={g.provider}>
+                  <p className="px-2 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {PROVIDER_LABELS[g.provider]}
+                  </p>
+                  {g.models.map((m) => (
+                    <button
+                      key={`${m.provider}/${m.model}`}
+                      type="button"
+                      onClick={() => {
+                        onToggle(m.model);
+                        if (single) setOpen(false);
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
+                        selected.includes(m.model) && "bg-accent/60",
+                      )}
+                    >
+                      <span className="truncate font-mono text-xs">
+                        {m.model}
+                      </span>
+                      {selected.includes(m.model) ? (
+                        <Check className="size-3.5 shrink-0 text-foreground" />
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            {catalog.length === 0 ? (
+              <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+                No models available — connect a provider key first.
+              </p>
+            ) : null}
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      {!single && selected.length > 0 && onRemove ? (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((model) => (
+            <Badge
+              key={model}
+              variant="secondary"
+              className="gap-1 rounded-md px-2 py-1 font-mono text-[11px] font-normal"
+            >
+              {model}
+              <button
+                type="button"
+                onClick={() => onRemove(model)}
+                className="rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+                aria-label={`Remove ${model}`}
+              >
+                <X className="size-3" />
+              </button>
+            </Badge>
+          ))}
         </div>
-        <div className="max-h-60 overflow-y-auto p-1">
-          {PROVIDERS.map((provider) => ({
-            provider,
-            models: catalog.filter(
-              (m) =>
-                m.provider === provider &&
-                (!search.trim() ||
-                  m.model.toLowerCase().includes(search.trim().toLowerCase())),
-            ),
-          }))
-            .filter((g) => g.models.length > 0)
-            .map((g) => (
-              <div key={g.provider}>
-                <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {PROVIDER_LABELS[g.provider]}
-                </p>
-                {g.models.map((m) => (
-                  <button
-                    key={`${m.provider}/${m.model}`}
-                    type="button"
-                    onClick={() => onToggle(m.model)}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
-                      selected.includes(m.model) && "bg-accent/50",
-                    )}
-                  >
-                    <span className="truncate font-mono text-xs">{m.model}</span>
-                    {selected.includes(m.model) && (
-                      <Check className="size-3.5 shrink-0 text-foreground" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            ))}
-          {catalog.length === 0 && (
-            <p className="px-3 py-4 text-center text-xs text-muted-foreground">
-              No models available — connect a provider key first.
-            </p>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+      ) : null}
+    </div>
   );
 }
 
 export function PolicyFormDialog({
   catalog,
   policy,
+  hasExistingDefault = false,
+  /** On create, skip the type picker and open directly as this kind. */
+  createAs,
   trigger,
   open: openProp,
   onOpenChange: onOpenChangeProp,
 }: {
   catalog: CatalogModel[];
   policy?: RoutingPolicyRow;
+  /** When true, the default-policy option is disabled for new policies. */
+  hasExistingDefault?: boolean;
+  createAs?: PolicyKind;
   trigger?: React.ReactNode;
-  // Controlled mode (used to open an edit dialog from a dropdown). When omitted
-  // the dialog manages its own open state behind the trigger.
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -171,7 +495,9 @@ export function PolicyFormDialog({
   const open = isControlled ? openProp : internalOpen;
   const [isPending, startTransition] = useTransition();
 
-  const [isDefault, setIsDefault] = useState(policy?.is_default ?? false);
+  const [isDefault, setIsDefault] = useState(
+    policy?.is_default ?? createAs === "default",
+  );
   const [feature, setFeature] = useState(policy?.feature ?? "");
   const [goal, setGoal] = useState<RoutingGoal>(policy?.goal ?? "balanced");
   const [capabilities, setCapabilities] = useState<CapabilityKey[]>(
@@ -196,7 +522,7 @@ export function PolicyFormDialog({
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
 
   function reset() {
-    setIsDefault(policy?.is_default ?? false);
+    setIsDefault(policy?.is_default ?? createAs === "default");
     setFeature(policy?.feature ?? "");
     setGoal(policy?.goal ?? "balanced");
     setCapabilities(policy?.required_capabilities ?? []);
@@ -216,13 +542,26 @@ export function PolicyFormDialog({
     if (!next) reset();
   }
 
+  const policyKind: PolicyKind = isDefault ? "default" : "feature";
+  // Only ask "what kind?" when creating and the org has no default yet — and
+  // the caller didn't already pick (toolbar = feature, banner = default).
+  const showTypePicker =
+    isEdit || (!hasExistingDefault && createAs === undefined);
+
+  function setPolicyKind(kind: PolicyKind) {
+    setIsDefault(kind === "default");
+    if (kind === "default") setFeature("");
+  }
+
   function handleSubmit() {
     if (!isDefault && feature.trim() === "") {
-      toast.error("Enter a feature name, or mark this the default policy.");
+      toast.error("Enter a feature name for this policy.");
       return;
     }
     if (tokenEnabled && (tokenValue.trim() === "" || !tokenModel)) {
-      toast.error("Set a token threshold and target model, or turn off the input-token rule.");
+      toast.error(
+        "Set a token threshold and target model, or turn off the input-token rule.",
+      );
       return;
     }
 
@@ -238,7 +577,10 @@ export function PolicyFormDialog({
         ? {
             operator: tokenOperator,
             value: Number(tokenValue),
-            action: { model: tokenModel, provider: selectedTokenModel?.provider },
+            action: {
+              model: tokenModel,
+              provider: selectedTokenModel?.provider,
+            },
           }
         : null,
       enabled,
@@ -249,7 +591,9 @@ export function PolicyFormDialog({
         ? await updateRoutingPolicy(policy!.id, input)
         : await createRoutingPolicy(input);
       if (result.ok) {
-        toast.success(isEdit ? "Routing policy updated." : "Routing policy created.");
+        toast.success(
+          isEdit ? "Routing policy updated." : "Routing policy created.",
+        );
         handleOpenChange(false);
       } else {
         toast.error(result.error);
@@ -257,240 +601,335 @@ export function PolicyFormDialog({
     });
   }
 
+  const policyTitle = isEdit
+    ? isDefault
+      ? "Edit default policy"
+      : `Edit "${policy?.feature}" policy`
+    : isDefault
+      ? "New default policy"
+      : "New feature policy";
+
+  const headerHint = isDefault
+    ? "Applies to every auto request with no matching feature policy — one per organization."
+    : "Applies only when metadata.feature matches the name you define below.";
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {!isControlled && (
-        <DialogTrigger asChild>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      {!isControlled ? (
+        <SheetTrigger asChild>
           {trigger ?? (
-            <Button size="sm">
+            <Button size="sm" className="gap-1.5 shadow-sm">
               <Plus className="size-4" />
-              New policy
+              {createAs === "default" ? "Set default policy" : "New feature policy"}
             </Button>
           )}
-        </DialogTrigger>
-      )}
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? "Edit routing policy" : "New routing policy"}
-          </DialogTitle>
-          <DialogDescription>
-            Routing strategy for <code>model: &quot;auto&quot;</code> requests. A
-            request&apos;s <code>metadata.feature</code> selects its policy; the
-            default policy applies when no feature matches.
-          </DialogDescription>
-        </DialogHeader>
+        </SheetTrigger>
+      ) : null}
+      <SheetContent
+        showCloseButton
+        className="flex w-full flex-col gap-0 overflow-hidden p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
+      >
+        <SheetTitle className="sr-only">{policyTitle}</SheetTitle>
+        <SheetDescription className="sr-only">
+          Configure intelligent routing for model auto requests.
+        </SheetDescription>
 
-        <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto px-1">
-          {/* Feature / default */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">Feature</label>
-            {/* The default policy is unique per org and has no feature name. */}
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={isDefault}
-                disabled={isEdit && policy?.is_default}
-                onChange={(e) => setIsDefault(e.target.checked)}
-                className="size-4 rounded border-input accent-brand"
-              />
-              Default routing policy (used when no feature matches)
-            </label>
-            {!isDefault && (
-              <Input
-                value={feature}
-                onChange={(e) => setFeature(e.target.value)}
-                placeholder="chat"
-                className="mt-1"
-              />
-            )}
-          </div>
-
-          {/* Goal */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">Goal</label>
-            <Select value={goal} onValueChange={(v) => setGoal(v as RoutingGoal)}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ROUTING_GOALS.map((g) => (
-                  <SelectItem key={g} value={g}>
-                    {GOAL_LABELS[g]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              How candidate models are ranked once capabilities and preferences are applied.
-            </p>
-          </div>
-
-          {/* Required capabilities */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Required capabilities
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {CAPABILITY_KEYS.map((cap) => (
-                <label
-                  key={cap}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
-                    capabilities.includes(cap)
-                      ? "border-brand-border/70 bg-brand-subtle/50 text-brand-strong"
-                      : "border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={capabilities.includes(cap)}
-                    onChange={() => setCapabilities((c) => toggle(c, cap))}
-                    className="size-3.5 rounded border-input accent-brand"
-                  />
-                  {CAPABILITY_LABELS[cap]}
-                </label>
-              ))}
+        {/* Header */}
+        <div className="relative shrink-0 border-b border-border/60 bg-linear-to-b from-brand-subtle/30 to-transparent px-6 py-5 dark:from-brand-subtle/10">
+          <div className="flex items-start gap-4 pr-8">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-subtle/60 text-brand-strong shadow-sm">
+              <GitBranch className="size-5" />
             </div>
-            <p className="text-xs text-muted-foreground">
-              A model must support every selected capability to be eligible.
-            </p>
-          </div>
-
-          {/* Preferred providers */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Preferred providers
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {PROVIDERS.map((p) => (
-                <label
-                  key={p}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors",
-                    providers.includes(p)
-                      ? "border-brand-border/70 bg-brand-subtle/50 text-brand-strong"
-                      : "border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/40",
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={providers.includes(p)}
-                    onChange={() => setProviders((c) => toggle(c, p))}
-                    className="size-3.5 rounded border-input accent-brand"
-                  />
-                  {PROVIDER_LABELS[p]}
-                </label>
-              ))}
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-lg font-semibold tracking-tight text-foreground">
+                {policyTitle}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {headerHint}
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Soft preference — used when at least one preferred provider is available.
-            </p>
           </div>
 
-          {/* Preferred models */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-              Preferred models
-            </label>
-            <ModelPicker
-              catalog={catalog}
-              selected={preferredModels}
-              onToggle={(m) => setPreferredModels((c) => toggle(c, m))}
-              placeholder="Any model"
-            />
-            <p className="text-xs text-muted-foreground">
-              Soft preference — narrows to these models when one is eligible.
-            </p>
-          </div>
-
-          {/* Input-token rule */}
-          <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-3">
-            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
-              <input
-                type="checkbox"
-                checked={tokenEnabled}
-                onChange={(e) => setTokenEnabled(e.target.checked)}
-                className="size-4 rounded border-input accent-brand"
-              />
-              Route large inputs to a specific model
-            </label>
-            {tokenEnabled && (
-              <>
-                <div className="flex gap-2">
-                  <span className="flex h-9 items-center text-xs text-muted-foreground">
-                    Input tokens
-                  </span>
-                  <Select
-                    value={tokenOperator}
-                    onValueChange={(v) => setTokenOperator(v as PolicyOperator)}
-                  >
-                    <SelectTrigger className="w-20">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {POLICY_OPERATORS.map((op) => (
-                        <SelectItem key={op} value={op}>
-                          {OPERATOR_LABELS[op]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    value={tokenValue}
-                    onChange={(e) => setTokenValue(e.target.value)}
-                    placeholder="50000"
-                    className="flex-1"
-                  />
-                </div>
-                <ModelPicker
-                  catalog={catalog}
-                  selected={tokenModel ? [tokenModel] : []}
-                  onToggle={(m) => setTokenModel((cur) => (cur === m ? "" : m))}
-                  placeholder="Select a target model"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Pins this model when the estimated input size matches — overrides the goal.
-                </p>
-              </>
-            )}
-          </div>
-
-          {/* Enabled */}
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
-            <input
-              type="checkbox"
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card/80 px-4 py-3 shadow-sm backdrop-blur-sm">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">
+                Policy status
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {enabled
+                  ? "Active — the router will use this policy"
+                  : "Disabled — requests skip this policy"}
+              </p>
+            </div>
+            <Switch
               checked={enabled}
-              onChange={(e) => setEnabled(e.target.checked)}
-              className="size-4 rounded border-input accent-brand"
+              onCheckedChange={setEnabled}
+              aria-label="Enable policy"
             />
-            Enabled
-          </label>
+          </div>
         </div>
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => handleOpenChange(false)}
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-          <Button type="button" onClick={handleSubmit} disabled={isPending}>
-            {isPending
-              ? isEdit
-                ? "Saving…"
-                : "Creating…"
-              : isEdit
-                ? "Save policy"
-                : "Create policy"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        {/* Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+          <div className="flex flex-col gap-8">
+            {showTypePicker ? (
+              <FormSection
+                title={isEdit ? "Policy type" : "What kind of policy?"}
+                description={
+                  isEdit
+                    ? "Policy type is fixed after creation."
+                    : "Choose whether this policy targets a specific feature or acts as your organization-wide fallback."
+                }
+                badge={isEdit ? undefined : "Step 1"}
+              >
+                {isEdit ? (
+                  <PolicyTypeLocked kind={policyKind} />
+                ) : (
+                  <PolicyTypePicker
+                    value={policyKind}
+                    onChange={setPolicyKind}
+                  />
+                )}
+              </FormSection>
+            ) : null}
+
+            {!isDefault ? (
+              <FormSection
+                title="Feature name"
+                description="Must exactly match the metadata.feature value your application sends."
+                badge={!isEdit && showTypePicker ? "Step 2" : undefined}
+              >
+                <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card p-4 shadow-sm">
+                  <label
+                    htmlFor="policy-feature"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Feature identifier
+                  </label>
+                  <Input
+                    id="policy-feature"
+                    value={feature}
+                    onChange={(e) => setFeature(e.target.value)}
+                    placeholder="e.g. chat, summarization, codegen"
+                    className="h-10 border-border/60 bg-muted/20 font-mono text-sm"
+                  />
+                  <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-3 py-2.5">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                      SDK example
+                    </p>
+                    <code className="mt-1 block font-mono text-[11px] text-foreground">
+                      {`{ "model": "auto", "metadata": { "feature": "${feature.trim() || "chat"}" } }`}
+                    </code>
+                  </div>
+                </div>
+              </FormSection>
+            ) : (
+              <FormSection
+                title="Fallback behavior"
+                description="This policy has no feature name — it catches everything else."
+                badge={!isEdit && showTypePicker ? "Step 2" : undefined}
+              >
+                <div className="rounded-xl border border-amber-200/50 bg-amber-50/50 px-4 py-3 dark:border-amber-900/40 dark:bg-amber-950/20">
+                  <p className="text-xs leading-relaxed text-amber-900 dark:text-amber-200/90">
+                    Used when a request has no{" "}
+                    <code className="font-mono">metadata.feature</code>, sends an
+                    unknown feature, or no feature policy matches. Only one
+                    default policy is allowed per organization.
+                  </p>
+                </div>
+              </FormSection>
+            )}
+
+            <FormSection
+              title="Routing goal"
+              description="How eligible models are ranked after capabilities and preferences are applied."
+            >
+              <GoalPicker value={goal} onChange={setGoal} />
+            </FormSection>
+
+            <FormSection
+              title="Model constraints"
+              description="Narrow the candidate pool. Every selected capability must be supported."
+              badge="Optional"
+            >
+              <div className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm">
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Required capabilities
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {CAPABILITY_KEYS.map((cap) => (
+                      <ToggleChip
+                        key={cap}
+                        selected={capabilities.includes(cap)}
+                        onClick={() =>
+                          setCapabilities((c) => toggle(c, cap))
+                        }
+                        icon={CAPABILITY_ICONS[cap]}
+                        label={CAPABILITY_LABELS[cap]}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-px bg-border/50" />
+
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Preferred providers
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {PROVIDERS.map((p) => (
+                      <ToggleChip
+                        key={p}
+                        selected={providers.includes(p)}
+                        onClick={() => setProviders((c) => toggle(c, p))}
+                        label={PROVIDER_LABELS[p]}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Soft preference when at least one preferred provider is
+                    available.
+                  </p>
+                </div>
+
+                <div className="h-px bg-border/50" />
+
+                <div className="flex flex-col gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Preferred models
+                  </p>
+                  <ModelPicker
+                    catalog={catalog}
+                    selected={preferredModels}
+                    onToggle={(m) => setPreferredModels((c) => toggle(c, m))}
+                    onRemove={(m) =>
+                      setPreferredModels((c) => c.filter((x) => x !== m))
+                    }
+                    placeholder="Any eligible model"
+                  />
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection
+              title="Input-size override"
+              description="Pin a specific model when estimated prompt size crosses a threshold."
+              badge="Advanced"
+            >
+              <div
+                className={cn(
+                  "overflow-hidden rounded-xl border shadow-sm transition-colors",
+                  tokenEnabled
+                    ? "border-brand-border/50 bg-brand-subtle/10"
+                    : "border-border/60 bg-card",
+                )}
+              >
+                <div className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      Route large inputs to a specific model
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Overrides the routing goal when the rule matches
+                    </p>
+                  </div>
+                  <Switch
+                    checked={tokenEnabled}
+                    onCheckedChange={setTokenEnabled}
+                    aria-label="Enable input token rule"
+                  />
+                </div>
+
+                {tokenEnabled ? (
+                  <div className="flex flex-col gap-3 border-t border-border/50 bg-muted/10 px-4 py-4">
+                    <div className="grid gap-2 sm:grid-cols-[auto_5rem_1fr] sm:items-center">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        When input tokens
+                      </span>
+                      <Select
+                        value={tokenOperator}
+                        onValueChange={(v) =>
+                          setTokenOperator(v as PolicyOperator)
+                        }
+                      >
+                        <SelectTrigger className="h-9 w-full border-border/60 bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {POLICY_OPERATORS.map((op) => (
+                            <SelectItem key={op} value={op}>
+                              {OPERATOR_LABELS[op]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={tokenValue}
+                        onChange={(e) => setTokenValue(e.target.value)}
+                        placeholder="50000"
+                        className="h-9 border-border/60 bg-background font-mono text-sm"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        Then route to
+                      </p>
+                      <ModelPicker
+                        catalog={catalog}
+                        selected={tokenModel ? [tokenModel] : []}
+                        onToggle={(m) =>
+                          setTokenModel((cur) => (cur === m ? "" : m))
+                        }
+                        placeholder="Select target model"
+                        single
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </FormSection>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border/60 bg-muted/30 px-6 py-4">
+          <p className="hidden text-[11px] text-muted-foreground sm:block">
+            Changes apply immediately to new requests.
+          </p>
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isPending}
+              className="min-w-30 gap-2"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  {isEdit ? "Saving…" : "Creating…"}
+                </>
+              ) : isEdit ? (
+                "Save policy"
+              ) : (
+                "Create policy"
+              )}
+            </Button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

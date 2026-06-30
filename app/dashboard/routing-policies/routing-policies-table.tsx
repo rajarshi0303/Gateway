@@ -3,12 +3,14 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   MoreHorizontal,
   Pencil,
   Star,
   Trash2,
   Workflow,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,39 +66,63 @@ function FeatureCell({ row }: { row: RoutingPolicyRow }) {
 }
 
 function SettingsCell({ row }: { row: RoutingPolicyRow }) {
-  const parts: string[] = [];
-  if (row.required_capabilities.length > 0) {
-    parts.push(
-      "Needs " +
-        row.required_capabilities.map((c) => CAPABILITY_LABELS[c]).join(", "),
-    );
-  }
-  if (row.preferred_providers.length > 0) {
-    parts.push(
-      "Prefers " +
-        row.preferred_providers.map((p) => PROVIDER_LABELS[p]).join(", "),
-    );
-  }
-  if (row.preferred_models.length > 0) {
-    parts.push(`Models: ${row.preferred_models.join(", ")}`);
-  }
-  if (row.input_token) {
-    parts.push(
-      `Input tokens ${OPERATOR_LABELS[row.input_token.operator]} ${row.input_token.value} → ${row.input_token.action.model}`,
-    );
-  }
+  const hasCaps = row.required_capabilities.length > 0;
+  const hasProviders = row.preferred_providers.length > 0;
+  const hasModels = row.preferred_models.length > 0;
+  const hasTokenRule = !!row.input_token;
 
-  if (parts.length === 0) {
-    return <span className="text-sm text-muted-foreground">No extra conditions</span>;
+  if (!hasCaps && !hasProviders && !hasModels && !hasTokenRule) {
+    return (
+      <span className="text-xs text-muted-foreground">Goal only — no filters</span>
+    );
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      {parts.map((p) => (
-        <span key={p} className="truncate text-xs text-muted-foreground">
-          {p}
-        </span>
+    <div className="flex min-w-0 flex-wrap gap-1.5">
+      {row.required_capabilities.map((c) => (
+        <Badge
+          key={c}
+          variant="outline"
+          className="h-5 rounded-md border-border/60 bg-muted/20 px-1.5 text-[10px] font-medium"
+        >
+          {CAPABILITY_LABELS[c]}
+        </Badge>
       ))}
+      {row.preferred_providers.map((p) => (
+        <Badge
+          key={p}
+          variant="outline"
+          className="h-5 rounded-md border-brand-border/40 bg-brand-subtle/30 px-1.5 text-[10px] font-medium text-brand-strong"
+        >
+          {PROVIDER_LABELS[p]}
+        </Badge>
+      ))}
+      {row.preferred_models.slice(0, 2).map((m) => (
+        <Badge
+          key={m}
+          variant="secondary"
+          className="h-5 max-w-36 truncate rounded-md px-1.5 font-mono text-[10px] font-normal"
+        >
+          {m}
+        </Badge>
+      ))}
+      {row.preferred_models.length > 2 ? (
+        <Badge
+          variant="secondary"
+          className="h-5 rounded-md px-1.5 text-[10px] font-medium"
+        >
+          +{row.preferred_models.length - 2} models
+        </Badge>
+      ) : null}
+      {row.input_token ? (
+        <Badge
+          variant="outline"
+          className="h-5 max-w-full truncate rounded-md border-violet-200/60 bg-violet-50 px-1.5 font-mono text-[10px] font-normal text-violet-700 dark:border-violet-900/50 dark:bg-violet-950/30 dark:text-violet-400"
+        >
+          tokens {OPERATOR_LABELS[row.input_token.operator]}{" "}
+          {row.input_token.value.toLocaleString()} → {row.input_token.action.model}
+        </Badge>
+      ) : null}
     </div>
   );
 }
@@ -128,11 +154,17 @@ function DeletePolicyDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl border border-destructive/20 bg-destructive/10 text-destructive">
+            <AlertTriangle className="size-5" />
+          </div>
           <DialogTitle>Delete this routing policy?</DialogTitle>
-          <DialogDescription>
-            Removing {name} means matching <code>model: &quot;auto&quot;</code>{" "}
+          <DialogDescription className="leading-relaxed">
+            Removing {name} means matching{" "}
+            <code className="rounded bg-muted px-1 py-px font-mono text-[11px]">
+              model: &quot;auto&quot;
+            </code>{" "}
             requests fall back to the default policy (or the balanced default).
             This cannot be undone.
           </DialogDescription>
@@ -144,7 +176,7 @@ function DeletePolicyDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            Keep policy
           </Button>
           <Button
             type="button"
@@ -163,9 +195,11 @@ function DeletePolicyDialog({
 function PolicyRowActions({
   row,
   catalog,
+  hasExistingDefault,
 }: {
   row: RoutingPolicyRow;
   catalog: CatalogModel[];
+  hasExistingDefault: boolean;
 }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -202,6 +236,7 @@ function PolicyRowActions({
         <PolicyFormDialog
           catalog={catalog}
           policy={row}
+          hasExistingDefault={hasExistingDefault}
           open={editOpen}
           onOpenChange={setEditOpen}
         />
@@ -220,6 +255,8 @@ export function RoutingPoliciesTable({
   rows: RoutingPolicyRow[];
   catalog: CatalogModel[];
 }) {
+  const hasExistingDefault = rows.some((r) => r.is_default);
+
   if (rows.length === 0) {
     return (
       <div className="relative overflow-hidden rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-16 text-center shadow-sm">
@@ -239,7 +276,26 @@ export function RoutingPoliciesTable({
               per-feature policy to take control.
             </p>
           </div>
-          <PolicyFormDialog catalog={catalog} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <PolicyFormDialog
+              catalog={catalog}
+              hasExistingDefault={hasExistingDefault}
+              createAs="feature"
+            />
+            {!hasExistingDefault ? (
+              <PolicyFormDialog
+                catalog={catalog}
+                hasExistingDefault={false}
+                createAs="default"
+                trigger={
+                  <Button variant="outline" size="sm" className="gap-1.5">
+                    <Star className="size-4" />
+                    Set default policy
+                  </Button>
+                }
+              />
+            ) : null}
+          </div>
         </div>
       </div>
     );
@@ -285,7 +341,11 @@ export function RoutingPoliciesTable({
             />
           </TableCell>
           <TableCell className={cn(governanceTableCellClass, "text-right")}>
-            <PolicyRowActions row={row} catalog={catalog} />
+            <PolicyRowActions
+              row={row}
+              catalog={catalog}
+              hasExistingDefault={hasExistingDefault}
+            />
           </TableCell>
         </GovernanceDataRow>
       ))}
