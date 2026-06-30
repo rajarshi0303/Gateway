@@ -68,6 +68,11 @@ function toggle<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
 
+function connectedProvidersFromCatalog(catalog: CatalogModel[]): Provider[] {
+  const connected = new Set(catalog.map((m) => m.provider));
+  return PROVIDERS.filter((p) => connected.has(p));
+}
+
 const GOAL_META: Record<
   RoutingGoal,
   { icon: LucideIcon; description: string }
@@ -361,6 +366,7 @@ function ModelPicker({
   return (
     <div className="flex flex-col gap-2">
       <Popover
+        modal
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
@@ -384,6 +390,8 @@ function ModelPicker({
         <PopoverContent
           className="w-(--radix-popover-trigger-width) p-0"
           align="start"
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
         >
           <div className="flex items-center gap-2 border-b border-border/60 px-3 py-2.5">
             <Search className="size-3.5 shrink-0 text-muted-foreground" />
@@ -395,7 +403,7 @@ function ModelPicker({
               className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <div className="max-h-60 overflow-y-auto p-1.5">
+          <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
             {PROVIDERS.map((provider) => ({
               provider,
               models: catalog.filter(
@@ -543,6 +551,7 @@ export function PolicyFormDialog({
   }
 
   const policyKind: PolicyKind = isDefault ? "default" : "feature";
+  const connectedProviders = connectedProvidersFromCatalog(catalog);
   // Only ask "what kind?" when creating and the org has no default yet — and
   // the caller didn't already pick (toolbar = feature, banner = default).
   const showTypePicker =
@@ -571,7 +580,9 @@ export function PolicyFormDialog({
       is_default: isDefault,
       goal,
       required_capabilities: capabilities,
-      preferred_providers: providers,
+      preferred_providers: providers.filter((p) =>
+        connectedProviders.includes(p),
+      ),
       preferred_models: preferredModels,
       input_token: tokenEnabled
         ? {
@@ -713,14 +724,6 @@ export function PolicyFormDialog({
                     placeholder="e.g. chat, summarization, codegen"
                     className="h-10 border-border/60 bg-muted/20 font-mono text-sm"
                   />
-                  <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-3 py-2.5">
-                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                      SDK example
-                    </p>
-                    <code className="mt-1 block font-mono text-[11px] text-foreground">
-                      {`{ "model": "auto", "metadata": { "feature": "${feature.trim() || "chat"}" } }`}
-                    </code>
-                  </div>
                 </div>
               </FormSection>
             ) : (
@@ -778,16 +781,22 @@ export function PolicyFormDialog({
                   <p className="text-xs font-medium text-muted-foreground">
                     Preferred providers
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    {PROVIDERS.map((p) => (
-                      <ToggleChip
-                        key={p}
-                        selected={providers.includes(p)}
-                        onClick={() => setProviders((c) => toggle(c, p))}
-                        label={PROVIDER_LABELS[p]}
-                      />
-                    ))}
-                  </div>
+                  {connectedProviders.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {connectedProviders.map((p) => (
+                        <ToggleChip
+                          key={p}
+                          selected={providers.includes(p)}
+                          onClick={() => setProviders((c) => toggle(c, p))}
+                          label={PROVIDER_LABELS[p]}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      No providers connected — add a provider key first.
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted-foreground">
                     Soft preference when at least one preferred provider is
                     available.

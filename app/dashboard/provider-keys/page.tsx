@@ -9,7 +9,6 @@ import {
   type ProviderKeyRow,
 } from "./provider-keys-cards";
 import { fetchProviderUsage } from "./fetch-provider-usage";
-import { ProviderKeysSetupBanner } from "./provider-keys-overview";
 import { ProviderKeysSecurityPanel } from "./provider-keys-security";
 import { currentMonthLabel } from "./provider-usage-types";
 
@@ -97,10 +96,6 @@ export default async function ProviderKeysPage() {
               </div>
             ) : null}
 
-            <ProviderKeysSetupBanner
-              connectedCount={connectedCount}
-              totalProviders={PROVIDER_ORDER.length}
-            />
             <ProviderKeysCards
               providers={providers}
               usageByProvider={usage}
