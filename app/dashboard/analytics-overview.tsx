@@ -70,8 +70,10 @@ async function fetchAnalytics(
 
 export function AnalyticsOverview({
   budgetSlot,
+  anomalySlot,
 }: {
   budgetSlot?: React.ReactNode;
+  anomalySlot?: React.ReactNode;
 }) {
   const [range, setRange] = useState<RangeKey>("7d");
   const [filters, setFilters] = useState<Filters>({});
@@ -98,6 +100,7 @@ export function AnalyticsOverview({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
         {budgetSlot}
+        {anomalySlot}
 
         {isError ? (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">

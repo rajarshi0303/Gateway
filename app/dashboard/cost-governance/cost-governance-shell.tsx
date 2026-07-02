@@ -6,6 +6,7 @@ import {
   BarChart3,
   CircleDollarSign,
   Save,
+  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,16 +25,22 @@ import type {
   BudgetAction,
   BudgetSettings,
   BudgetStatus,
+  CostAnomaly,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-policies/types";
 import { AlertsBillingPanel } from "./alerts-billing-panel";
 import { BudgetOverviewPanel } from "./budget-overview-panel";
+import { RecentAnomalies } from "./recent-anomalies";
 import {
   CostGovernanceForm,
   type CostGovernanceSaveActions,
 } from "./cost-governance-form";
 
-type SectionId = "configuration" | "budget-overview" | "alerts-billing";
+type SectionId =
+  | "configuration"
+  | "budget-overview"
+  | "alerts-billing"
+  | "anomalies";
 
 type NavItem = {
   id: SectionId;
@@ -46,6 +53,7 @@ const BARE_SECTIONS: SectionId[] = [
   "configuration",
   "budget-overview",
   "alerts-billing",
+  "anomalies",
 ];
 
 const NAV_ITEMS: NavItem[] = [
@@ -69,6 +77,13 @@ const NAV_ITEMS: NavItem[] = [
     title: "Alerts & billing",
     description:
       "Threshold alerts, enforcement events, and historical spend by billing period.",
+  },
+  {
+    id: "anomalies",
+    icon: TriangleAlert,
+    title: "Anomaly detection",
+    description:
+      "Flag days whose spend spikes above your typical daily average, and review detected anomalies.",
   },
 ];
 
@@ -273,11 +288,13 @@ export function CostGovernanceShell({
   settings,
   status,
   recentActions,
+  recentAnomalies,
   catalog,
 }: {
   settings: BudgetSettings;
   status: BudgetStatus;
   recentActions: BudgetAction[];
+  recentAnomalies: CostAnomaly[];
   catalog: CatalogModel[];
 }) {
   const enabled = settings.enabled;
@@ -319,6 +336,8 @@ export function CostGovernanceShell({
             enabled={enabled}
           />
         );
+      case "anomalies":
+        return <RecentAnomalies anomalies={recentAnomalies} embedded />;
       default:
         return null;
     }

@@ -23,6 +23,9 @@ const EMPTY: BudgetResponse = {
     alert_thresholds: [80, 90, 100],
     fallback_provider: null,
     fallback_model: null,
+    anomaly_enabled: false,
+    anomaly_threshold_multiplier: 3,
+    anomaly_min_daily_spend_usd: 1,
   },
   status: {
     periodStart: "",
@@ -34,6 +37,7 @@ const EMPTY: BudgetResponse = {
     policy: "notify_only",
   },
   recentActions: [],
+  recentAnomalies: [],
 };
 
 async function fetchBudget(): Promise<{ data: BudgetResponse; error: string | null }> {
@@ -105,6 +109,7 @@ export default async function CostGovernancePage() {
               settings={data.settings}
               status={data.status}
               recentActions={data.recentActions}
+              recentAnomalies={data.recentAnomalies}
               catalog={catalog}
             />
           )}
