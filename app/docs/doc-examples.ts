@@ -330,6 +330,34 @@ await openai.chat.completions.create({
       language: "text",
     },
   },
+  "what-if": {
+    setup: {
+      title: "Setup",
+      description:
+        "The calculator groups traffic by feature, so tag your requests with a metadata.feature label. Requests without it won't appear in the feature picker.",
+      code: `${CLIENT}
+
+await openai.chat.completions.create({
+  model: "gpt-5",
+  messages: [{ role: "user", content: "Summarize this ticket…" }],
+  // @ts-expect-error — gateway passthrough metadata
+  metadata: { feature: "chat" },
+});`,
+      language: "typescript",
+    },
+    usage: {
+      title: "Usage",
+      description:
+        "Open the What-if calculator tab in Cost Governance and choose a range, feature, current model, and target model. It reprices your logged traffic at the target's rates — no code or live-traffic changes.",
+      code: `Dashboard → Cost Governance → What-if calculator
+  → Range: This month
+  → Feature: chat
+  → Current model: gpt-5
+  → Switch to: gpt-4.1-mini
+  → Result: Actual $3,752 · Projected $511 · Savings $3,241`,
+      language: "text",
+    },
+  },
   responses: {
     setup: {
       title: "Setup",

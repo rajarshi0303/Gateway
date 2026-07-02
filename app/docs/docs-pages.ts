@@ -189,6 +189,12 @@ export const DOC_PAGES: DocPageMeta[] = [
     section: "governance",
     group: "Cost management",
   },
+  {
+    id: "what-if",
+    label: "What-if calculator",
+    section: "governance",
+    group: "Cost management",
+  },
 
   // ── Capabilities ────────────────────────────────────────────────────────
   { id: "vision", label: "Vision", section: "capabilities", group: "Features" },

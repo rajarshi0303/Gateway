@@ -3029,6 +3029,96 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="what-if"
+        title="What-if calculator"
+        description="Estimate how much you'd save by moving a feature's traffic to a cheaper model — for example, 'if all chat traffic on GPT-5 had run on GPT-4.1 Mini, how much would we have saved this month?' It reprices your real request history against another model, without touching live traffic."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Budgets, forecasts, and anomaly detection tell you about the spend you{" "}
+          <em>have</em>. The what-if calculator helps you decide what to change: it
+          takes a slice of your past requests &mdash; one feature running on one
+          model over a time range &mdash; and reprices it at a different model&apos;s
+          rates. You see what you actually paid next to what it would have cost, so a
+          model swap becomes a number instead of a guess. It lives as the{" "}
+          <Link
+            href="/dashboard/cost-governance"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Cost Governance
+          </Link>{" "}
+          page&apos;s <span className="font-medium">What-if calculator</span> tab.
+        </p>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          What you choose
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Time range">
+            The window to simulate &mdash; last 7 / 30 / 90 days, or this month
+            (month-to-date, UTC).
+          </FeatureItem>
+          <FeatureItem title="Feature">
+            Which feature&apos;s traffic to simulate. The list is built from the{" "}
+            <code className="font-mono">feature</code> tags on your logged requests.
+          </FeatureItem>
+          <FeatureItem title="Current model">
+            The model that actually served that feature. Only models that really ran
+            for the chosen feature are offered.
+          </FeatureItem>
+          <FeatureItem title="Switch to">
+            The model to reprice against &mdash; any model in the catalog.
+          </FeatureItem>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          Reading the result
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <FeatureItem title="Actual (baseline)">
+            What you actually paid for that slice &mdash; the sum of recorded costs.
+          </FeatureItem>
+          <FeatureItem title="Projected on target">
+            What the same traffic would have cost at the target model&apos;s rates.
+          </FeatureItem>
+          <FeatureItem title="Estimated savings">
+            Baseline minus projected. If the target is more expensive it flips to{" "}
+            <span className="font-medium">extra cost</span> rather than hiding it.
+          </FeatureItem>
+        </ul>
+
+        <Callout tone="info" title="Needs feature-tagged traffic">
+          The calculator groups by the <code className="font-mono">feature</code> tag
+          you attach via request <code className="font-mono">metadata</code> (e.g.{" "}
+          <code className="font-mono">{`metadata: { feature: "chat" }`}</code>).
+          Requests without a feature tag won&apos;t show up in the picker &mdash; see{" "}
+          <Link
+            href="#metadata"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Metadata &amp; tags
+          </Link>
+          . Only successful requests are counted; a target model with no pricing
+          can&apos;t be simulated.
+        </Callout>
+
+        <Callout tone="warning" title="A directional estimate, not a quote">
+          The simulation reuses the token counts from your original requests.
+          Different models tokenize text differently, vary in how much they output,
+          cache differently, and reasoning models spend hidden reasoning tokens &mdash;
+          so treat the figure as a well-grounded estimate, not an exact bill. For
+          reasoning-model sources (o-series / GPT-5) the projected cost is slightly
+          overstated, so your real savings are likely a little higher than shown.
+        </Callout>
+
+        <Callout tone="info" title="Read-only and admin-only">
+          The calculator only reads historical logs &mdash; it never changes routing,
+          adds latency, or affects live requests. Like the rest of Cost Governance,
+          it&apos;s available to organization admins.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="vision"
         title="Vision"
         description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."

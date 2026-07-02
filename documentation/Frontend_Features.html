@@ -1066,6 +1066,8 @@
               <span class="tag">Configuration</span>
               <span class="tag">Budget &amp; Forecast</span>
               <span class="tag">Alerts &amp; Billing</span>
+              <span class="tag">Anomaly Detection</span>
+              <span class="tag">What-if Calculator</span>
             </div>
           </div>
           <ul class="feature-list">
@@ -1074,6 +1076,7 @@
             <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
             <li>Budget overview panel (live spend, usage % with color tone, projected month-end, period total)</li>
             <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
+            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
             <li>Sticky save footer; best-practices panel</li>
           </ul>
         </div>
@@ -1461,6 +1464,8 @@
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs</code></td><td>Paginated, sortable, filtered request-log list</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs/facets</code></td><td>Distinct env values for filter dropdown</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/request-logs/[id]/payload</code></td><td>Full request/response bodies on demand (org-ownership checked)</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/whatif</code></td><td>What-if model-swap cost simulation over historical logs <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/whatif/facets</code></td><td>Distinct (feature, models) pairs for the what-if dropdowns <span class="badge badge-admin">admin</span></td></tr>
             </tbody>
           </table>
         </div>

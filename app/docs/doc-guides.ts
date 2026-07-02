@@ -177,6 +177,19 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
       "Review detected spikes in the Detected anomalies feed and the main dashboard alert.",
     ],
   },
+  "what-if": {
+    what: "A cost simulator that estimates how much you'd save by re-routing a feature's traffic to a different model, using your real request history.",
+    does: [
+      "Re-prices a slice of past requests (one feature on one model) at another model's rates.",
+      "Shows what you actually paid, the projected cost on the target model, and the savings.",
+      "Reads historical logs only — no change to live traffic, latency, or routing.",
+    ],
+    how: [
+      "Open Cost Governance and go to the What-if calculator tab.",
+      "Pick a time range, a feature, the model it ran on, and the model to switch to.",
+      "Read the estimated savings; it's directional (recorded token counts are reused across models).",
+    ],
+  },
   responses: {
     what: "The OpenAI Responses API — an alternative to chat completions for OpenAI models, proxied at POST /v1/responses.",
     does: [
