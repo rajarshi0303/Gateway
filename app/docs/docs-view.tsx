@@ -2915,6 +2915,120 @@ Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="cost-anomaly"
+        title="Cost anomaly detection"
+        description="A daily check that flags days when your AI spend spikes far above normal — for example a typical $18/day organization that suddenly spends $420 (23× normal). It catches runaway loops, leaked keys, and bad deploys long before a monthly budget would notice."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Budgets watch your monthly total and the forecast predicts where the
+          month is headed &mdash; but neither reacts to a sudden one-day jump.
+          Anomaly detection fills that gap. Once a day a background sweep compares{" "}
+          <strong>yesterday&apos;s</strong> spend against your{" "}
+          <strong>typical daily spend</strong>, and when the day is a configured
+          multiple above normal it records an anomaly and emails your organization
+          admins: &ldquo;AI spending increased 23× compared to normal.&rdquo;
+        </p>
+
+        <Callout tone="info" title="Independent of your budget">
+          Anomaly detection works whether or not you&apos;ve set a monthly budget.
+          It&apos;s configured on the same{" "}
+          <Link
+            href="/dashboard/cost-governance"
+            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+          >
+            Cost Governance
+          </Link>{" "}
+          page but has its own toggle &mdash; useful even for teams that don&apos;t
+          want a hard spend cap.
+        </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          How a spike is detected
+        </h3>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          The sweep evaluates the <strong>previous complete day</strong> (a full 24
+          hours, UTC), so there are no noisy half-day readings. It compares that
+          day to a baseline and flags it when the ratio clears your threshold.
+        </p>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Typical daily spend (baseline)">
+            The average of your daily spend over the trailing 30 days, with quiet
+            days counted as $0. This is your &ldquo;normal.&rdquo;
+          </FeatureItem>
+          <FeatureItem title="Increase (the ratio)">
+            Yesterday&apos;s spend ÷ the baseline. A day is flagged when this is at
+            least your <strong>threshold multiplier</strong> (default{" "}
+            <code className="font-mono">3×</code>).
+          </FeatureItem>
+        </ul>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          Settings you control
+        </h3>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <FeatureItem title="Enable detection">
+            A single toggle on the Cost Governance page&apos;s{" "}
+            <span className="font-medium">Anomaly detection</span> section. Off by
+            default.
+          </FeatureItem>
+          <FeatureItem title="Alert threshold (× average)">
+            How many times above normal counts as an anomaly. Lower is more
+            sensitive; the default <code className="font-mono">3×</code> catches
+            real spikes without noise.
+          </FeatureItem>
+          <FeatureItem title="Minimum daily spend">
+            An absolute floor (default <code className="font-mono">$1</code>). Days
+            below it are never flagged, so a jump from $0.01 to $0.10 won&apos;t
+            alert.
+          </FeatureItem>
+        </ul>
+
+        <Callout tone="info" title="Built-in noise control">
+          Beyond the minimum-spend floor, detection also waits until you have{" "}
+          <strong>at least 7 days of usage</strong> before flagging anything &mdash;
+          so a brand-new or sporadic organization won&apos;t get false alarms while
+          its baseline is still forming.
+        </Callout>
+
+        <h3 className="mt-2 text-sm font-semibold text-foreground">
+          Where anomalies appear
+        </h3>
+        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
+          <li>
+            A <span className="font-medium">Detected anomalies</span> feed in the{" "}
+            <span className="font-medium">Anomaly detection</span> section of the
+            Cost Governance page &mdash; each row shows the day, its spend, your
+            typical daily spend, and the increase (e.g.{" "}
+            <span className="font-medium">23× normal</span>).
+          </li>
+          <li>
+            A compact alert on your <span className="font-medium">main dashboard</span>{" "}
+            surfacing the most recent spike, so you notice it without digging.
+          </li>
+          <li>
+            An <code className="font-mono">anomaly_detected</code> entry under{" "}
+            <span className="font-medium">Recent alerts &amp; actions</span>, plus an
+            email to your organization admins.
+          </li>
+        </ul>
+
+        <Callout tone="info" title="One alert per spike">
+          Each day can produce at most one anomaly. If the daily check runs more
+          than once for the same day, it won&apos;t create duplicate records or send
+          duplicate emails &mdash; you get exactly one notification per spike.
+        </Callout>
+
+        <Callout tone="warning" title="Runs once a day">
+          Detection is a daily background check on the previous complete day, not a
+          live monitor &mdash; a spike is reported the following day, not in real
+          time. Email alerts are best-effort and require your operator to have email
+          configured; detection is enabled by your gateway operator, so if nothing
+          appears the daily sweep may not be turned on for your deployment.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="vision"
         title="Vision"
         description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."

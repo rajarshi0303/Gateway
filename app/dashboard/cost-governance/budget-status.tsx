@@ -269,6 +269,13 @@ function getActionMeta(action: BudgetAction): ActionMeta {
         statusLabel: "Blocked",
         statusTone: "danger",
       };
+    case "anomaly_detected":
+      return {
+        icon: TriangleAlert,
+        label: "Anomaly detected",
+        statusLabel: "Spike",
+        statusTone: "danger",
+      };
     default:
       return {
         icon: Activity,

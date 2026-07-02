@@ -29,6 +29,11 @@ export const budgetSettingsInputSchema = z
       .max(10),
     fallback_provider: z.string().trim().min(1).nullable().optional(),
     fallback_model: z.string().trim().min(1).nullable().optional(),
+    // Cost anomaly detection — configured alongside budgets but independent of the
+    // monthly limit. Defaulted so callers that omit them stay valid.
+    anomaly_enabled: z.boolean().default(false),
+    anomaly_threshold_multiplier: z.number().min(1).max(1000).default(3),
+    anomaly_min_daily_spend_usd: z.number().min(0).max(1_000_000).default(1),
   })
   .refine((c) => !c.enabled || c.monthly_limit_usd != null, {
     message: "Set a monthly budget when budgets are enabled.",
@@ -54,6 +59,10 @@ export const budgetSettingsSchema = z.object({
   alert_thresholds: z.array(z.number()),
   fallback_provider: z.string().nullable(),
   fallback_model: z.string().nullable(),
+  // Defaulted for backward compatibility with any pre-anomaly GET response.
+  anomaly_enabled: z.boolean().default(false),
+  anomaly_threshold_multiplier: z.coerce.number().default(3),
+  anomaly_min_daily_spend_usd: z.coerce.number().default(1),
 });
 export type BudgetSettings = z.infer<typeof budgetSettingsSchema>;
 
@@ -78,10 +87,27 @@ export const budgetActionSchema = z.object({
 });
 export type BudgetAction = z.infer<typeof budgetActionSchema>;
 
+// A detected cost anomaly (data.recentAnomalies from GET /budgets). Numerics arrive
+// as strings from PostgREST via the backend, so coerce.
+export const costAnomalySchema = z.object({
+  anomaly_date: z.string(),
+  spend_usd: z.coerce.number(),
+  baseline_avg_usd: z.coerce.number(),
+  ratio: z.coerce.number().nullable(),
+  threshold_multiplier: z.coerce.number(),
+  lookback_days: z.coerce.number(),
+  days_with_data: z.coerce.number(),
+  breakdown: z.unknown().optional(),
+  created_at: z.string(),
+});
+export type CostAnomaly = z.infer<typeof costAnomalySchema>;
+
 export const budgetResponseSchema = z.object({
   settings: budgetSettingsSchema,
   status: budgetStatusSchema,
   recentActions: z.array(budgetActionSchema),
+  // Defaulted so a pre-anomaly backend response still validates.
+  recentAnomalies: z.array(costAnomalySchema).default([]),
 });
 export type BudgetResponse = z.infer<typeof budgetResponseSchema>;
 

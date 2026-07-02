@@ -7,6 +7,7 @@ import {
   DollarSign,
   ShieldAlert,
   CheckCircle2,
+  TriangleAlert,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -108,6 +109,15 @@ export function CostGovernanceForm({
       ? `${initialSettings.fallback_provider}/${initialSettings.fallback_model}`
       : "",
   );
+  const [anomalyEnabled, _setAnomalyEnabled] = useState(
+    initialSettings.anomaly_enabled,
+  );
+  const [anomalyMultiplier, _setAnomalyMultiplier] = useState(
+    initialSettings.anomaly_threshold_multiplier.toString(),
+  );
+  const [anomalyMinSpend, _setAnomalyMinSpend] = useState(
+    initialSettings.anomaly_min_daily_spend_usd.toString(),
+  );
 
   function mark<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
     return (v: T | ((prev: T) => T)) => {
@@ -120,6 +130,9 @@ export function CostGovernanceForm({
   const setPolicy = mark(_setPolicy);
   const setThresholds = mark(_setThresholds);
   const setFallbackKey = mark(_setFallbackKey);
+  const setAnomalyEnabled = mark(_setAnomalyEnabled);
+  const setAnomalyMultiplier = mark(_setAnomalyMultiplier);
+  const setAnomalyMinSpend = mark(_setAnomalyMinSpend);
 
   function addThreshold() {
     const n = Number(thresholdDraft);
@@ -169,6 +182,20 @@ export function CostGovernanceForm({
       fallbackModel = fallbackKey.slice(slash + 1);
     }
 
+    // Anomaly detection is independent of budget enforcement — validate only when on.
+    const multiplier = Number(anomalyMultiplier);
+    const minSpend = Number(anomalyMinSpend);
+    if (anomalyEnabled) {
+      if (!Number.isFinite(multiplier) || multiplier < 1) {
+        toast.error("Anomaly threshold must be at least 1× the average.");
+        return;
+      }
+      if (!Number.isFinite(minSpend) || minSpend < 0) {
+        toast.error("Minimum daily spend must be zero or more.");
+        return;
+      }
+    }
+
     startTransition(async () => {
       const result = await saveBudget({
         enabled,
@@ -177,6 +204,11 @@ export function CostGovernanceForm({
         alert_thresholds: thresholds,
         fallback_provider: fallbackProvider,
         fallback_model: fallbackModel,
+        anomaly_enabled: anomalyEnabled,
+        anomaly_threshold_multiplier:
+          Number.isFinite(multiplier) && multiplier >= 1 ? multiplier : 3,
+        anomaly_min_daily_spend_usd:
+          Number.isFinite(minSpend) && minSpend >= 0 ? minSpend : 1,
       });
       if (result.ok) {
         toast.success("Budget settings saved.");
@@ -459,6 +491,113 @@ export function CostGovernanceForm({
           </Card>
         </div>
       </div>
+
+      {/* Cost anomaly detection — independent of budget enforcement */}
+      <Card className="rounded-lg gap-0 py-0 shadow-sm">
+        <CardContent className="flex flex-col gap-4 px-5 py-4">
+          <div className="flex items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40">
+                <TriangleAlert className="size-5 text-muted-foreground" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">
+                  Cost anomaly detection
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {anomalyEnabled
+                    ? "Active — a daily sweep flags days that spike above your typical spend"
+                    : "Disabled — sudden daily-spend spikes are not detected"}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <Badge
+                variant="outline"
+                className={cn(
+                  "gap-1.5 px-2.5 py-1 text-xs font-medium",
+                  anomalyEnabled
+                    ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                    : "text-muted-foreground",
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    anomalyEnabled ? "bg-emerald-500" : "bg-muted-foreground",
+                  )}
+                />
+                {anomalyEnabled ? "Active" : "Inactive"}
+              </Badge>
+              <Switch
+                checked={anomalyEnabled}
+                onCheckedChange={setAnomalyEnabled}
+                aria-label="Enable cost anomaly detection"
+              />
+            </div>
+          </div>
+
+          <div
+            className={cn(
+              "grid gap-4 border-t border-border/40 pt-4 transition-opacity duration-300 sm:grid-cols-2",
+              !anomalyEnabled && "pointer-events-none opacity-50",
+            )}
+          >
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="anomaly-multiplier"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Alert threshold (× average)
+              </label>
+              <div className="relative">
+                <Input
+                  id="anomaly-multiplier"
+                  type="number"
+                  min={1}
+                  step="0.5"
+                  value={anomalyMultiplier}
+                  onChange={(e) => setAnomalyMultiplier(e.target.value)}
+                  className="h-10 border-border/60 bg-muted/30 pr-8 font-mono text-sm"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  ×
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Flag a day when its spend is at least this many times your trailing
+                30-day average (e.g. 3× normal).
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="anomaly-min-spend"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                Minimum daily spend (USD)
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  $
+                </span>
+                <Input
+                  id="anomaly-min-spend"
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={anomalyMinSpend}
+                  onChange={(e) => setAnomalyMinSpend(e.target.value)}
+                  className="h-10 border-border/60 bg-muted/30 pl-7 font-mono text-sm"
+                />
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Ignore days below this amount — suppresses noise from tiny-spend days.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {!hideStickyFooter ? (
         <div

@@ -164,6 +164,19 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
       "Use live budget status for current spend; use the forecast for forward-looking planning.",
     ],
   },
+  "cost-anomaly": {
+    what: "A daily check that flags days when your AI spend spikes far above normal (e.g. 23× your typical day) and alerts your admins.",
+    does: [
+      "Compares the previous day's spend to your trailing 30-day daily average.",
+      "Flags a day when it exceeds a configurable multiple (default 3×), with noise guards.",
+      "Records each anomaly, shows it in the dashboard, and emails org admins once per spike.",
+    ],
+    how: [
+      "Open Cost Governance, go to the Anomaly detection section, and turn it on.",
+      "Set the alert threshold (× average) and minimum daily spend, then save.",
+      "Review detected spikes in the Detected anomalies feed and the main dashboard alert.",
+    ],
+  },
   responses: {
     what: "The OpenAI Responses API — an alternative to chat completions for OpenAI models, proxied at POST /v1/responses.",
     does: [

@@ -183,6 +183,12 @@ export const DOC_PAGES: DocPageMeta[] = [
     section: "governance",
     group: "Cost management",
   },
+  {
+    id: "cost-anomaly",
+    label: "Cost anomaly detection",
+    section: "governance",
+    group: "Cost management",
+  },
 
   // ── Capabilities ────────────────────────────────────────────────────────
   { id: "vision", label: "Vision", section: "capabilities", group: "Features" },
