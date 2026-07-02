@@ -5,6 +5,7 @@ import {
   Activity,
   BarChart3,
   CircleDollarSign,
+  Calculator,
   Save,
   TriangleAlert,
   type LucideIcon,
@@ -31,6 +32,7 @@ import type { CatalogModel } from "../routing-policies/types";
 import { AlertsBillingPanel } from "./alerts-billing-panel";
 import { BudgetOverviewPanel } from "./budget-overview-panel";
 import { RecentAnomalies } from "./recent-anomalies";
+import { WhatIfPanel } from "./what-if-panel";
 import {
   CostGovernanceForm,
   type CostGovernanceSaveActions,
@@ -40,7 +42,8 @@ type SectionId =
   | "configuration"
   | "budget-overview"
   | "alerts-billing"
-  | "anomalies";
+  | "anomalies"
+  | "what-if";
 
 type NavItem = {
   id: SectionId;
@@ -54,6 +57,7 @@ const BARE_SECTIONS: SectionId[] = [
   "budget-overview",
   "alerts-billing",
   "anomalies",
+  "what-if",
 ];
 
 const NAV_ITEMS: NavItem[] = [
@@ -84,6 +88,13 @@ const NAV_ITEMS: NavItem[] = [
     title: "Anomaly detection",
     description:
       "Flag days whose spend spikes above your typical daily average, and review detected anomalies.",
+  },
+  {
+    id: "what-if",
+    icon: Calculator,
+    title: "What-if calculator",
+    description:
+      "Estimate the savings of re-routing a feature's traffic to a different model, using your historical usage.",
   },
 ];
 
@@ -338,6 +349,8 @@ export function CostGovernanceShell({
         );
       case "anomalies":
         return <RecentAnomalies anomalies={recentAnomalies} embedded />;
+      case "what-if":
+        return <WhatIfPanel catalog={catalog} />;
       default:
         return null;
     }
