@@ -229,11 +229,15 @@ await openai.chat.completions.create({
     setup: {
       title: "Setup",
       description:
-        "Create one Feature Routing Policy per feature in the dashboard (plus a default policy), then send model: \"auto\" with a metadata.feature tag.",
+        "Create one Feature Routing Policy per feature in the dashboard (plus a default policy), then send model: \"auto\" with a metadata.feature tag. Optionally pin a policy to one model to always force it, skipping goal ranking and preferences.",
       code: `Dashboard → Intelligent Routing → New policy
   Feature: chat
   Goal: balanced · Required: tool calling · Preferred: OpenAI
-  (the default policy applies when no feature matches)`,
+  (the default policy applies when no feature matches)
+
+  Optional — Pinned model: gpt-5.5
+  (when set, always routes here if the provider key is connected;
+   skips capabilities, preferences, and goal ranking)`,
       language: "text",
     },
     usage: {

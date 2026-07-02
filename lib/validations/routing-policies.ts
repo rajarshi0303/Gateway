@@ -69,6 +69,9 @@ export const policyFormSchema = z
     preferred_providers: z.array(z.enum(PROVIDERS)).default([]),
     preferred_models: z.array(z.string().trim().min(1)).default([]),
     input_token: inputTokenSchema.nullable().optional(),
+    // Force this policy to always route to one model, skipping every other
+    // setting (capabilities, preferences, input-token rule, goal).
+    pinned_model: z.string().trim().min(1).nullable().optional(),
     enabled: z.boolean().default(true),
   })
   .refine((p) => (p.is_default ? !p.feature : !!p.feature), {

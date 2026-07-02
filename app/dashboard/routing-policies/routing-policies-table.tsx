@@ -70,8 +70,9 @@ function SettingsCell({ row }: { row: RoutingPolicyRow }) {
   const hasProviders = row.preferred_providers.length > 0;
   const hasModels = row.preferred_models.length > 0;
   const hasTokenRule = !!row.input_token;
+  const hasPinnedModel = !!row.pinned_model;
 
-  if (!hasCaps && !hasProviders && !hasModels && !hasTokenRule) {
+  if (!hasCaps && !hasProviders && !hasModels && !hasTokenRule && !hasPinnedModel) {
     return (
       <span className="text-xs text-muted-foreground">Goal only — no filters</span>
     );
@@ -79,6 +80,14 @@ function SettingsCell({ row }: { row: RoutingPolicyRow }) {
 
   return (
     <div className="flex min-w-0 flex-wrap gap-1.5">
+      {row.pinned_model ? (
+        <Badge
+          variant="outline"
+          className="h-5 max-w-full truncate rounded-md border-amber-300/60 bg-amber-50 px-1.5 font-mono text-[10px] font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400"
+        >
+          Pinned → {row.pinned_model}
+        </Badge>
+      ) : null}
       {row.required_capabilities.map((c) => (
         <Badge
           key={c}

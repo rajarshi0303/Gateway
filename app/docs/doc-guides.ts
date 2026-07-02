@@ -114,13 +114,15 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     what: "Intelligent routing resolves model: \"auto\" to a concrete provider and model using the Feature Routing Policy for your request's metadata.feature (or the org's default policy).",
     does: [
       "Loads the feature's policy (or the default policy when no feature matches).",
-      "Applies the policy's goal, required capabilities, preferred providers/models, and any input-token rule.",
+      "If the policy has a Pinned Model and its provider is connected, routes there directly and skips every other setting.",
+      "Otherwise applies the policy's goal, required capabilities, preferred providers/models, and any input-token rule.",
       "Records the decision on the request log so you can audit why a model was picked.",
     ],
     how: [
       "Set model: \"auto\" and optionally metadata: { feature: \"chat\" } on the request body.",
       "Configure one policy per feature (and a default policy) under Intelligent Routing in the dashboard.",
-      "Inspect request logs for requested_model, resolved model, and routing_reason.",
+      "Optionally pin a policy to one model when you want a feature to always use it regardless of goal or preferences.",
+      "Inspect request logs for requested_model, resolved model, and routing_reason (shows pinned_model when a pin resolved it).",
     ],
   },
   guardrails: {

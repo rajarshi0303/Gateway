@@ -527,6 +527,8 @@ export function PolicyFormDialog({
   const [tokenModel, setTokenModel] = useState(
     policy?.input_token?.action.model ?? "",
   );
+  const [pinnedEnabled, setPinnedEnabled] = useState(!!policy?.pinned_model);
+  const [pinnedModel, setPinnedModel] = useState(policy?.pinned_model ?? "");
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
 
   function reset() {
@@ -540,6 +542,8 @@ export function PolicyFormDialog({
     setTokenOperator(policy?.input_token?.operator ?? "gt");
     setTokenValue(policy?.input_token ? String(policy.input_token.value) : "");
     setTokenModel(policy?.input_token?.action.model ?? "");
+    setPinnedEnabled(!!policy?.pinned_model);
+    setPinnedModel(policy?.pinned_model ?? "");
     setEnabled(policy?.enabled ?? true);
   }
 
@@ -573,6 +577,10 @@ export function PolicyFormDialog({
       );
       return;
     }
+    if (pinnedEnabled && !pinnedModel) {
+      toast.error("Select a model to pin, or turn off the pinned model.");
+      return;
+    }
 
     const selectedTokenModel = catalog.find((m) => m.model === tokenModel);
     const input = {
@@ -594,6 +602,7 @@ export function PolicyFormDialog({
             },
           }
         : null,
+      pinned_model: pinnedEnabled ? pinnedModel : null,
       enabled,
     };
 
@@ -742,6 +751,55 @@ export function PolicyFormDialog({
                 </div>
               </FormSection>
             )}
+
+            <FormSection
+              title="Pinned model"
+              description="Always route this policy to one model, skipping every setting below."
+              badge="Advanced"
+            >
+              <div
+                className={cn(
+                  "overflow-hidden rounded-xl border shadow-sm transition-colors",
+                  pinnedEnabled
+                    ? "border-brand-border/50 bg-brand-subtle/10"
+                    : "border-border/60 bg-card",
+                )}
+              >
+                <div className="flex items-center justify-between gap-4 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      Force a specific model
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Overrides capabilities, preferences, the input-size
+                      override, and the goal
+                    </p>
+                  </div>
+                  <Switch
+                    checked={pinnedEnabled}
+                    onCheckedChange={setPinnedEnabled}
+                    aria-label="Enable pinned model"
+                  />
+                </div>
+
+                {pinnedEnabled ? (
+                  <div className="flex flex-col gap-1.5 border-t border-border/50 bg-muted/10 px-4 py-4">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Always route to
+                    </p>
+                    <ModelPicker
+                      catalog={catalog}
+                      selected={pinnedModel ? [pinnedModel] : []}
+                      onToggle={(m) =>
+                        setPinnedModel((cur) => (cur === m ? "" : m))
+                      }
+                      placeholder="Select model to pin"
+                      single
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </FormSection>
 
             <FormSection
               title="Routing goal"
