@@ -26,6 +26,7 @@ export type RoutingPolicyRow = {
   preferred_providers: Provider[];
   preferred_models: string[];
   input_token: PolicyInputTokenRule | null;
+  pinned_model: string | null;
   enabled: boolean;
   created_at?: string;
   updated_at?: string;

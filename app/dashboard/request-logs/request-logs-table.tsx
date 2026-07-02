@@ -46,6 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { DashboardFilterToolbarShell } from "@/components/dashboard/dashboard-filter-toolbar-shell";
 import {
   governanceTableCellClass,
   governanceTableHeadClass,
@@ -273,15 +274,13 @@ function TableSkeleton() {
 function LoadingState() {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="relative z-30 shrink-0 border-b border-border/50 bg-background px-3 py-2.5 sm:px-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
-          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
-          <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
-          <div className="h-8 w-44 animate-pulse rounded-lg bg-muted" />
-          <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
-        </div>
-      </div>
+      <DashboardFilterToolbarShell>
+        <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+        <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+        <div className="h-8 w-42 animate-pulse rounded-lg bg-muted" />
+        <div className="h-8 w-44 animate-pulse rounded-lg bg-muted" />
+        <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
+      </DashboardFilterToolbarShell>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-8 sm:px-8">
           <TableSkeleton />

@@ -1,7 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { Sparkles } from "lucide-react";
 
-import { PlaygroundNavToolbar } from "@/components/dashboard/playground-nav-toolbar";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PlaygroundNavLinks } from "@/components/dashboard/playground-nav-links";
 import { PlaygroundClient } from "./playground-client";
 import { listTemplates } from "./template-actions";
 
@@ -14,7 +16,12 @@ export default async function PlaygroundPage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <PlaygroundNavToolbar />
+      <DashboardPageHeader
+        icon={Sparkles}
+        title="Playground"
+        description="Test models and prompts in real time against your gateway"
+        actions={<PlaygroundNavLinks />}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div

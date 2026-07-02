@@ -2,12 +2,10 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { KeyRound } from "lucide-react";
 
-import { ApiKeysToolbar } from "@/components/dashboard/api-keys-toolbar";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import { CreateKeyDialog } from "./create-key-dialog";
 import { ApiKeysTable, type ApiKeyRow } from "./api-keys-table";
-import { ApiKeysSetupBanner } from "./api-keys-overview";
-import { ApiKeysQuickStart } from "./api-keys-quick-start";
 import { ApiKeysSecurityPanel } from "./api-keys-security";
 
 type BackendListResponse = {
@@ -47,8 +45,8 @@ async function fetchApiKeys(): Promise<{
   }
 }
 
-function toolbarStatusLabel(rows: ApiKeyRow[]) {
-  if (rows.length === 0) return "No keys yet";
+function headerBadge(rows: ApiKeyRow[]) {
+  if (rows.length === 0) return { label: "No keys yet" };
 
   const usedRecently = rows.some((r) => {
     if (!r.lastUsedAt) return false;
@@ -57,8 +55,8 @@ function toolbarStatusLabel(rows: ApiKeyRow[]) {
   });
 
   return usedRecently
-    ? `${rows.length} active · live traffic`
-    : `${rows.length} active`;
+    ? { label: `${rows.length} active · live traffic`, variant: "live" as const }
+    : { label: `${rows.length} active` };
 }
 
 export default async function ApiKeysPage() {
@@ -67,12 +65,14 @@ export default async function ApiKeysPage() {
   if (orgRole !== "org:admin") redirect("/dashboard");
 
   const { rows, error } = await fetchApiKeys();
-  const hasKeys = rows.length > 0;
 
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <ApiKeysToolbar
-        statusLabel={toolbarStatusLabel(rows)}
+      <DashboardPageHeader
+        icon={KeyRound}
+        title="API keys"
+        description="Gateway credentials for authenticating requests from your applications"
+        badge={headerBadge(rows)}
         actions={<CreateKeyDialog />}
       />
 
@@ -84,24 +84,8 @@ export default async function ApiKeysPage() {
             </div>
           ) : (
             <>
-              {!hasKeys && <ApiKeysSetupBanner />}
+              <ApiKeysTable rows={rows} />
 
-              <section className="flex flex-col gap-3">
-                <div className="flex items-center gap-2.5 px-1">
-                  <KeyRound className="size-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                    Your keys
-                  </h2>
-                  {hasKeys ? (
-                    <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      {rows.length}
-                    </span>
-                  ) : null}
-                </div>
-                <ApiKeysTable rows={rows} />
-              </section>
-
-              <ApiKeysQuickStart />
               <ApiKeysSecurityPanel />
             </>
           )}
