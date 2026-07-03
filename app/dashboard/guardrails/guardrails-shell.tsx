@@ -41,7 +41,7 @@ const TAB_ITEMS: TabItem[] = [
     icon: Settings2,
     title: "Configuration",
     description:
-      "Master engine toggle, PII screening, injection detection, keywords, token limits, and content moderation.",
+      "Master engine toggle, PII screening, injection detection, keywords, custom regex rules, token limits, and content moderation.",
   },
   {
     id: "violations",

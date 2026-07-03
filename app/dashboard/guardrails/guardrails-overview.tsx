@@ -25,6 +25,7 @@ export function countActiveGuardrails(settings: GuardrailSettings): number {
     cfg.content_moderation.action !== "disabled"
   )
     count++;
+  if (cfg.custom_regex?.rules?.some((r) => r.enabled)) count++;
   return count;
 }
 
@@ -38,7 +39,7 @@ export function headerBadge(settings: GuardrailSettings) {
   };
 }
 
-const MAX_GUARDRAIL_TYPES = 5;
+const MAX_GUARDRAIL_TYPES = 6;
 
 export function GuardrailsOverview({
   settings,

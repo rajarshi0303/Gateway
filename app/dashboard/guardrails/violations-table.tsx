@@ -9,6 +9,7 @@ import {
   Fingerprint,
   Hash,
   Loader2,
+  Regex,
   ShieldAlert,
   ShieldBan,
   ShieldCheck,
@@ -52,6 +53,7 @@ const GUARDRAIL_META: Record<string, { icon: LucideIcon }> = {
   keyword_blocking: { icon: TextSearch },
   max_input_tokens: { icon: Hash },
   content_moderation: { icon: ShieldBan },
+  custom_regex: { icon: Regex },
 };
 
 const PROVIDER_LABEL: Record<string, string> = {

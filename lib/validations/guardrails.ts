@@ -28,6 +28,16 @@ export type ModerationCategory = (typeof MODERATION_CATEGORIES)[number];
 export type PiiAction = "disabled" | "detect" | "mask" | "block";
 export type WarnAction = "disabled" | "warn" | "block";
 export type ModerationAction = "disabled" | "detect" | "block";
+// Custom regex rules have a per-rule action (no "disabled" — a rule is turned
+// off via its `enabled` flag instead).
+export type CustomRegexAction = "detect" | "mask" | "block";
+
+// Mirror of the backend caps (Backend/src/guardrails/types.ts). The backend
+// re-validates on PUT — including a `safe-regex` ReDoS check we can't run here —
+// so an unsafe pattern is rejected server-side and surfaced via the save toast.
+export const MAX_CUSTOM_REGEX_RULES = 50;
+export const MAX_CUSTOM_REGEX_PATTERN_LEN = 300;
+export const CUSTOM_REGEX_ALLOWED_FLAGS = /^[gimsu]*$/;
 
 const piiConfigSchema = z.object({
   action: z.enum(["disabled", "detect", "mask", "block"]),
@@ -53,6 +63,35 @@ const contentModerationConfigSchema = z.object({
   threshold: z.number().min(0).max(1).default(0.5),
 });
 
+const customRegexRuleSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    label: z.string().trim().min(1).max(64),
+    pattern: z.string().min(1).max(MAX_CUSTOM_REGEX_PATTERN_LEN),
+    flags: z.string().max(8).regex(CUSTOM_REGEX_ALLOWED_FLAGS).optional(),
+    action: z.enum(["detect", "mask", "block"]),
+    enabled: z.boolean().default(true),
+  })
+  .superRefine((rule, ctx) => {
+    // Compile check for instant client-side feedback. The backend additionally
+    // runs the ReDoS (safe-regex) guard.
+    try {
+      new RegExp(rule.pattern, rule.flags);
+    } catch (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pattern"],
+        message: `Invalid regular expression: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      });
+    }
+  });
+
+const customRegexConfigSchema = z.object({
+  rules: z.array(customRegexRuleSchema).max(MAX_CUSTOM_REGEX_RULES).default([]),
+});
+
 export const guardrailConfigSchema = z
   .object({
     pii: piiConfigSchema.optional(),
@@ -60,6 +99,7 @@ export const guardrailConfigSchema = z
     keyword_blocking: keywordBlockingConfigSchema.optional(),
     max_input_tokens: maxInputTokensConfigSchema.optional(),
     content_moderation: contentModerationConfigSchema.optional(),
+    custom_regex: customRegexConfigSchema.optional(),
   })
   .strict();
 
@@ -70,6 +110,8 @@ export const guardrailSettingsSchema = z.object({
 
 export type GuardrailConfig = z.infer<typeof guardrailConfigSchema>;
 export type GuardrailSettings = z.infer<typeof guardrailSettingsSchema>;
+export type CustomRegexRule = z.infer<typeof customRegexRuleSchema>;
+export type CustomRegexConfig = z.infer<typeof customRegexConfigSchema>;
 
 // ---- UI label maps -------------------------------------------------------
 
@@ -87,6 +129,7 @@ export const GUARDRAIL_TYPE_LABELS: Record<string, string> = {
   keyword_blocking: "Keyword blocking",
   max_input_tokens: "Maximum Allowed Input Tokens",
   content_moderation: "Content moderation",
+  custom_regex: "Custom regex rules",
 };
 
 export const MODERATION_CATEGORY_LABELS: Record<ModerationCategory, string> = {
