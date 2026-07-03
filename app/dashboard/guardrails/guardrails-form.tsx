@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
   X,
   Shield,
+  ShieldAlert,
   Lock,
   Fingerprint,
   Brain,
@@ -21,8 +22,12 @@ import { cn } from "@/lib/utils";
 import {
   PII_TYPES,
   PII_TYPE_LABELS,
+  MODERATION_CATEGORIES,
+  MODERATION_CATEGORY_LABELS,
   type GuardrailConfig,
   type GuardrailSettings,
+  type ModerationAction,
+  type ModerationCategory,
   type PiiAction,
   type PiiType,
   type WarnAction,
@@ -41,6 +46,12 @@ const PII_OPTIONS: ActionOption[] = [
 const WARN_OPTIONS: ActionOption[] = [
   { value: "disabled", label: "Disabled" },
   { value: "warn", label: "Warn", activeStyle: "bg-amber-500 text-white dark:bg-amber-600" },
+  { value: "block", label: "Block", activeStyle: "bg-destructive text-white" },
+];
+
+const MODERATION_OPTIONS: ActionOption[] = [
+  { value: "disabled", label: "Disabled" },
+  { value: "detect", label: "Detect" },
   { value: "block", label: "Block", activeStyle: "bg-destructive text-white" },
 ];
 
@@ -82,6 +93,15 @@ export function GuardrailsForm({
   const [maxInputLimit, _setMaxInputLimit] = useState(
     cfg.max_input_tokens?.limit?.toString() ?? "20000",
   );
+  const [moderationAction, _setModerationAction] = useState<ModerationAction>(
+    cfg.content_moderation?.action ?? "disabled",
+  );
+  const [moderationCategories, _setModerationCategories] = useState<ModerationCategory[]>(
+    cfg.content_moderation?.categories ?? [...MODERATION_CATEGORIES],
+  );
+  const [moderationThreshold, _setModerationThreshold] = useState(
+    cfg.content_moderation?.threshold ?? 0.5,
+  );
 
   // ── dirty-tracking wrappers ───────────────────────────────────────────────
   function mark<T>(setter: React.Dispatch<React.SetStateAction<T>>) {
@@ -98,10 +118,18 @@ export function GuardrailsForm({
   const setKeywords      = mark(_setKeywords);
   const setMaxInputEnabled = mark(_setMaxInputEnabled);
   const setMaxInputLimit = mark(_setMaxInputLimit);
+  const setModerationAction = mark(_setModerationAction);
+  const setModerationCategories = mark(_setModerationCategories);
+  const setModerationThreshold = mark(_setModerationThreshold);
 
   // ── helpers ───────────────────────────────────────────────────────────────
   function togglePiiType(type: PiiType, checked: boolean) {
     setPiiTypes((prev) => checked ? [...prev, type] : prev.filter((t) => t !== type));
+  }
+  function toggleModerationCategory(category: ModerationCategory, checked: boolean) {
+    setModerationCategories((prev) =>
+      checked ? [...prev, category] : prev.filter((c) => c !== category),
+    );
   }
   function addKeyword() {
     const value = keywordDraft.trim();
@@ -131,6 +159,18 @@ export function GuardrailsForm({
       }
       config.max_input_tokens = { limit: n };
     }
+    if (moderationAction !== "disabled" && moderationCategories.length === 0) {
+      toast.error("Select at least one content-moderation category, or disable the guardrail.");
+      return;
+    }
+    config.content_moderation =
+      moderationCategories.length > 0 && moderationCategories.length < MODERATION_CATEGORIES.length
+        ? {
+            action: moderationAction,
+            threshold: moderationThreshold,
+            categories: moderationCategories as [ModerationCategory, ...ModerationCategory[]],
+          }
+        : { action: moderationAction, threshold: moderationThreshold };
     startTransition(async () => {
       const result = await saveGuardrails({ enabled: masterEnabled, config });
       if (result.ok) {
@@ -152,6 +192,9 @@ export function GuardrailsForm({
     setKeywordDraft("");
     _setMaxInputEnabled(!!cfg.max_input_tokens);
     _setMaxInputLimit(cfg.max_input_tokens?.limit?.toString() ?? "20000");
+    _setModerationAction(cfg.content_moderation?.action ?? "disabled");
+    _setModerationCategories(cfg.content_moderation?.categories ?? [...MODERATION_CATEGORIES]);
+    _setModerationThreshold(cfg.content_moderation?.threshold ?? 0.5);
     setHasChanges(false);
   }, [cfg, initialSettings.enabled]);
 
@@ -176,6 +219,7 @@ export function GuardrailsForm({
     injectionAction !== "disabled",
     keywordAction !== "disabled",
     maxInputEnabled,
+    moderationAction !== "disabled",
   ].filter(Boolean).length;
 
   return (
@@ -208,7 +252,7 @@ export function GuardrailsForm({
               <p className="text-sm font-semibold text-foreground">Guardrail engine</p>
               <p className="text-xs text-muted-foreground">
                 {masterEnabled
-                  ? `${activeCount} of 4 guardrail${activeCount !== 1 ? "s" : ""} active`
+                  ? `${activeCount} of 5 guardrail${activeCount !== 1 ? "s" : ""} active`
                   : "Disabled — gateway processes all requests without filtering"}
               </p>
             </div>
@@ -426,6 +470,81 @@ export function GuardrailsForm({
                   <p className="text-xs text-muted-foreground">
                     Requests over this limit are rejected before routing.
                   </p>
+                </div>
+              )}
+            </GuardrailCard>
+
+            {/* Content moderation */}
+            <GuardrailCard
+              title="Content Moderation"
+              description="Screen requests for hate, violence, sexual, harassment, self-harm, and related unsafe content using OpenAI's moderation classifier."
+              isActive={moderationAction !== "disabled"}
+              icon={ShieldAlert}
+              control={
+                <ActionGroup
+                  value={moderationAction}
+                  onChange={(v) => setModerationAction(v as ModerationAction)}
+                  options={MODERATION_OPTIONS}
+                />
+              }
+            >
+              {moderationAction !== "disabled" && (
+                <div className="flex flex-col gap-4">
+                  {/* Threshold */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="guardrail-moderation-threshold"
+                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                      >
+                        Sensitivity threshold
+                      </label>
+                      <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-foreground tabular-nums">
+                        {moderationThreshold.toFixed(2)}
+                      </span>
+                    </div>
+                    <input
+                      id="guardrail-moderation-threshold"
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={moderationThreshold}
+                      onChange={(e) => setModerationThreshold(Number(e.target.value))}
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-muted accent-brand"
+                      aria-label="Content moderation sensitivity threshold"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      A category is flagged when its score is at or above this value. Lower is stricter.
+                    </p>
+                  </div>
+
+                  {/* Categories */}
+                  <div className="flex flex-col gap-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Categories to enforce
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {MODERATION_CATEGORIES.map((category) => (
+                        <label
+                          key={category}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-all",
+                            moderationCategories.includes(category)
+                              ? "border-brand-border/60 bg-brand-subtle/40 text-foreground"
+                              : "border-border bg-background text-muted-foreground hover:border-brand-border/30 hover:text-foreground",
+                          )}
+                        >
+                          <Checkbox
+                            checked={moderationCategories.includes(category)}
+                            onCheckedChange={(c) => toggleModerationCategory(category, c === true)}
+                            className="size-3"
+                          />
+                          {MODERATION_CATEGORY_LABELS[category]}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </GuardrailCard>

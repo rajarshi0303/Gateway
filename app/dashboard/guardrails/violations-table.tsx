@@ -10,6 +10,7 @@ import {
   Hash,
   Loader2,
   ShieldAlert,
+  ShieldBan,
   ShieldCheck,
   TextSearch,
   type LucideIcon,
@@ -50,6 +51,7 @@ const GUARDRAIL_META: Record<string, { icon: LucideIcon }> = {
   prompt_injection: { icon: ShieldAlert },
   keyword_blocking: { icon: TextSearch },
   max_input_tokens: { icon: Hash },
+  content_moderation: { icon: ShieldBan },
 };
 
 const PROVIDER_LABEL: Record<string, string> = {

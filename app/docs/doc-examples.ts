@@ -263,6 +263,7 @@ await openai.chat.completions.create({
   → Enable guardrails: ON
   → PII detection: Block (email, phone)
   → Prompt injection: Block
+  → Content moderation: Block (threshold 0.5)
   → Save guardrails`,
       language: "text",
     },

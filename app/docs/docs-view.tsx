@@ -2533,8 +2533,9 @@ cost = (2,500 / 1,000) × $0.003000
         </p>
 
         <Callout tone="info" title="When each control runs">
-          Safety checks (PII, prompt injection, keywords, max input tokens) run{" "}
-          <em>before</em> the model is chosen, so a blocked request costs nothing.
+          Safety checks (PII, prompt injection, keywords, max input tokens, content
+          moderation) run <em>before</em> the model is chosen, so a blocked request
+          costs nothing.
           Response checks (PII on the assistant output) run on the way back — mask or
           block on non-streaming responses; detect-only on streams.
         </Callout>
@@ -2566,6 +2567,14 @@ cost = (2,500 / 1,000) × $0.003000
             Hard limit: reject a request whose estimated input size exceeds your limit &mdash; before
             any provider call, so oversized prompts cost nothing. Set the token limit and
             toggle it on.
+          </FeatureItem>
+          <FeatureItem title="Content moderation">
+            Screens the prompt for unsafe content &mdash; <strong>hate, violence, sexual,
+            harassment, self-harm</strong>, and related categories &mdash; using OpenAI&apos;s
+            moderation classifier. Pick which categories to enforce and a{" "}
+            <strong>sensitivity threshold</strong> (lower is stricter). Actions:{" "}
+            <code className="font-mono">Detect</code> (log only) or{" "}
+            <code className="font-mono">Block</code>.
           </FeatureItem>
         </ul>
 

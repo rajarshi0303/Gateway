@@ -126,15 +126,17 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   guardrails: {
-    what: "Organization-wide safety and usage controls — PII, prompt injection, keywords, and max input tokens — applied to every API call.",
+    what: "Organization-wide safety and usage controls — PII, prompt injection, keywords, max input tokens, and content moderation — applied to every API call.",
     does: [
       "Runs on all gateway-key traffic when enabled; no code changes in your app.",
       "Can detect, warn, mask, or block depending on each control’s action.",
+      "Flags or blocks unsafe content (hate, violence, sexual, harassment, self-harm, and related) using OpenAI's moderation classifier, with per-category selection and a sensitivity threshold.",
       "Logs violations in the dashboard; blocked requests do not appear in Request Logs.",
     ],
     how: [
       "An admin opens Guardrails, enables the master switch, and configures each card.",
       "Choose an action per control (Disabled, Detect/Warn, Mask, or Block) and save.",
+      "For content moderation, pick the categories to enforce and set the threshold — lower is stricter.",
       "Review Recent violations on the same page; adjust policies before enforcing with Block.",
     ],
   },
