@@ -264,6 +264,7 @@ await openai.chat.completions.create({
   → PII detection: Block (email, phone)
   → Prompt injection: Block
   → Content moderation: Block (threshold 0.5)
+  → Custom regex rule: "Employee ID" /EMP-\\d{6}/ → Mask
   → Save guardrails`,
       language: "text",
     },

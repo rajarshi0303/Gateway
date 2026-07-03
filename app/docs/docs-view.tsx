@@ -2533,9 +2533,9 @@ cost = (2,500 / 1,000) × $0.003000
         </p>
 
         <Callout tone="info" title="When each control runs">
-          Safety checks (PII, prompt injection, keywords, max input tokens, content
-          moderation) run <em>before</em> the model is chosen, so a blocked request
-          costs nothing.
+          Safety checks (PII, prompt injection, keywords, custom regex rules, max input
+          tokens, content moderation) run <em>before</em> the model is chosen, so a
+          blocked request costs nothing.
           Response checks (PII on the assistant output) run on the way back — mask or
           block on non-streaming responses; detect-only on streams.
         </Callout>
@@ -2576,6 +2576,17 @@ cost = (2,500 / 1,000) × $0.003000
             <code className="font-mono">Detect</code> (log only) or{" "}
             <code className="font-mono">Block</code>.
           </FeatureItem>
+          <FeatureItem title="Custom regex rules">
+            Define your own patterns for org-specific tokens &mdash; <strong>Employee IDs,
+            internal project names, API keys, customer numbers, proprietary codes</strong>.
+            Add a list of rules in the dashboard, each with a label, pattern, optional flags,
+            and its own action: <code className="font-mono">Detect</code>,{" "}
+            <code className="font-mono">Mask</code> (redact to{" "}
+            <code className="font-mono">[REDACTED_LABEL]</code>), or{" "}
+            <code className="font-mono">Block</code>. Patterns are validated on save (they
+            must compile and pass a safety check) and matched locally &mdash; nothing leaves
+            the gateway.
+          </FeatureItem>
         </ul>
 
         <h3 className="mt-2 text-sm font-semibold text-foreground">
@@ -2590,8 +2601,8 @@ cost = (2,500 / 1,000) × $0.003000
             record a violation so you can review what&apos;s happening before enforcing.
           </li>
           <li>
-            <strong>Mask</strong> (PII only) &mdash; redact the matches and continue, so the
-            provider never sees the sensitive value.
+            <strong>Mask</strong> (PII and custom regex rules) &mdash; redact the matches and
+            continue, so the provider never sees the sensitive value.
           </li>
           <li>
             <strong>Block</strong> &mdash; reject the request. Your caller gets an error and
@@ -2603,13 +2614,14 @@ cost = (2,500 / 1,000) × $0.003000
           What masking looks like
         </h3>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          With PII set to <code className="font-mono">Mask</code>, matches are replaced
-          before the request leaves the gateway:
+          With PII (or a custom regex rule) set to{" "}
+          <code className="font-mono">Mask</code>, matches are replaced before the request
+          leaves the gateway. A custom rule masks to a placeholder built from its label:
         </p>
         <CodeBlock
           language="text"
-          code={`You send:      "Email me at jane@acme.com or call 415-555-0199"
-Provider sees: "Email me at [REDACTED_EMAIL] or call [REDACTED_PHONE]"`}
+          code={`You send:      "Email me at jane@acme.com about ticket EMP-123456"
+Provider sees: "Email me at [REDACTED_EMAIL] about ticket [REDACTED_EMPLOYEE_ID]"`}
         />
 
         <h3 className="mt-2 text-sm font-semibold text-foreground">

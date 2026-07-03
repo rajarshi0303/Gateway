@@ -1015,7 +1015,7 @@
             <p class="section-subtitle">Safety and usage policy configuration <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log.</p>
+        <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, match your own custom regex patterns, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log.</p>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Engine &amp; PII</div>
@@ -1030,6 +1030,7 @@
               <li>Prompt injection card (Disabled/Warn/Block)</li>
               <li>Keyword blocking card (Disabled/Warn/Block + add/remove keyword list)</li>
               <li>Content moderation card (Disabled/Detect/Block + category checkboxes + sensitivity threshold slider; OpenAI moderation classifier)</li>
+              <li>Custom regex rules card (per-rule label, pattern, flags, and Detect/Mask/Block action; enable toggle, live compile check + match tester, mask placeholder preview; up to 50 rules)</li>
             </ul>
           </div>
           <div class="card">
