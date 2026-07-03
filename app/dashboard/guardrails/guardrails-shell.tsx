@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   CheckCircle2,
+  FlaskConical,
   Save,
   ScrollText,
   Settings2,
@@ -22,11 +23,12 @@ import {
   type GuardrailsSaveActions,
 } from "./guardrails-form";
 import { GuardrailViolationsTable } from "./violations-table";
+import { GuardrailsSimulator } from "./guardrails-simulator";
 import {
   GuardrailsOverview,
 } from "./guardrails-overview";
 
-type TabId = "configuration" | "violations";
+type TabId = "configuration" | "violations" | "simulator";
 
 type TabItem = {
   id: TabId;
@@ -49,6 +51,13 @@ const TAB_ITEMS: TabItem[] = [
     title: "Violations",
     description:
       "Recent guardrail actions across API traffic — metadata only, never raw matched content.",
+  },
+  {
+    id: "simulator",
+    icon: FlaskConical,
+    title: "Simulator",
+    description:
+      "Paste a prompt to see how your saved guardrails would judge it — a dry run that never hits a provider or records a violation.",
   },
 ];
 
@@ -205,6 +214,7 @@ export function GuardrailsShell({
 
   const configurationItem = TAB_ITEMS[0];
   const violationsItem = TAB_ITEMS[1];
+  const simulatorItem = TAB_ITEMS[2];
 
   return (
     <div className="flex flex-col gap-6">
@@ -229,6 +239,7 @@ export function GuardrailsShell({
                   ) : null
                 }
               />
+              <TabTriggerButton item={simulatorItem} />
             </TabsList>
           </div>
 
@@ -271,6 +282,16 @@ export function GuardrailsShell({
                 }
               />
               <GuardrailViolationsTable />
+            </div>
+          </TabsContent>
+
+          <TabsContent
+            value="simulator"
+            className="mt-0 focus-visible:outline-none"
+          >
+            <div className="flex flex-col gap-6 p-5 sm:p-6 lg:p-8">
+              <SectionHeader item={simulatorItem} />
+              <GuardrailsSimulator />
             </div>
           </TabsContent>
         </div>

@@ -175,3 +175,35 @@ export interface GuardrailViolationsPage {
   pageSize: number;
   totalPages: number;
 }
+
+// ---- Policy Simulator (POST /guardrails/simulate) -----------------------
+// Mirror of the backend SimulationResult (Backend/src/guardrails/simulator.ts).
+// Validates the response of the simulate proxy on the client.
+export const SIMULATION_STATUSES = [
+  "pass",
+  "detect",
+  "mask",
+  "warn",
+  "block",
+] as const;
+export type SimulationStatus = (typeof SIMULATION_STATUSES)[number];
+
+export const simulationResponseSchema = z.object({
+  data: z.object({
+    engineEnabled: z.boolean(),
+    decision: z.enum(["allow", "block"]),
+    results: z.array(
+      z.object({
+        guardrailType: z.string(),
+        // Tolerate unknown/new statuses so a future guardrail is never dropped.
+        status: z.string(),
+        reason: z.string(),
+      }),
+    ),
+  }),
+});
+
+export type SimGuardrailResult = z.infer<
+  typeof simulationResponseSchema
+>["data"]["results"][number];
+export type SimulationResult = z.infer<typeof simulationResponseSchema>["data"];

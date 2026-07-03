@@ -1015,7 +1015,7 @@
             <p class="section-subtitle">Safety and usage policy configuration <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, match your own custom regex patterns, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log.</p>
+        <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, match your own custom regex patterns, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log. A built-in simulator lets you test a prompt against your saved policy without sending a live request.</p>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Engine &amp; PII</div>
@@ -1044,6 +1044,13 @@
             <ul class="feature-list">
               <li>Violations table (timestamp, type, reason, action taken, count)</li>
               <li>Best-practices panel; sticky save footer (unsaved-changes indicator, Save/Reset)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Policy Simulator</div>
+            <ul class="feature-list">
+              <li>Paste a prompt and see the verdict of every active guardrail (Passed/Detected/Masked/Warning/Blocked) plus the overall decision</li>
+              <li>Per-guardrail redacted reason; dry run only — nothing is sent to a provider, logged, or recorded as a violation</li>
             </ul>
           </div>
         </div>
@@ -1458,6 +1465,7 @@
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/analytics</code></td><td>Inline SQL aggregation (range + provider/model/env/feature filters)</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/forecast</code></td><td>Latest forecast snapshot <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/periods</code></td><td>Billing history, up to 10 periods <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-post">POST</span></td><td><code>/api/guardrails/simulate</code></td><td>Policy Simulator — run a pasted prompt against the saved guardrail config <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/models</code></td><td>Available models grouped by connected provider + default model</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/organization-settings</code></td><td>Read log_payloads flag</td></tr>
               <tr><td><span class="method method-patch">PATCH</span></td><td><code>/api/organization-settings</code></td><td>Update log_payloads <span class="badge badge-admin">admin</span></td></tr>
