@@ -2678,6 +2678,94 @@ Provider sees: "Email me at [REDACTED_EMAIL] about ticket [REDACTED_EMPLOYEE_ID]
 
       {/* ------------------------------------------------------------------ */}
       <Section
+        id="hallucination"
+        title="Hallucination detection"
+        description="Score a sampled share of your responses for how factually grounded they are. An LLM-as-a-Judge runs in the background after each response is returned — it never blocks, changes, regenerates, or delays a response."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">How it works</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When detection is enabled, the gateway samples a configurable
+            percentage of <strong>successful</strong> responses. For each sampled
+            response, a judge model reviews the prompt and the answer and returns
+            a <strong>Confidence Score</strong> (0&ndash;100), a{" "}
+            <strong>Risk Level</strong>, and a short explanation. All of this
+            happens <em>after</em> your caller already has its response, so there
+            is zero added latency.
+          </p>
+        </div>
+
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Confidence score (0–100)">
+            How trustworthy / well-grounded the answer is. <strong>Higher is
+            better</strong> &mdash; 100 means fully grounded, low scores suggest
+            possible fabrication.
+          </FeatureItem>
+          <FeatureItem title="Risk level">
+            <code className="font-mono">Low</code> /{" "}
+            <code className="font-mono">Medium</code> /{" "}
+            <code className="font-mono">High</code> &mdash; the inverse of
+            confidence. Shown as a colored pill for quick scanning.
+          </FeatureItem>
+          <FeatureItem title="Sampling rate">
+            Any whole <code className="font-mono">1&ndash;100%</code> (with
+            1/5/10/25/50/100 presets). Lower rates cut evaluation cost; 100%
+            evaluates every successful response.
+          </FeatureItem>
+          <FeatureItem title="Explanation">
+            One or two sentences from the judge naming the main concern (or
+            confirming the answer looks well-grounded).
+          </FeatureItem>
+        </ul>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Reviewing evaluations
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Open{" "}
+            <Link
+              href="/dashboard/hallucination"
+              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+            >
+              Hallucination Detection
+            </Link>{" "}
+            (admins only). The page shows summary stats &mdash; total evaluated,
+            average confidence, and the low/medium/high risk breakdown &mdash; and
+            a paginated table of recent evaluations. Click any row to open a
+            detail drawer with the full verdict and the captured request and
+            response bodies.
+          </p>
+        </div>
+
+        <Callout tone="info" title="Platform model, not your keys">
+          The judge always runs on the platform&apos;s own model &mdash; it{" "}
+          <strong>never</strong> uses your connected provider keys or consumes
+          your provider quota. The judge&apos;s own cost is absorbed by the
+          platform and is not added to your request&apos;s{" "}
+          <code className="font-mono">cost_usd</code>.
+        </Callout>
+
+        <Callout tone="info" title="Seeing request & response bodies">
+          The detail drawer shows the prompt and completion only when{" "}
+          <a href="#payload-logging" className="font-medium underline underline-offset-2">
+            payload logging
+          </a>{" "}
+          is enabled for your organization &mdash; the verdict is always stored,
+          but the bodies come from the same capture the Request Logs viewer uses.
+          Enable it under Organization settings to see them (it applies to new
+          calls only).
+        </Callout>
+
+        <Callout tone="warning" title="Only successful responses are sampled">
+          Errored, blocked, and disconnected requests are never evaluated. When
+          detection is disabled or a request isn&apos;t selected by sampling, the
+          feature is skipped entirely &mdash; no judge call, nothing stored.
+        </Callout>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
         id="cost-governance"
         title="Cost Governance"
         description="Cap and monitor your organization's AI spend with a monthly budget. Set a dollar limit, choose what happens when you hit it, and get email alerts as you approach it — all configured in the dashboard, with nothing to add to your request body."
