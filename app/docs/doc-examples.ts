@@ -285,6 +285,35 @@ try {
       language: "typescript",
     },
   },
+  hallucination: {
+    setup: {
+      title: "Setup",
+      description:
+        "An admin enables hallucination detection and chooses a sampling rate. No fields are added to API requests — evaluation is automatic and asynchronous.",
+      code: `Dashboard → Hallucination Detection
+  → Enable detection: ON
+  → Sampling rate: 10% (or any 1–100%)
+  → Save settings`,
+      language: "text",
+    },
+    usage: {
+      title: "Usage",
+      description:
+        "Send normal API requests. Sampled successful responses are judged in the background, then appear under Hallucination Detection → Recent evaluations with a confidence score, risk level, and explanation. Click a row to see the request and response (when payload logging is enabled).",
+      code: `${CLIENT}
+
+// Nothing special to send — just make normal calls.
+await openai.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [{ role: "user", content: "Who won the 2019 Nobel Prize in Physics?" }],
+});
+
+// A sampled call is later scored, e.g.:
+//   Confidence: 82/100 · Risk: Low
+//   "Names the correct laureates; well-grounded."`,
+      language: "typescript",
+    },
+  },
   "cost-governance": {
     setup: {
       title: "Setup",

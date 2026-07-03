@@ -172,6 +172,12 @@ export const DOC_PAGES: DocPageMeta[] = [
     group: "Safety",
   },
   {
+    id: "hallucination",
+    label: "Hallucination detection",
+    section: "governance",
+    group: "Safety",
+  },
+  {
     id: "cost-governance",
     label: "Cost governance",
     section: "governance",

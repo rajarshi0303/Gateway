@@ -144,6 +144,20 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
       "Review Recent violations on the same page; adjust policies before enforcing with Block.",
     ],
   },
+  hallucination: {
+    what: "An asynchronous quality check that scores a sampled share of successful responses for how factually grounded they are — using an LLM-as-a-Judge. It never blocks, changes, or delays a response.",
+    does: [
+      "Judges a sampled percentage of successful responses after they're returned, producing a Confidence Score (0–100, higher is more trustworthy), a Risk Level (Low/Medium/High), and a short explanation.",
+      "Runs entirely in the background on the platform's own model — it never adds request latency and never uses your provider keys or quota.",
+      "Is fully org-configurable: a master on/off switch plus a sampling rate (any 1–100%, with 1/5/10/25/50/100 presets) to control evaluation cost.",
+      "Shows a summary (evaluated count, average confidence, risk breakdown) and a paginated table of recent evaluations; click a row to see the verdict and the captured request/response.",
+    ],
+    how: [
+      "An admin opens Hallucination Detection, flips the master switch on, and picks a sampling rate.",
+      "Send normal API requests — sampled successful responses are judged automatically in the background.",
+      "Review scores, risk levels, and explanations on the same page; click a row to open the detail drawer (request/response shown when payload logging is enabled).",
+    ],
+  },
   "cost-governance": {
     what: "Monthly budget caps that track organization spend and optionally block or reroute requests when you exceed your limit.",
     does: [

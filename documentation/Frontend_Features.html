@@ -671,6 +671,7 @@
         <a class="nav-link" href="#guardrails">Guardrails</a>
         <a class="nav-link" href="#cost-governance">Cost Governance</a>
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
+        <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
         <a class="nav-link" href="#analytics">Dashboard Analytics</a>
         <a class="nav-link" href="#settings">Settings</a>
@@ -1109,6 +1110,38 @@
             <li>Provider/model breakdown of projection</li>
             <li>Projected % of budget + overage + threshold crossing dates</li>
           </ul>
+        </div>
+      </section>
+      <!-- Hallucination Detection -->
+      <section class="section" id="hallucination">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Hallucination Detection</h3>
+            <p class="section-subtitle">Async LLM-as-a-Judge confidence scoring <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">A dedicated page to configure and review hallucination detection. An LLM-as-a-Judge scores a sampled share of successful responses for how factually grounded they are — a Confidence Score (0–100, higher is more trustworthy), a Risk Level, and a short explanation. Evaluation runs asynchronously after the response is returned, so it never adds latency and always uses the platform&#39;s own model (never your provider quota).</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Configuration</div>
+            <ul class="feature-list">
+              <li>Master enable/disable toggle (active/inactive status badge)</li>
+              <li>Sampling-rate input — any whole 1–100% of responses, with 1/5/10/25/50/100 preset quick-picks</li>
+              <li>Sticky save footer (unsaved-changes indicator, Save/Reset); header badge shows current sampling rate</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Evaluations &amp; Stats</div>
+            <ul class="feature-list">
+              <li>Summary cards: total evaluated, average confidence, high-risk count, low/medium breakdown</li>
+              <li>Recent-evaluations table (time, model, confidence, risk pill, judge explanation) with pagination</li>
+              <li>Click a row → detail drawer with the verdict plus the captured Request &amp; Response bodies (shown when payload logging is enabled)</li>
+              <li>Risk pills (Low/Medium/High) and confidence tinted green→amber→red by trustworthiness</li>
+            </ul>
+          </div>
         </div>
       </section>
       <!-- Request Logs -->
