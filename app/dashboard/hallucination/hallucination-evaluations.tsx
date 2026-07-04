@@ -139,7 +139,7 @@ export function HallucinationEvaluations() {
               ? "—"
               : stats?.avgConfidence == null
                 ? "—"
-                : `${Math.round(stats.avgConfidence)}/100`
+                : `${Math.round(stats.avgConfidence)}%`
           }
           tone={
             stats?.avgConfidence == null
@@ -228,7 +228,7 @@ export function HallucinationEvaluations() {
                       confidenceTone(row.hallucination_confidence),
                     )}
                   >
-                    {row.hallucination_confidence}/100
+                    {row.hallucination_confidence}%
                   </span>
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>

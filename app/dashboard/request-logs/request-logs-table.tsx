@@ -23,6 +23,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 
 import {
   REQUEST_LOGS_ALL,
@@ -239,6 +240,18 @@ async function fetchRequestLogs(
   };
 }
 
+// Fetch a single log by id for deep-linking (e.g. "View in Request Logs" from
+// the Hallucination page). The target row may not be on the page the list query
+// has loaded, so it's fetched directly and normalized to the same shape.
+async function fetchRequestLogById(id: string): Promise<RequestLog> {
+  const res = await fetch(`/api/request-logs/${id}`, { cache: "no-store" });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error ?? "Failed to load request log.");
+  }
+  return normalize((await res.json()) as Record<string, unknown>);
+}
+
 // ── Shared UI shells ──────────────────────────────────────────────────────────
 
 function TableShell({ children }: { children: React.ReactNode }) {
@@ -401,6 +414,45 @@ export function RequestLogsTable() {
   const pathname    = usePathname();
 
   const [selected, setSelected] = React.useState<RequestLog | null>(null);
+
+  // ── Deep-link (?requestId=…) ────────────────────────────────────────────────
+  // Opens the detail drawer for a specific request when arriving from elsewhere
+  // (e.g. "View in Request Logs" on the Hallucination page). The id is captured
+  // once on mount into local state, then consumed: the filter→URL sync effect
+  // below rebuilds the query string from filters only, so requestId is stripped
+  // from the address bar on first commit — leaving the URL exactly as it looks
+  // after a manual open. Because the id lives in state (not re-read from the
+  // URL), stripping it can't re-trigger this, and closing the drawer can't
+  // re-open it. The target row may not be on the loaded page, so it's fetched
+  // directly rather than looked up in `rows`.
+  const [deepLinkId, setDeepLinkId] = React.useState<string | null>(
+    () => searchParams.get("requestId"),
+  );
+
+  const deepLinkedLog = useQuery({
+    queryKey: ["request-log", deepLinkId],
+    queryFn: () => fetchRequestLogById(deepLinkId!),
+    enabled: deepLinkId !== null,
+    staleTime: Infinity,
+  });
+
+  // Open the drawer exactly once, when the fetch resolves. setSelected +
+  // setDeepLinkId are batched into a single render (no blink), and clearing
+  // deepLinkId disables the query so this never runs a second time.
+  React.useEffect(() => {
+    if (deepLinkId === null) return;
+    if (deepLinkedLog.data) {
+      setSelected(deepLinkedLog.data);
+      setDeepLinkId(null);
+    } else if (deepLinkedLog.isError) {
+      toast.error(
+        deepLinkedLog.error instanceof Error
+          ? deepLinkedLog.error.message
+          : "Failed to load request log.",
+      );
+      setDeepLinkId(null);
+    }
+  }, [deepLinkId, deepLinkedLog.data, deepLinkedLog.isError, deepLinkedLog.error]);
 
   // ── Filter state ──────────────────────────────────────────────────────────
   // Initialized from URL so that sharing/bookmarking a filtered view works.

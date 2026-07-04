@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Clock, Copy, Check, Gauge, MessageSquare } from "lucide-react";
+import { Clock, Copy, Check, Gauge, MessageSquare, ScrollText } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/code-block";
 import { ProviderLogo } from "@/components/provider-logo";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -197,10 +199,7 @@ export function HallucinationDetailSheet({
                           confidenceTone(evaluation.hallucination_confidence),
                         )}
                       >
-                        {evaluation.hallucination_confidence}
-                        <span className="text-sm font-medium text-muted-foreground">
-                          /100
-                        </span>
+                        {evaluation.hallucination_confidence}%
                       </span>
                       <span className="text-[11px] text-muted-foreground/70">
                         Higher = more trustworthy
@@ -269,6 +268,16 @@ export function HallucinationDetailSheet({
                   </Tabs>
                 )}
               </Section>
+
+              {/* Jump to this request in Request Logs. A hallucination
+                  evaluation's id IS its request_logs id, so ?requestId= opens
+                  the matching Request Details drawer there. */}
+              <Button asChild variant="outline" className="w-full">
+                <Link href={`/dashboard/request-logs?requestId=${evaluation.id}`}>
+                  <ScrollText className="size-3.5" />
+                  View in Request Logs
+                </Link>
+              </Button>
             </div>
           </>
         ) : null}
