@@ -5,7 +5,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
+import { StatCard } from "@/components/dashboard/stat-card";
 import type {
   GuardrailSettings,
   GuardrailViolationStats,
@@ -51,64 +51,62 @@ export function GuardrailsOverview({
   const active = countActiveGuardrails(settings);
   const { today, week, blocked } = stats;
   const engineOn = settings.enabled;
-  const coverageRate = Math.round((active / MAX_GUARDRAIL_TYPES) * 100);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <MetricOverviewCard
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatCard
         label="Active guardrails"
         value={String(active)}
         icon={ShieldCheck}
-        iconClassName={
-          engineOn && active > 0
-            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            : engineOn
-              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-        }
-        valueClassName={
-          engineOn && active === 0
-            ? "text-amber-600 dark:text-amber-500"
+        size="compact"
+        accent={engineOn && active > 0 ? "emerald" : engineOn ? "amber" : "indigo"}
+        status={engineOn && active === 0 ? "warning" : "ok"}
+        hint="Safety, privacy, and usage rules currently enforced"
+        delta={
+          engineOn
+            ? {
+                label: `${active}/${MAX_GUARDRAIL_TYPES}`,
+                tone: active > 0 ? "good" : "neutral",
+              }
             : undefined
         }
-        progress={engineOn ? coverageRate : undefined}
-        progressClassName={
-          coverageRate >= 100 ? "bg-emerald-500" : undefined
-        }
-        hint="Safety, privacy, and usage rules currently enforced"
       />
-      <MetricOverviewCard
+      <StatCard
         label="Violations today"
         value={String(today)}
         icon={Activity}
-        iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        valueClassName={
-          today === 0 ? "text-emerald-600 dark:text-emerald-500" : undefined
-        }
+        size="compact"
+        accent="emerald"
+        status={today > 10 ? "warning" : "ok"}
         hint="Actions logged in the last 24 hours"
+        delta={
+          today === 0
+            ? { label: "Clear", tone: "good" }
+            : week > 0
+              ? {
+                  label: `${Math.round((today / week) * 100)}% of week`,
+                  tone: "neutral",
+                }
+              : undefined
+        }
       />
-      <MetricOverviewCard
+      <StatCard
         label="This week"
         value={String(week)}
         icon={Shield}
-        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+        size="compact"
+        accent="violet"
         hint="Rolling 7-day violation count across all API traffic"
       />
-      <MetricOverviewCard
+      <StatCard
         label="Blocked requests"
         value={String(blocked)}
         icon={Ban}
-        iconClassName={
-          blocked > 0
-            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
-        }
-        valueClassName={
-          blocked > 0 ? "text-amber-600 dark:text-amber-500" : undefined
-        }
+        size="compact"
+        accent={blocked > 0 ? "amber" : "sky"}
+        status={blocked > 0 ? "warning" : "ok"}
         hint="Total hard blocks recorded for this organization"
       />
     </div>
   );
 }
-

@@ -1018,11 +1018,29 @@
           </div>
         </div>
         <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, match your own custom regex patterns, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log. A built-in simulator lets you test a prompt against your saved policy without sending a live request.</p>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Sidebar Shell</span>
+            <div class="tag-row" style="margin:0">
+              <span class="tag">Configuration</span>
+              <span class="tag">Policy Simulator</span>
+              <span class="tag">Violations</span>
+            </div>
+          </div>
+          <ul class="feature-list">
+            <li>Four compact stat cards (active guardrails, violations today, this week, blocked requests)</li>
+            <li>Desktop sidebar navigation with icon, title, and description per section; horizontal scroll tabs on mobile</li>
+            <li>Configuration tab: compact guardrail engine toggle, safety-layer grid with icon segmented controls, chip toggles, and premium card layout</li>
+            <li>Simulator tab: two-panel layout (prompt input + live results) with overall allow/block verdict</li>
+            <li>Violations tab: paginated audit table with type icons, status pills, and request-logs link</li>
+            <li>Save/Reset in section header with status badge; mobile sticky save bar when configuration has unsaved changes</li>
+          </ul>
+        </div>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Engine &amp; PII</div>
             <ul class="feature-list">
-              <li>Master engine toggle (active guardrail count)</li>
+              <li>Master engine toggle with master-switch helper text</li>
               <li>PII card (action Disabled/Detect/Mask/Block + type checkboxes: email, phone, SSN, credit card, IP)</li>
             </ul>
           </div>
@@ -1032,7 +1050,7 @@
               <li>Prompt injection card (Disabled/Warn/Block)</li>
               <li>Keyword blocking card (Disabled/Warn/Block + add/remove keyword list)</li>
               <li>Content moderation card (Disabled/Detect/Block + category checkboxes + sensitivity threshold slider; OpenAI moderation classifier)</li>
-              <li>Custom regex rules card (per-rule label, pattern, flags, and Detect/Mask/Block action; enable toggle, live compile check + match tester, mask placeholder preview; up to 50 rules)</li>
+              <li>Custom regex section: collapsible rule rows, quick-start templates, flag toggle chips (g/i/m/s/u), inline match highlighting, duplicate/remove actions, and collapsible pattern tester (up to 50 rules)</li>
             </ul>
           </div>
           <div class="card">
@@ -1044,15 +1062,16 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Audit &amp; Save</div>
             <ul class="feature-list">
-              <li>Violations table (timestamp, type, reason, action taken, count)</li>
-              <li>Best-practices panel; sticky save footer (unsaved-changes indicator, Save/Reset)</li>
+              <li>Violations table (timestamp, type, reason, action taken, model)</li>
+              <li>Section-header Save/Reset with unsaved-changes indicator</li>
             </ul>
           </div>
           <div class="card">
             <div class="card-title"><span class="dot"></span>Policy Simulator</div>
             <ul class="feature-list">
-              <li>Paste a prompt and see the verdict of every active guardrail (Passed/Detected/Masked/Warning/Blocked) plus the overall decision</li>
-              <li>Per-guardrail redacted reason; dry run only — nothing is sent to a provider, logged, or recorded as a violation</li>
+              <li>Two-panel layout: prompt textarea (⌘/Ctrl+Enter to run) and live results panel</li>
+              <li>Per-guardrail verdict (Passed/Detected/Masked/Warning/Blocked) plus overall Allow/Block decision</li>
+              <li>Dry run only — nothing is sent to a provider, logged, or recorded as a violation</li>
             </ul>
           </div>
         </div>
