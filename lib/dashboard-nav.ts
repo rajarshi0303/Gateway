@@ -29,7 +29,7 @@ export type DashboardNavSection = {
 
 export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   {
-    label: "Workspace",
+    label: "Observability",
     items: [
       {
         label: "Analytics",
@@ -43,6 +43,29 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: ScrollText,
         description: "Inspect every gateway request",
       },
+    ],
+  },
+  {
+    label: "Prompt Lab",
+    items: [
+      {
+        label: "Playground",
+        href: "/dashboard/playground",
+        icon: Sparkles,
+        description: "Test models and prompts in real time",
+      },
+      {
+        label: "Hallucination Detection",
+        href: "/dashboard/hallucination",
+        icon: ScanSearch,
+        adminOnly: true,
+        description: "Async confidence scoring for sampled responses",
+      },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
       {
         label: "Docs",
         href: "/docs",
@@ -54,12 +77,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   {
     label: "Platform",
     items: [
-      {
-        label: "Playground",
-        href: "/dashboard/playground",
-        icon: Sparkles,
-        description: "Test models and prompts in real time",
-      },
       {
         label: "Intelligent Routing",
         href: "/dashboard/routing-policies",
@@ -80,13 +97,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: PiggyBank,
         adminOnly: true,
         description: "Budgets, forecasts, and spend controls",
-      },
-      {
-        label: "Hallucination Detection",
-        href: "/dashboard/hallucination",
-        icon: ScanSearch,
-        adminOnly: true,
-        description: "Async confidence scoring for sampled responses",
       },
     ],
   },
