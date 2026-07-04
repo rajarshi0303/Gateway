@@ -1147,18 +1147,25 @@
         <p class="feature-description">A dedicated page to configure and review hallucination detection. An LLM-as-a-Judge scores a sampled share of successful responses for how factually grounded they are — a Confidence Score (0–100, higher is more trustworthy), a Risk Level, and a short explanation. Evaluation runs asynchronously after the response is returned, so it never adds latency and always uses the platform&#39;s own model (never your provider quota).</p>
         <div class="card-grid">
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Configuration</div>
+            <div class="card-title"><span class="dot"></span>Overview &amp; navigation</div>
             <ul class="feature-list">
-              <li>Master enable/disable toggle (active/inactive status badge)</li>
-              <li>Sampling-rate input — any whole 1–100% of responses, with 1/5/10/25/50/100 preset quick-picks</li>
-              <li>Sticky save footer (unsaved-changes indicator, Save/Reset); header badge shows current sampling rate</li>
+              <li>Overview stat row: sampling rate, total evaluated, average confidence, high-risk count</li>
+              <li>Header tabs — Configuration and Evaluations — in the page header (same pattern as Playground)</li>
             </ul>
           </div>
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Evaluations &amp; Stats</div>
+            <div class="card-title"><span class="dot"></span>Configuration</div>
             <ul class="feature-list">
-              <li>Summary cards: total evaluated, average confidence, high-risk count, low/medium breakdown</li>
-              <li>Recent-evaluations table (time, model, confidence, risk pill, judge explanation) with pagination</li>
+              <li>Master enable/disable toggle (active/inactive status badge)</li>
+              <li>Sampling-rate field card — any whole 1–100% of responses, with 1/5/10/25/50/100 preset quick-picks</li>
+              <li>Section-header Save/Reset; header badge shows current sampling rate when active</li>
+              <li>How-evaluation-works note (async, zero latency, platform model only)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Evaluations</div>
+            <ul class="feature-list">
+              <li>Evaluations table (type icon, time, model, confidence, explanation, risk pill) with row-size selector, numbered pagination, and request-logs link — click a row for the detail drawer</li>
               <li>Click a row → detail drawer with the verdict plus the captured Request &amp; Response bodies (shown when payload logging is enabled)</li>
               <li>Risk pills (Low/Medium/High) and confidence tinted green→amber→red by trustworthiness</li>
             </ul>

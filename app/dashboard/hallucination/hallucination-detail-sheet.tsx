@@ -99,10 +99,12 @@ function Section({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        {Icon && <Icon className="size-3.5 text-muted-foreground/60" />}
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </h3>
+        {Icon ? (
+          <div className="flex size-7 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+            <Icon className="size-3.5" />
+          </div>
+        ) : null}
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       </div>
       {children}
     </div>
@@ -142,7 +144,7 @@ export function HallucinationDetailSheet({
         {evaluation ? (
           <>
             {/* Header */}
-            <div className="relative flex flex-col gap-2 border-b border-border/60 bg-muted/20 px-5 pb-4 pt-5">
+            <div className="flex flex-col gap-3 border-b border-border/50 bg-muted/20 px-5 pb-5 pt-5">
               <SheetTitle className="sr-only">
                 Hallucination evaluation — {evaluation.model}
               </SheetTitle>
@@ -155,26 +157,26 @@ export function HallucinationDetailSheet({
                   label={RISK_LABELS[evaluation.hallucination_risk]}
                   tone={RISK_TONE[evaluation.hallucination_risk]}
                 />
-                <div className="flex items-center gap-1.5">
-                  <ProviderLogo provider={evaluation.provider} size={18} />
+                <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/80 px-2.5 py-1">
+                  <ProviderLogo provider={evaluation.provider} size={16} />
                   <span className="text-xs font-medium text-muted-foreground">
                     {evaluation.provider}
                   </span>
                 </div>
               </div>
 
-              <div className="font-mono text-xl font-bold leading-tight tracking-tight text-foreground">
+              <div className="font-mono text-lg font-semibold leading-tight tracking-tight text-foreground">
                 {evaluation.model}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <Clock className="size-3" />
+                <span className="flex items-center gap-1.5">
+                  <Clock className="size-3.5 shrink-0" />
                   {dateFormatter.format(new Date(evaluation.hallucination_evaluated_at))}
                 </span>
                 <span className="flex items-center gap-0.5 font-mono">
                   <span className="text-muted-foreground/50">#</span>
-                  <span className="text-foreground/70">
+                  <span className="text-foreground/80">
                     {evaluation.id.slice(0, 18)}
                     {evaluation.id.length > 18 ? "…" : ""}
                   </span>
@@ -185,23 +187,22 @@ export function HallucinationDetailSheet({
 
             {/* Body */}
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
-              {/* Verdict */}
               <Section title="Verdict" icon={Gauge}>
-                <div className="rounded-lg border border-border/60">
-                  <div className="flex items-center justify-between gap-4 border-b border-border/60 px-4 py-3">
+                <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+                  <div className="flex items-center justify-between gap-4 border-b border-border/50 bg-muted/10 px-4 py-4">
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      <span className="text-xs font-medium text-muted-foreground">
                         Confidence
                       </span>
                       <span
                         className={cn(
-                          "font-mono text-2xl font-bold tabular-nums",
+                          "font-mono text-2xl font-bold tabular-nums tracking-tight",
                           confidenceTone(evaluation.hallucination_confidence),
                         )}
                       >
                         {evaluation.hallucination_confidence}%
                       </span>
-                      <span className="text-[11px] text-muted-foreground/70">
+                      <span className="text-[11px] text-muted-foreground">
                         Higher = more trustworthy
                       </span>
                     </div>
@@ -210,7 +211,7 @@ export function HallucinationDetailSheet({
                       tone={RISK_TONE[evaluation.hallucination_risk]}
                     />
                   </div>
-                  <p className="px-4 py-3 text-sm leading-relaxed text-foreground">
+                  <p className="px-4 py-4 text-sm leading-relaxed text-foreground">
                     {evaluation.hallucination_explanation ?? (
                       <span className="text-muted-foreground">
                         No explanation recorded.
@@ -272,7 +273,7 @@ export function HallucinationDetailSheet({
               {/* Jump to this request in Request Logs. A hallucination
                   evaluation's id IS its request_logs id, so ?requestId= opens
                   the matching Request Details drawer there. */}
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="h-9 w-full text-xs">
                 <Link href={`/dashboard/request-logs?requestId=${evaluation.id}`}>
                   <ScrollText className="size-3.5" />
                   View in Request Logs
