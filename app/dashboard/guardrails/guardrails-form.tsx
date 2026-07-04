@@ -325,9 +325,7 @@ export function GuardrailsForm({
             <GuardrailCard
               title="PII Detection"
               description="Scan for emails, phone numbers, SSNs, credit cards, and IP addresses in requests and responses."
-              isActive={piiAction !== "disabled"}
               icon={Fingerprint}
-              accent="violet"
               control={
                 <ActionGroup
                   value={piiAction}
@@ -356,9 +354,7 @@ export function GuardrailsForm({
             <GuardrailCard
               title="Prompt Injection"
               description='Detect jailbreak attempts — e.g. "ignore previous instructions" or "reveal the system prompt".'
-              isActive={injectionAction !== "disabled"}
               icon={Brain}
-              accent="amber"
               control={
                 <ActionGroup
                   value={injectionAction}
@@ -371,7 +367,6 @@ export function GuardrailsForm({
             <GuardrailCard
               title="Keyword Blocking"
               description="Warn on or block requests containing your organization's restricted keywords."
-              isActive={keywordAction !== "disabled"}
               icon={Tag}
               control={
                 <ActionGroup
@@ -396,7 +391,6 @@ export function GuardrailsForm({
             <GuardrailCard
               title="Input Token Limit"
               description="Reject requests whose estimated input token count exceeds this value before any provider call."
-              isActive={maxInputEnabled}
               icon={Lock}
               topRight={
                 <Switch
@@ -417,7 +411,7 @@ export function GuardrailsForm({
                       step={1}
                       value={maxInputLimit}
                       onChange={(e) => setMaxInputLimit(e.target.value)}
-                      className="h-10 w-full border-border/60 bg-muted/20 font-mono text-sm transition-colors focus-visible:bg-background"
+                      className="h-10 w-full border-border/60 bg-muted/30 font-mono text-sm"
                     />
                   </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">
@@ -430,9 +424,7 @@ export function GuardrailsForm({
             <GuardrailCard
               title="Content Moderation"
               description="Screen for hate, violence, sexual content, harassment, and self-harm using OpenAI's moderation classifier."
-              isActive={moderationAction !== "disabled"}
               icon={ShieldAlert}
-              accent="amber"
               control={
                 <ActionGroup
                   value={moderationAction}

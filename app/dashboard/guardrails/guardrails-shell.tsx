@@ -384,7 +384,7 @@ export function GuardrailsShell({
                 ? "data-[state=inactive]:hidden"
                 : undefined,
               BARE_SECTIONS.includes(item.id)
-                ? "rounded-2xl border border-border/50 bg-card/80 p-6 shadow-sm backdrop-blur-sm sm:p-8"
+                ? "rounded-lg border border-border/60 bg-card p-6 shadow-sm sm:p-8"
                 : undefined,
             )}
           >

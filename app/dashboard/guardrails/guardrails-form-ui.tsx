@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   AlertCircle,
   Ban,
@@ -20,7 +20,13 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -57,71 +63,49 @@ export function MasterEngineCard({
   onToggle: (v: boolean) => void;
 }) {
   return (
-    <Card
-      className={cn(
-        "axion-card relative overflow-hidden border transition-all duration-300",
-        enabled
-          ? "border-brand-border/50 bg-linear-to-br from-brand-subtle/40 via-card to-card shadow-sm"
-          : "border-border/50 bg-card",
-      )}
-    >
-      {enabled ? (
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand/30 to-transparent" />
-      ) : null}
-
-      <CardContent className="relative flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3">
-        <div
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors",
-            enabled
-              ? "border-brand-border/50 bg-brand-subtle/60 text-brand-strong"
-              : "border-border/60 bg-muted/50 text-muted-foreground",
-          )}
-        >
-          <Power className="size-3.5" />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Guardrail engine
-            </h3>
-            <StatusPill enabled={enabled} />
+    <Card className="rounded-lg gap-0 py-0 shadow-sm">
+      <CardContent className="flex items-center justify-between gap-6 px-5 py-4">
+        <div className="flex items-center gap-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40">
+            <Power className="size-5 text-muted-foreground" />
           </div>
-          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-            Master switch — when off, policies below are saved but not enforced.
-          </p>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              Guardrail engine
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {enabled
+                ? "Active — screening policies are enforced on every request"
+                : "Disabled — policies below are saved but not enforced"}
+            </p>
+          </div>
         </div>
-
-        <Switch
-          checked={enabled}
-          onCheckedChange={onToggle}
-          aria-label="Enable guardrails"
-          className="shrink-0 self-center data-[state=checked]:bg-brand"
-        />
+        <div className="flex shrink-0 items-center gap-3">
+          <Badge
+            variant="outline"
+            className={cn(
+              "gap-1.5 px-2.5 py-1 text-xs font-medium",
+              enabled
+                ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                : "text-muted-foreground",
+            )}
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                enabled ? "bg-emerald-500" : "bg-muted-foreground",
+              )}
+            />
+            {enabled ? "Active" : "Inactive"}
+          </Badge>
+          <Switch
+            checked={enabled}
+            onCheckedChange={onToggle}
+            aria-label="Enable guardrails"
+          />
+        </div>
       </CardContent>
     </Card>
-  );
-}
-
-function StatusPill({ enabled }: { enabled: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-px text-[10px] font-semibold tracking-wide uppercase transition-all duration-300",
-        enabled
-          ? "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400"
-          : "border-border/70 bg-muted/40 text-muted-foreground",
-      )}
-    >
-      <span
-        className={cn(
-          "size-1.5 rounded-full transition-colors",
-          enabled ? "animate-pulse bg-emerald-500" : "bg-muted-foreground/60",
-        )}
-      />
-      {enabled ? "Live" : "Off"}
-    </span>
   );
 }
 
@@ -171,9 +155,7 @@ export function SectionHeader({
 export function GuardrailCard({
   title,
   description,
-  isActive,
   icon: Icon,
-  accent = "brand",
   topRight,
   control,
   children,
@@ -181,7 +163,7 @@ export function GuardrailCard({
 }: {
   title: string;
   description: string;
-  isActive: boolean;
+  isActive?: boolean;
   icon: LucideIcon;
   accent?: "brand" | "amber" | "violet";
   topRight?: React.ReactNode;
@@ -189,80 +171,28 @@ export function GuardrailCard({
   children?: React.ReactNode;
   className?: string;
 }) {
-  const accentStyles = {
-    brand: {
-      icon: "border-brand-border/40 bg-brand-subtle/50 text-brand-strong",
-      ring: "ring-brand-border/20",
-      border: "border-brand-border/50",
-    },
-    amber: {
-      icon: "border-amber-200/60 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400",
-      ring: "ring-amber-200/30",
-      border: "border-amber-300/40",
-    },
-    violet: {
-      icon: "border-violet-200/60 bg-violet-50 text-violet-700 dark:border-violet-800/40 dark:bg-violet-950/30 dark:text-violet-400",
-      ring: "ring-violet-200/30",
-      border: "border-violet-300/40",
-    },
-  }[accent];
-
   return (
-    <Card
-      className={cn(
-        "group axion-card flex flex-col gap-0 overflow-hidden border py-0 transition-all duration-300 ease-out",
-        isActive
-          ? cn("bg-card shadow-sm ring-1", accentStyles.ring, accentStyles.border)
-          : "border-border/50 bg-card/80 hover:border-border hover:bg-card hover:shadow-sm",
-        className,
-      )}
-    >
-      <CardHeader className="gap-0 px-5 pt-5 pb-4">
+    <Card className={cn("rounded-lg gap-0 py-0 shadow-sm", className)}>
+      <CardHeader
+        className={cn("gap-3 px-5 pt-5", children ? "pb-0" : "pb-5")}
+      >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-1 gap-3">
-            <div
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-300 group-hover:scale-[1.03]",
-                isActive
-                  ? accentStyles.icon
-                  : "border-border/50 bg-muted/40 text-muted-foreground group-hover:bg-muted/60",
-              )}
-            >
-              <Icon className="size-[18px]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                  {title}
-                </h3>
-                {isActive ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    Active
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    Inactive
-                  </span>
-                )}
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                {description}
-              </p>
-            </div>
+          <div className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+            <Icon className="size-[18px]" />
           </div>
-          {topRight ? (
-            <div className="shrink-0 pt-0.5">{topRight}</div>
-          ) : null}
+          {topRight ? <div className="shrink-0">{topRight}</div> : null}
         </div>
-
-        {control ? <div className="mt-4">{control}</div> : null}
+        <div className="space-y-1">
+          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+          <CardDescription className="text-xs leading-relaxed">
+            {description}
+          </CardDescription>
+        </div>
+        {control ? <div className="pt-1">{control}</div> : null}
       </CardHeader>
 
       {children ? (
-        <CardContent className="border-t border-border/40 px-5 pt-4 pb-5 animate-in fade-in-0 slide-in-from-top-1 duration-300">
-          {children}
-        </CardContent>
+        <CardContent className="px-5 pt-4 pb-5">{children}</CardContent>
       ) : null}
     </Card>
   );
@@ -287,43 +217,9 @@ export function ActionGroup({
   onChange: (v: string) => void;
   options: ActionOption[];
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
-
-  const activeIndex = options.findIndex((o) => o.value === value);
-  const activeOption = options[activeIndex];
-  const useSlidingIndicator = activeOption && !activeOption.activeStyle;
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || activeIndex < 0 || !useSlidingIndicator) return;
-
-    const buttons = container.querySelectorAll<HTMLButtonElement>("[data-action-btn]");
-    const btn = buttons[activeIndex];
-    if (!btn) return;
-
-    setIndicator({
-      left: btn.offsetLeft,
-      width: btn.offsetWidth,
-    });
-  }, [activeIndex, options, useSlidingIndicator, value]);
-
   return (
-    <div
-      ref={containerRef}
-      className="relative flex w-full overflow-hidden rounded-xl border border-border/60 bg-muted/25 p-1"
-    >
-      {useSlidingIndicator ? (
-        <div
-          className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-background shadow-sm ring-1 ring-border/40 transition-all duration-300 ease-out"
-          style={{
-            left: indicator.left,
-            width: indicator.width,
-          }}
-        />
-      ) : null}
-
-      {options.map((opt) => {
+    <div className="flex w-full overflow-hidden rounded-lg border border-border">
+      {options.map((opt, i) => {
         const Icon = opt.icon ?? ACTION_ICONS[opt.value];
         const isSelected = value === opt.value;
         const hasCustomActive = !!opt.activeStyle;
@@ -336,23 +232,17 @@ export function ActionGroup({
             onClick={() => onChange(opt.value)}
             aria-pressed={isSelected}
             className={cn(
-              "relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-medium whitespace-nowrap transition-all duration-200",
+              "flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium whitespace-nowrap transition-colors",
+              i !== 0 && "border-l border-border",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isSelected
                 ? hasCustomActive
-                  ? cn(opt.activeStyle, "shadow-sm scale-[1.02]")
-                  : "text-foreground"
-                : "text-muted-foreground hover:bg-background/40 hover:text-foreground",
+                  ? opt.activeStyle
+                  : "bg-primary text-primary-foreground"
+                : "bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
             )}
           >
-            {Icon ? (
-              <Icon
-                className={cn(
-                  "size-3.5 shrink-0 transition-transform duration-200",
-                  isSelected && "scale-110",
-                )}
-              />
-            ) : null}
+            {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
             <span>{opt.label}</span>
           </button>
         );
@@ -376,14 +266,12 @@ export function FieldLabel({
     <div className="flex items-center justify-between gap-2">
       <label
         htmlFor={htmlFor}
-        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+        className="text-xs font-medium text-muted-foreground"
       >
         {children}
       </label>
       {hint ? (
-        <span className="text-[10px] font-medium text-muted-foreground/80">
-          {hint}
-        </span>
+        <span className="text-[11px] text-muted-foreground">{hint}</span>
       ) : null}
     </div>
   );
@@ -490,7 +378,7 @@ export function KeywordInput({
             }
           }}
           placeholder="Type a keyword, press Enter…"
-          className="h-9 flex-1 border-border/60 bg-muted/20 text-sm transition-colors focus-visible:bg-background"
+          className="h-9 flex-1 border-border/60 bg-muted/30 text-sm"
         />
         <Button
           type="button"
@@ -684,46 +572,22 @@ export function CustomRegexSection({
   }
 
   return (
-    <Card
-      className={cn(
-        "axion-card gap-0 overflow-hidden border py-0 transition-all duration-300",
-        isActive
-          ? "border-brand-border/40 shadow-sm ring-1 ring-brand-border/15"
-          : "border-border/50",
-      )}
-    >
-      <CardHeader className="gap-4 border-b border-border/40 px-5 py-5 sm:px-6">
+    <Card className="rounded-lg gap-0 py-0 shadow-sm">
+      <CardHeader className="gap-4 border-b border-border/50 px-5 pt-5 pb-5 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 gap-3">
-            <div
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-xl border transition-colors",
-                isActive
-                  ? "border-brand-border/50 bg-brand-subtle/50 text-brand-strong"
-                  : "border-border/50 bg-muted/40 text-muted-foreground",
-              )}
-            >
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
               <Regex className="size-[18px]" />
             </div>
             <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold tracking-tight text-foreground">
-                  Custom regex rules
-                </h3>
-                {isActive ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    {enabledCount} enforcing
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-muted/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                    No active rules
-                  </span>
-                )}
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Org-specific patterns run locally before routing — employee IDs, API keys, project codes, and more.
-              </p>
+              <CardTitle className="text-sm font-semibold">
+                Custom regex rules
+              </CardTitle>
+              <CardDescription className="text-xs leading-relaxed">
+                Org-specific patterns run locally before routing — employee IDs,
+                API keys, project codes, and more.
+                {isActive ? ` ${enabledCount} rule${enabledCount !== 1 ? "s" : ""} enforcing.` : ""}
+              </CardDescription>
             </div>
           </div>
 
