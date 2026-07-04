@@ -52,7 +52,13 @@ import {
   governanceTableCellClass,
   governanceTableHeadClass,
 } from "../cost-governance/governance-table-primitives";
-import { columns, type RequestLog, type RateLimitSnapshot, type RetryEvent } from "./columns";
+import {
+  columns,
+  type RequestLog,
+  type RateLimitSnapshot,
+  type RetryEvent,
+  type ResponseScoreBreakdown,
+} from "./columns";
 import { RequestLogDetailSheet } from "./request-log-detail-sheet";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -202,6 +208,10 @@ function normalize(raw: Record<string, unknown>): RequestLog {
     requested_model: (raw.requested_model as string | null) ?? null,
     routing_goal: (raw.routing_goal as string | null) ?? null,
     routing_reason: (raw.routing_reason as string | null) ?? null,
+    response_score: toNullableNumber(raw.response_score),
+    response_score_breakdown:
+      (raw.response_score_breakdown as ResponseScoreBreakdown | null) ?? null,
+    response_scored_at: (raw.response_scored_at as string | null) ?? null,
   };
 }
 

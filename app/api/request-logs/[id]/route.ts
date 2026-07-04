@@ -36,6 +36,9 @@ const SELECT_COLUMNS = [
   "requested_model",
   "routing_goal",
   "routing_reason",
+  "response_score",
+  "response_score_breakdown",
+  "response_scored_at",
 ].join(", ");
 
 const UUID_RE =

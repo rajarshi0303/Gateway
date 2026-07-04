@@ -1155,7 +1155,7 @@
             <p class="section-subtitle">Searchable, filterable request history with deep inspection</p>
           </div>
         </div>
-        <p class="feature-description">A complete history of every call through the gateway. Filter by model, provider, or status, then open any row to see tokens, cost, latency, routing decisions, errors, and optional request/response bodies.</p>
+        <p class="feature-description">A complete history of every call through the gateway. Filter by model, provider, or status, then open any row to see tokens, cost, latency, routing decisions, the per-response quality score, errors, and optional request/response bodies.</p>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Table &amp; Filters</div>
@@ -1171,6 +1171,7 @@
             <ul class="feature-list">
               <li>Provider logo, timestamp, model, routing decision, status pill</li>
               <li>Input/output/total/cached/reasoning tokens, cost, latency (color-toned), retries</li>
+              <li>Response Score (0–100 quality badge, color-toned, sortable; hover shows which signals contributed)</li>
               <li>Env, feature, customer user ID, provider request id, error type/message</li>
             </ul>
           </div>
@@ -1179,6 +1180,7 @@
             <ul class="feature-list">
               <li>Model hero, status pill, provider badge, request-id copy</li>
               <li>Stat cards (tokens/cost/latency/status), token breakdown bar</li>
+              <li>Response Score section (headline number + per-component sub-scores/weights, note when trustworthiness wasn't sampled)</li>
               <li>Routing decision, metadata (env/feature/customer user id), error details, retry-events timeline, rate-limit windows</li>
               <li>Request/Response payload tabs (JSON, "Not captured" state)</li>
             </ul>

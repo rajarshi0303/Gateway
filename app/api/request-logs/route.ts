@@ -31,6 +31,12 @@ const SELECT_COLUMNS = [
   "requested_model",
   "routing_goal",
   "routing_reason",
+  // Response Score (backend migration 040). Per-response 0–100 quality score,
+  // HIGH = better; null on errored/blocked/unscored rows. The breakdown carries
+  // component sub-scores, weights, coverage, and a version.
+  "response_score",
+  "response_score_breakdown",
+  "response_scored_at",
 ].join(", ");
 
 // Columns the client may sort by. Whitelisted so an arbitrary `sort` param
@@ -45,6 +51,7 @@ const SORTABLE = new Set([
   "reasoning_tokens",
   "cost_usd",
   "latency_ms",
+  "response_score",
 ]);
 
 // Categorical filter allowlists — unrecognised values are silently dropped
