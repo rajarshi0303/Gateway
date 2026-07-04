@@ -672,6 +672,7 @@
         <a class="nav-link" href="#cost-governance">Cost Governance</a>
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
+        <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
         <a class="nav-link" href="#analytics">Dashboard Analytics</a>
         <a class="nav-link" href="#settings">Settings</a>
@@ -1144,6 +1145,36 @@
           </div>
         </div>
       </section>
+      <!-- AI Quality Score -->
+      <section class="section" id="quality-score">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">AI Quality Score</h3>
+            <p class="section-subtitle">Org-wide response quality KPI <span class="badge badge-admin">Admin only</span></p>
+          </div>
+        </div>
+        <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response.</p>
+        <div class="card-grid">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Score Cards &amp; Trend</div>
+            <ul class="feature-list">
+              <li>Today / Last 7 Days / Last 30 Days tab toggle — switches the headline score without a refetch</li>
+              <li>Hero stat card: score, trend delta vs. the immediately preceding equal-length period, and a coverage hint (e.g. &quot;340 of 512 requests scored&quot;)</li>
+              <li>&quot;Not enough data yet&quot; state for a brand-new org or a low-volume window, instead of a misleadingly confident number</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Breakdowns</div>
+            <ul class="feature-list">
+              <li>Drilldown tables by Model, Provider, and Feature-tag, each with score, trend, and coverage for the selected window</li>
+              <li>Rows sorted best-to-worst score; a &quot;Low volume&quot;/&quot;No data&quot; badge replaces the score once a dimension's sample size is too small to trust</li>
+            </ul>
+          </div>
+        </div>
+      </section>
       <!-- Request Logs -->
       <section class="section" id="request-logs">
         <div class="section-header">
@@ -1155,7 +1186,7 @@
             <p class="section-subtitle">Searchable, filterable request history with deep inspection</p>
           </div>
         </div>
-        <p class="feature-description">A complete history of every call through the gateway. Filter by model, provider, or status, then open any row to see tokens, cost, latency, routing decisions, errors, and optional request/response bodies.</p>
+        <p class="feature-description">A complete history of every call through the gateway. Filter by model, provider, or status, then open any row to see tokens, cost, latency, routing decisions, the per-response quality score, errors, and optional request/response bodies.</p>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Table &amp; Filters</div>
@@ -1171,6 +1202,7 @@
             <ul class="feature-list">
               <li>Provider logo, timestamp, model, routing decision, status pill</li>
               <li>Input/output/total/cached/reasoning tokens, cost, latency (color-toned), retries</li>
+              <li>Response Score (0–100 quality badge, color-toned, sortable; hover shows which signals contributed)</li>
               <li>Env, feature, customer user ID, provider request id, error type/message</li>
             </ul>
           </div>
@@ -1179,6 +1211,7 @@
             <ul class="feature-list">
               <li>Model hero, status pill, provider badge, request-id copy</li>
               <li>Stat cards (tokens/cost/latency/status), token breakdown bar</li>
+              <li>Response Score section (headline number + per-component sub-scores/weights, note when trustworthiness wasn't sampled)</li>
               <li>Routing decision, metadata (env/feature/customer user id), error details, retry-events timeline, rate-limit windows</li>
               <li>Request/Response payload tabs (JSON, "Not captured" state)</li>
             </ul>

@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   Code,
+  Gauge,
   KeyRound,
   LayoutDashboard,
   PiggyBank,
@@ -87,6 +88,13 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: ScanSearch,
         adminOnly: true,
         description: "Async confidence scoring for sampled responses",
+      },
+      {
+        label: "AI Quality Score",
+        href: "/dashboard/quality",
+        icon: Gauge,
+        adminOnly: true,
+        description: "Organization-wide response quality, by model/provider/feature",
       },
     ],
   },

@@ -15,6 +15,7 @@ import {
   Gauge,
   RefreshCw,
   Tag,
+  Sparkles,
 } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
@@ -31,10 +32,12 @@ import { cn } from "@/lib/utils";
 import { PROVIDER_LABELS } from "@/lib/validations/provider-keys";
 import {
   metadataValue,
+  RESPONSE_SCORE_COMPONENT_LABELS,
   type RequestLog,
   type RateLimitSnapshot,
   type RateLimitWindow,
   type RetryEvent,
+  type ResponseScoreBreakdown,
 } from "./columns";
 
 type PayloadResponse = {
@@ -424,6 +427,79 @@ function Section({
   );
 }
 
+// Big-number tint for the Response Score — mirrors the table badge tones.
+function scoreNumberTone(score: number): string {
+  if (score >= 80) return "text-emerald-600 dark:text-emerald-400";
+  if (score >= 60) return "text-foreground";
+  if (score >= 40) return "text-amber-600 dark:text-amber-500";
+  return "text-red-600 dark:text-red-400";
+}
+
+// Per-response quality score with its component breakdown (backend migration
+// 040). Renders the headline number, each contributing component's sub-score +
+// weight, and — when trustworthiness wasn't sampled — a note so a 2-signal score
+// isn't mistaken for a full one.
+function ResponseScoreSection({
+  score,
+  breakdown,
+}: {
+  score: number;
+  breakdown: ResponseScoreBreakdown | null;
+}) {
+  const components = breakdown
+    ? (
+        ["reliability", "latency", "trustworthiness"] as const
+      ).flatMap((key) => {
+        const c = breakdown.components[key];
+        return c ? [{ key, ...c }] : [];
+      })
+    : [];
+  const hasTrust = breakdown?.components.trustworthiness != null;
+
+  return (
+    <Section title="Response Score" icon={Sparkles}>
+      <div className="rounded-lg border border-border/60">
+        <div className="flex items-baseline gap-2 px-3.5 py-3">
+          <span
+            className={cn(
+              "font-mono text-3xl font-semibold tabular-nums",
+              scoreNumberTone(score),
+            )}
+          >
+            {score}
+          </span>
+          <span className="text-sm text-muted-foreground">/ 100</span>
+        </div>
+        {components.length > 0 && (
+          <div className="border-t border-border/60 px-3.5">
+            {components.map((c) => (
+              <Row
+                key={c.key}
+                label={RESPONSE_SCORE_COMPONENT_LABELS[c.key] ?? c.key}
+                value={
+                  <>
+                    {c.value}
+                    <span className="text-muted-foreground/60">
+                      {" "}
+                      · weight {Math.round(c.weight * 100)}%
+                    </span>
+                  </>
+                }
+              />
+            ))}
+          </div>
+        )}
+        {breakdown && !hasTrust && (
+          <p className="border-t border-border/60 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+            Trustworthiness wasn&apos;t sampled for this request — scored on the
+            remaining signals (re-normalized), not penalized for the missing one.
+          </p>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 // Payload display — either a code block or an empty-state message.
 function PayloadBody({ body }: { body: unknown }) {
   if (body == null) {
@@ -588,6 +664,14 @@ export function RequestLogDetailSheet({
                   tone={statusTone}
                 />
               </div>
+
+              {/* Response Score (delivered responses only; null → not scored) */}
+              {log.response_score != null && (
+                <ResponseScoreSection
+                  score={log.response_score}
+                  breakdown={log.response_score_breakdown}
+                />
+              )}
 
               {/* Token breakdown */}
               {log.total_tokens > 0 && (

@@ -41,6 +41,34 @@ export type RetryEvent = {
   delayMs: number;
 };
 
+// One scored component of the Response Score (backend migration 040). value is
+// the 0–100 sub-score; weight is its relative contribution before
+// re-normalization over the components present.
+export type ResponseScoreComponent = {
+  value: number;
+  weight: number;
+};
+
+// The response_score_breakdown jsonb (backend src/scoring/response-score.ts).
+// trustworthiness is present only when the request was sampled + judged; the
+// blend re-normalizes over whatever components are present.
+export type ResponseScoreBreakdown = {
+  version: number;
+  score: number;
+  components: {
+    reliability: ResponseScoreComponent;
+    latency: ResponseScoreComponent;
+    trustworthiness?: ResponseScoreComponent;
+  };
+  coverage: string[];
+  inputs: {
+    status: "ok" | "error";
+    latencyMs: number;
+    retryCount: number;
+    hallucinationConfidence?: number;
+  };
+};
+
 export type RequestLog = {
   id: string;
   // started_at: when the gateway began handling the request.
@@ -76,6 +104,19 @@ export type RequestLog = {
   requested_model: string | null;
   routing_goal: string | null;
   routing_reason: string | null;
+  // Response Score (backend migration 040). 0–100, HIGH = better. Null on
+  // errored / blocked / unscored rows. The breakdown explains the components
+  // that contributed; scored_at is when the score was last written.
+  response_score: number | null;
+  response_score_breakdown: ResponseScoreBreakdown | null;
+  response_scored_at: string | null;
+};
+
+// Human labels for the breakdown's coverage keys (the raw component names).
+export const RESPONSE_SCORE_COMPONENT_LABELS: Record<string, string> = {
+  reliability: "Reliability",
+  latency: "Latency",
+  trustworthiness: "Trustworthiness",
 };
 
 // Per-column layout hints consumed by the table renderer. TanStack types are
@@ -203,6 +244,49 @@ function latencyTone(ms: number): string {
   if (ms >= 10_000) return "text-red-600 dark:text-red-400";
   if (ms >= 3_000) return "text-amber-600 dark:text-amber-500";
   return "text-muted-foreground";
+}
+
+// Response Score badge tint — green (good) → neutral → amber → red, the same
+// scan-for-trouble principle as status/latency. Score is 0–100, HIGH = better.
+function scoreTone(score: number): string {
+  if (score >= 80)
+    return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+  if (score >= 60) return "border-border bg-muted/40 text-foreground";
+  if (score >= 40)
+    return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-500";
+  return "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-400";
+}
+
+// Per-response quality score (backend migration 040). Unscored rows (errors,
+// output-blocked, preflight, older rows) render an em dash. The hover explains
+// which signals contributed — a score from 2 signals reads lighter than one
+// from all 3, so coverage is surfaced, not hidden.
+function ResponseScoreCell({
+  score,
+  breakdown,
+}: {
+  score: number | null;
+  breakdown: ResponseScoreBreakdown | null;
+}) {
+  if (score == null) return <EmptyCell />;
+
+  const chip = (
+    <Chip className={cn("tabular-nums", scoreTone(score))}>{score}</Chip>
+  );
+
+  const coverage = breakdown?.coverage?.length
+    ? breakdown.coverage
+        .map((c) => RESPONSE_SCORE_COMPONENT_LABELS[c] ?? c)
+        .join(" + ")
+    : null;
+  if (!coverage) return chip;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{chip}</TooltipTrigger>
+      <TooltipContent>Scored on {coverage}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 // Routing decision for model: "auto" requests. The reason is shown on hover.
@@ -349,6 +433,17 @@ export const columns: ColumnDef<RequestLog>[] = [
       >
         {numberFormatter.format(row.original.latency_ms)} ms
       </span>
+    ),
+  },
+  {
+    accessorKey: "response_score",
+    header: "Score",
+    meta: { headerLabel: "Response score" },
+    cell: ({ row }) => (
+      <ResponseScoreCell
+        score={row.original.response_score}
+        breakdown={row.original.response_score_breakdown}
+      />
     ),
   },
   {

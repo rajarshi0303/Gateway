@@ -82,7 +82,7 @@ export default async function HallucinationPage() {
                     Recent evaluations
                   </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Confidence (0–100, higher is more trustworthy), risk level,
+                    Confidence percentage (higher is more trustworthy), risk level,
                     and the judge&apos;s explanation for each evaluated request.
                   </p>
                 </div>
