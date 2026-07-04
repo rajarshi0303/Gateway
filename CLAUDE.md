@@ -41,7 +41,9 @@ When adding a new dashboard feature, mirror this structure rather than inventing
 
 ### Database schema
 
-SQL migrations live in `migrations/` and are applied externally (no migration runner is wired into this repo). The numeric prefix is the ordering. Core tables: `users`, `organizations`, `provider_keys` (BYO LLM provider credentials), `gateway_api_keys` (keys this gateway issues to customers), `request_logs` (proxied LLM call history with token/metadata columns). When changing a table, add a new numbered migration rather than editing an existing one.
+**The Backend repo is the single source of truth for database migrations and seed data.** Add new numbered migrations there (`Backend/migrations/NNN_*.sql`), not here; the `migrations/` copy in this repo is legacy and no longer authoritative. Core tables: `users`, `organizations`, `provider_keys` (BYO LLM provider credentials), `gateway_api_keys` (keys this gateway issues to customers), `request_logs` (proxied LLM call history with token/metadata columns).
+
+Seed tooling lives entirely in the Backend now (`Backend/seed/`, `Backend/scripts/seed.mjs`, and the `seed` / `seed:verify` npm scripts there). This repo has **no** seed files, scripts, or commands — run the seed from the Backend repo. `SUPABASE_DB_URL` is still used by this repo at runtime for the analytics aggregation (`lib/supabase/sql.ts`); it is unrelated to the seed.
 
 ### UI conventions
 
