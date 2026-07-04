@@ -2,9 +2,8 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   Code,
-  Gauge,
   KeyRound,
-  LayoutDashboard,
+  BarChart3,
   PiggyBank,
   ScanSearch,
   ScrollText,
@@ -33,10 +32,10 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
     label: "Workspace",
     items: [
       {
-        label: "Dashboard",
+        label: "Analytics",
         href: "/dashboard",
-        icon: LayoutDashboard,
-        description: "Workspace overview",
+        icon: BarChart3,
+        description: "Usage, cost, and reliability metrics",
       },
       {
         label: "Request Logs",
@@ -89,13 +88,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         adminOnly: true,
         description: "Async confidence scoring for sampled responses",
       },
-      {
-        label: "AI Quality Score",
-        href: "/dashboard/quality",
-        icon: Gauge,
-        adminOnly: true,
-        description: "Organization-wide response quality, by model/provider/feature",
-      },
     ],
   },
   {
@@ -142,6 +134,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
 const NESTED_ROUTE_LABELS: Record<string, string> = {
   "/dashboard/playground/compare": "Compare",
   "/dashboard/account": "Account",
+  "/dashboard/quality": "AI Quality Score",
 };
 
 function formatSegment(segment: string) {
@@ -177,7 +170,7 @@ export type DashboardBreadcrumb = {
 
 export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumb[] {
   if (!pathname.startsWith("/dashboard")) {
-    return [{ label: "Dashboard", href: "/dashboard" }];
+    return [{ label: "Analytics", href: "/dashboard" }];
   }
 
   const crumbs: DashboardBreadcrumb[] = [];

@@ -674,7 +674,7 @@
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
-        <a class="nav-link" href="#analytics">Dashboard Analytics</a>
+        <a class="nav-link" href="#analytics">Analytics</a>
         <a class="nav-link" href="#settings">Settings</a>
       </div>
 
@@ -1183,7 +1183,7 @@
             <p class="section-subtitle">Org-wide response quality KPI <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response.</p>
+        <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response. Admins open it from the Analytics views toolbar (not in the sidebar).</p>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Score Cards &amp; Trend</div>
@@ -1253,11 +1253,11 @@
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
           </div>
           <div>
-            <h3 class="section-title">Dashboard Overview &amp; Analytics</h3>
+            <h3 class="section-title">Analytics</h3>
             <p class="section-subtitle">Real-time metrics, charts, and spend insights</p>
           </div>
         </div>
-        <p class="feature-description">The dashboard home page — a single view of how your organization uses AI. See total cost and requests, error rates, latency trends, and breakdowns by provider, model, environment, and feature tags over 24h to 90d.</p>
+        <p class="feature-description">The Analytics home page — a single view of how your organization uses AI. See total cost and requests, error rates, latency trends, and breakdowns by provider, model, environment, and feature tags over 24h to 90d.</p>
         <div class="analytics-grid">
           <div class="analytics-item">
             <h4>Overview Metrics</h4>
@@ -1286,7 +1286,8 @@
             <ul>
               <li>Rate-limit headroom panel (per-model tokens/min + requests/min bars)</li>
               <li>Rate-limited-by-provider chart (429 counts)</li>
-              <li>Monthly budget widget (spend vs limit, %, remaining, policy)</li>
+              <li>Shared Analytics views toolbar on Overview and AI Quality Score (Overview + admin-only AI Quality link)</li>
+            <li>Monthly budget widget (spend vs limit, %, remaining, policy)</li>
             </ul>
           </div>
         </div>

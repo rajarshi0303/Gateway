@@ -36,7 +36,7 @@ export function DocsPageChrome({ active }: { active: string }) {
         href="/dashboard"
         className="group inline-flex w-fit items-center gap-1.5 rounded-full border border-border/80 bg-card/80 px-3.5 py-1.5 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm transition-all hover:border-brand-border/60 hover:bg-brand-subtle/40 hover:text-brand-strong"
       >
-        Open dashboard
+        Open analytics
         <ExternalLink
           className="size-3 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
           aria-hidden

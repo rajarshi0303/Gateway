@@ -7,14 +7,14 @@ import type { FeatureGuide } from "./feature-overview";
  */
 export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
   "dashboard-overview": {
-    what: "The main Dashboard page — charts and KPIs for your organization’s AI usage, cost, reliability, and performance.",
+    what: "The Analytics page — charts and KPIs for your organization’s AI usage, cost, reliability, and performance.",
     does: [
       "Shows total cost, requests, error rate, latency, tokens, and cache hit rate.",
       "Breaks spend down by provider, model, environment, and feature tags.",
       "Surfaces rate-limit headroom and a budget summary when Cost Governance is enabled.",
     ],
     how: [
-      "Open Dashboard after signing in.",
+      "Open Analytics in the sidebar after signing in.",
       "Pick a date range (24h, 7d, 30d, or 90d) and optional filters (provider, model, env, feature).",
       "Tag API calls with metadata (env, feature) so filters stay useful over time.",
     ],

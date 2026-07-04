@@ -10,7 +10,7 @@ const FOOTER_LINKS = [
   { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
   { label: "Security", href: `#${LANDING_ANCHORS.security}` },
   { label: "Docs", href: "/docs" },
-  { label: "Dashboard", href: "/dashboard" },
+  { label: "Analytics", href: "/dashboard" },
 ] as const;
 
 export function LandingFooter() {

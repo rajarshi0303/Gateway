@@ -1,10 +1,10 @@
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
-import { AnalyticsOverview } from "./analytics-overview";
-import { AnomalyWidget } from "./anomaly-widget";
-import { BudgetWidget } from "./budget-widget";
+import { AnalyticsOverview } from "../analytics-overview";
+import { AnomalyWidget } from "../anomaly-widget";
+import { BudgetWidget } from "../budget-widget";
 
-export default async function DashboardPage() {
+export default async function AnalyticsPage() {
   await syncUser();
   await syncOrganization();
 
