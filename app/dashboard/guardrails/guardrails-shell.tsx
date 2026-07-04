@@ -245,7 +245,7 @@ function SectionPanel({
 
   return (
     <Card className="axion-card gap-0 rounded-xl border-border/60 py-0 shadow-sm">
-      <CardHeader className="gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-start sm:justify-between">
+      <CardHeader className="gap-4 border-b border-border/50 px-6 pt-6 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
             <Icon className="size-4" />
@@ -263,7 +263,7 @@ function SectionPanel({
           <div className="flex shrink-0 items-center gap-2">{actions}</div>
         ) : null}
       </CardHeader>
-      <CardContent className="pt-6 animate-in fade-in-0 duration-300">
+      <CardContent className="px-6 py-6 animate-in fade-in-0 duration-300">
         {children}
       </CardContent>
     </Card>
@@ -313,7 +313,7 @@ export function GuardrailsShell({
       case "violations":
         return <GuardrailViolationsTable />;
       case "simulator":
-        return <GuardrailsSimulator />;
+        return <GuardrailsSimulator settings={settings} />;
       default:
         return null;
     }

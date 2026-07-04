@@ -1031,7 +1031,7 @@
             <li>Four compact stat cards (active guardrails, violations today, this week, blocked requests)</li>
             <li>Desktop sidebar navigation with icon, title, and description per section; horizontal scroll tabs on mobile</li>
             <li>Configuration tab: compact guardrail engine toggle, safety-layer grid with icon segmented controls, chip toggles, and premium card layout</li>
-            <li>Simulator tab: two-panel layout (prompt input + live results) with overall allow/block verdict</li>
+            <li>Simulator tab: unified workspace with policy status bar, sample prompt chips, split input/results panels, verdict summary, and staggered per-guardrail results</li>
             <li>Violations tab: paginated audit table with type icons, status pills, and request-logs link</li>
             <li>Save/Reset in section header with status badge; mobile sticky save bar when configuration has unsaved changes</li>
           </ul>
@@ -1069,9 +1069,10 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Policy Simulator</div>
             <ul class="feature-list">
-              <li>Two-panel layout: prompt textarea (⌘/Ctrl+Enter to run) and live results panel</li>
-              <li>Per-guardrail verdict (Passed/Detected/Masked/Warning/Blocked) plus overall Allow/Block decision</li>
-              <li>Dry run only — nothing is sent to a provider, logged, or recorded as a violation</li>
+              <li>Unified workspace card with policy dry-run header, active-guardrail count, and Private / No logging badges</li>
+              <li>Sample prompt chips (PII, injection, clean) plus monospace textarea with character count and ⌘/Ctrl+Enter shortcut</li>
+              <li>Verdict hero with Allow/Block decision, pass/action summary, and per-guardrail rows with tone-accent borders and status pills</li>
+              <li>Contextual empty states when the engine is off or no rules are active; dry run only — nothing hits a provider or records a violation</li>
             </ul>
           </div>
         </div>
