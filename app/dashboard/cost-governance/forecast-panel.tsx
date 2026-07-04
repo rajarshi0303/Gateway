@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TrendingUp } from "lucide-react";
+import {
+  CircleDollarSign,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 
 import { StatCard } from "@/components/dashboard/stat-card";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -20,6 +23,12 @@ import {
   forecastResponseSchema,
   type ForecastSnapshot,
 } from "@/lib/validations/forecast";
+import {
+  BudgetUsageBar,
+  OverviewFieldCard,
+  PanelEmptyState,
+  type SpendTone,
+} from "./cost-governance-panel-primitives";
 
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -52,53 +61,22 @@ type Status = "loading" | "ready" | "empty" | "error";
 
 function ForecastSkeleton({ embedded = false }: { embedded?: boolean }) {
   const inner = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <Skeleton className="h-4 w-2/3" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <Skeleton key={i} className="h-24 rounded-lg" />
         ))}
       </div>
-      <Skeleton className="h-2.5 w-full rounded-full" />
+      <Skeleton className="h-12 w-full rounded-lg" />
     </div>
   );
 
   if (embedded) return inner;
 
   return (
-    <Card className="rounded-lg overflow-hidden border-border/60">
-      <CardContent className="flex flex-col gap-5 pt-5">{inner}</CardContent>
-    </Card>
-  );
-}
-
-function PanelShell({
-  children,
-  embedded = false,
-}: {
-  children: React.ReactNode;
-  embedded?: boolean;
-}) {
-  const inner = (
-    <>
-      <div className="flex size-10 items-center justify-center rounded-lg border border-border/60 bg-muted/40">
-        <TrendingUp className="size-4 text-muted-foreground" />
-      </div>
-      {children}
-    </>
-  );
-
-  if (embedded) {
-    return (
-      <div className="flex flex-col items-center gap-2 py-8 text-center">{inner}</div>
-    );
-  }
-
-  return (
-    <Card className="rounded-lg overflow-hidden border-border/60 bg-card shadow-sm dark:bg-card">
-      <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-        {inner}
-      </CardContent>
+    <Card className="rounded-lg gap-0 py-0 shadow-sm">
+      <CardContent className="px-5 py-5">{inner}</CardContent>
     </Card>
   );
 }
@@ -145,28 +123,25 @@ export function ForecastPanel({
 
   if (status === "error") {
     return (
-      <PanelShell embedded={embedded}>
-        <p className="text-sm font-medium text-foreground">
-          Couldn&apos;t load the forecast
-        </p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          Something went wrong fetching projections. Refresh the page or try
-          again shortly.
-        </p>
-      </PanelShell>
+      <PanelEmptyState
+        icon={TrendingUp}
+        title="Couldn't load the forecast"
+        description="Something went wrong fetching projections. Refresh the page or try again shortly."
+      />
     );
   }
 
   if (status === "empty" || !snapshot) {
     return (
-      <PanelShell embedded={embedded}>
-        <p className="text-sm font-medium text-foreground">No forecast yet</p>
-        <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-          {enabled
+      <PanelEmptyState
+        icon={TrendingUp}
+        title="No forecast yet"
+        description={
+          enabled
             ? "Forecasts are generated once a day, after your organization has recorded usage in the current month. Check back after the next daily run."
-            : "Enable budget enforcement and record usage this month — daily projections appear after the first forecast run."}
-        </p>
-      </PanelShell>
+            : "Enable budget enforcement and record usage this month — daily projections appear after the first forecast run."
+        }
+      />
     );
   }
 
@@ -174,7 +149,7 @@ export function ForecastPanel({
   const limit = snapshot.monthly_limit_usd;
   const pct = snapshot.projected_pct_of_budget;
   const overage = snapshot.projected_overage_usd ?? 0;
-  const tone =
+  const tone: SpendTone =
     pct == null ? "healthy" : pct >= 100 ? "exceeded" : pct >= 80 ? "near" : "healthy";
   const statStatus =
     tone === "exceeded" ? "critical" : tone === "near" ? "warning" : "ok";
@@ -188,143 +163,106 @@ export function ForecastPanel({
   const models = snapshot.breakdown.by_model.filter((m) => m.spend_to_date > 0);
 
   const content = (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
-          {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a
-          projection from usage so far, not actual spend.
-        </p>
-        {!embedded ? (
-          <Badge
-            variant="outline"
-            className="border-brand-border/50 bg-brand-subtle/50 text-[10px] font-semibold text-brand-strong"
-          >
-            Updated daily
-          </Badge>
-        ) : null}
+    <div className="flex flex-col gap-4">
+      <p className="text-xs text-muted-foreground">
+        {METHOD_LABEL[snapshot.method ?? ""] ?? snapshot.method},{" "}
+        {CONFIDENCE_LABEL[snapshot.confidence ?? ""] ?? snapshot.confidence} — a
+        projection from usage so far, not actual spend.
+      </p>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          size="compact"
+          accent="amber"
+          label="Projected month-end"
+          value={usd(projected)}
+          icon={TrendingUp}
+          hint="Estimated spend by end of calendar month"
+          status={statStatus}
+        />
+        <StatCard
+          size="compact"
+          accent="emerald"
+          label="Monthly budget"
+          value={limit != null ? usd(limit) : "—"}
+          icon={CircleDollarSign}
+          hint="Configured cap for comparison"
+        />
+        <StatCard
+          size="compact"
+          accent="violet"
+          label="Projected usage"
+          value={pct != null ? `${pct.toFixed(0)}%` : "—"}
+          icon={Wallet}
+          hint="Projected percentage of budget"
+          status={statStatus}
+        />
+        <StatCard
+          size="compact"
+          accent="sky"
+          label={overage > 0 ? "Projected overage" : "Projected headroom"}
+          value={limit != null ? usd(Math.abs(overage)) : "—"}
+          icon={TrendingUp}
+          hint={
+            overage > 0
+              ? "Estimated amount over budget at month-end"
+              : "Estimated remaining budget at month-end"
+          }
+          status={overage > 0 ? statStatus : "ok"}
+        />
       </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            size="compact"
-            accent="amber"
-            label="Projected month-end"
-            value={usd(projected)}
-            icon={TrendingUp}
-            hint="Estimated spend by end of calendar month"
-            status={statStatus}
-          />
-          <StatCard
-            size="compact"
-            accent="emerald"
-            label="Monthly budget"
-            value={limit != null ? usd(limit) : "—"}
-            icon={TrendingUp}
-            hint="Configured cap for comparison"
-          />
-          <StatCard
-            size="compact"
-            accent="violet"
-            label="Projected usage"
-            value={pct != null ? `${pct.toFixed(0)}%` : "—"}
-            icon={TrendingUp}
-            hint="Projected percentage of budget"
-            status={statStatus}
-          />
-          <StatCard
-            size="compact"
-            accent="sky"
-            label={overage > 0 ? "Projected overage" : "Projected headroom"}
-            value={limit != null ? usd(Math.abs(overage)) : "—"}
-            icon={TrendingUp}
-            hint={
-              overage > 0
-                ? "Estimated amount over budget at month-end"
-                : "Estimated remaining budget at month-end"
-            }
-            status={overage > 0 ? statStatus : "ok"}
-          />
+      {limit != null && pct != null ? (
+        <BudgetUsageBar
+          label="Projected budget usage"
+          pct={pct}
+          tone={tone}
+        />
+      ) : null}
+
+      {topCross ? (
+        <p
+          className={cn(
+            "rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed",
+            tone === "exceeded"
+              ? "border-red-300/60 bg-red-50/60 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300"
+              : "border-amber-300/60 bg-amber-50/60 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
+          )}
+        >
+          Projected to reach{" "}
+          <span className="font-semibold">{topCross[0]}%</span> of budget around{" "}
+          <span className="font-semibold">{formatDay(topCross[1])}</span>.
+        </p>
+      ) : null}
+
+      {providers.length > 0 || models.length > 0 ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {providers.length > 0 ? (
+            <BreakdownTable
+              title="By provider"
+              firstCol="Provider"
+              rows={providers.map((p) => ({
+                key: p.provider,
+                name: p.provider,
+                spend: p.spend_to_date,
+                projected: p.projected_chosen,
+              }))}
+            />
+          ) : null}
+          {models.length > 0 ? (
+            <BreakdownTable
+              title="By model"
+              firstCol="Model"
+              rows={models.map((m) => ({
+                key: m.model,
+                name: m.model,
+                spend: m.spend_to_date,
+                projected: m.projected_chosen,
+              }))}
+            />
+          ) : null}
         </div>
-
-        {limit != null && pct != null && (
-          <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-muted/10 px-4 py-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
-                Projected budget usage
-              </span>
-              <span
-                className={cn(
-                  "text-xs font-semibold tabular-nums",
-                  tone === "exceeded"
-                    ? "text-red-600 dark:text-red-400"
-                    : tone === "near"
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-emerald-600 dark:text-emerald-400",
-                )}
-              >
-                {pct.toFixed(0)}%
-              </span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-500",
-                  tone === "exceeded"
-                    ? "bg-linear-to-r from-brand-strong via-[#DC3545] to-[#C62F3E]"
-                    : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-brand-strong to-[#B45309]"
-                      : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
-                )}
-                style={{ width: `${Math.min(pct, 100)}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {topCross && (
-          <p
-            className={cn(
-              "rounded-lg border px-3.5 py-2.5 text-sm",
-              tone === "exceeded"
-                ? "border-red-300/60 bg-red-50/60 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300"
-                : "border-amber-300/60 bg-amber-50/60 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
-            )}
-          >
-            Projected to reach{" "}
-            <span className="font-semibold">{topCross[0]}%</span> of budget around{" "}
-            <span className="font-semibold">{formatDay(topCross[1])}</span>.
-          </p>
-        )}
-
-        {providers.length > 0 || models.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {providers.length > 0 ? (
-              <BreakdownTable
-                title="By provider"
-                firstCol="Provider"
-                rows={providers.map((p) => ({
-                  key: p.provider,
-                  name: p.provider,
-                  spend: p.spend_to_date,
-                  projected: p.projected_chosen,
-                }))}
-              />
-            ) : null}
-            {models.length > 0 ? (
-              <BreakdownTable
-                title="By model"
-                firstCol="Model"
-                rows={models.map((m) => ({
-                  key: m.model,
-                  name: m.model,
-                  spend: m.spend_to_date,
-                  projected: m.projected_chosen,
-                }))}
-              />
-            ) : null}
-          </div>
-        ) : null}
+      ) : null}
     </div>
   );
 
@@ -333,10 +271,13 @@ export function ForecastPanel({
   }
 
   return (
-    <Card className="relative overflow-hidden rounded-lg border border-brand-border/50 bg-card shadow-sm dark:border-border dark:bg-card">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-strong/30 to-transparent dark:via-primary/40" />
-      <CardContent className="flex flex-col gap-5 pt-5">{content}</CardContent>
-    </Card>
+    <OverviewFieldCard
+      icon={TrendingUp}
+      title="Spend forecast"
+      description="Projected month-end spend from usage so far."
+    >
+      {content}
+    </OverviewFieldCard>
   );
 }
 
@@ -352,11 +293,9 @@ function BreakdownTable({
   rows: BreakdownRow[];
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/50">
+    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
       <div className="border-b border-border/50 bg-muted/20 px-4 py-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </p>
+        <p className="text-xs font-semibold text-foreground">{title}</p>
       </div>
       <Table>
         <TableHeader>

@@ -55,9 +55,9 @@ type NavItem = {
 const BARE_SECTIONS: SectionId[] = [
   "configuration",
   "budget-overview",
-  "alerts-billing",
-  "anomalies",
   "what-if",
+  "anomalies",
+  "alerts-billing",
 ];
 
 const NAV_ITEMS: NavItem[] = [
@@ -76,11 +76,11 @@ const NAV_ITEMS: NavItem[] = [
       "Live spend, enforcement status, and projected month-end cost for this period.",
   },
   {
-    id: "alerts-billing",
-    icon: Activity,
-    title: "Alerts & billing",
+    id: "what-if",
+    icon: Calculator,
+    title: "What-if calculator",
     description:
-      "Threshold alerts, enforcement events, and historical spend by billing period.",
+      "Estimate what a feature's traffic would have cost on a different model, using your recorded usage. A directional estimate, not a quote — token counts are reused as-is across models.",
   },
   {
     id: "anomalies",
@@ -90,11 +90,11 @@ const NAV_ITEMS: NavItem[] = [
       "Flag days whose spend spikes above your typical daily average, and review detected anomalies.",
   },
   {
-    id: "what-if",
-    icon: Calculator,
-    title: "What-if calculator",
+    id: "alerts-billing",
+    icon: Activity,
+    title: "Alerts & billing",
     description:
-      "Estimate the savings of re-routing a feature's traffic to a different model, using your historical usage.",
+      "Threshold alerts, enforcement events, and historical spend by billing period.",
   },
 ];
 

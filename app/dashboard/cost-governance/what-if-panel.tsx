@@ -124,20 +124,6 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40">
-          <Calculator className="size-4 text-muted-foreground" />
-        </div>
-        <div>
-          <p className="text-sm font-medium text-foreground">What-if cost calculator</p>
-          <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-            Estimate what a feature&apos;s traffic would have cost on a different
-            model, using your recorded usage. A directional estimate, not a quote —
-            token counts are reused as-is across models.
-          </p>
-        </div>
-      </div>
-
       {/* Controls */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <LabeledSelect
