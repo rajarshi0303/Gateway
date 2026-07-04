@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Tag,
   Sparkles,
+  Info,
 } from "lucide-react";
 
 import { CodeBlock } from "@/components/code-block";
@@ -427,12 +428,74 @@ function Section({
   );
 }
 
-// Big-number tint for the Response Score — mirrors the table badge tones.
+// Response Score palette — mirrors the table badge tones.
 function scoreNumberTone(score: number): string {
   if (score >= 80) return "text-emerald-600 dark:text-emerald-400";
   if (score >= 60) return "text-foreground";
   if (score >= 40) return "text-amber-600 dark:text-amber-500";
   return "text-red-600 dark:text-red-400";
+}
+
+function scoreBadgeTone(score: number): string {
+  if (score >= 80)
+    return "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400";
+  if (score >= 60) return "border-border/60 bg-muted/60 text-muted-foreground";
+  if (score >= 40)
+    return "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400";
+  return "border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-400";
+}
+
+function scoreLabel(score: number): string {
+  if (score >= 90) return "Excellent";
+  if (score >= 80) return "Great";
+  if (score >= 60) return "Good";
+  if (score >= 40) return "Fair";
+  return "Poor";
+}
+
+const SCORE_COMPONENT_BARS: Record<string, string> = {
+  reliability: "bg-emerald-500",
+  latency: "bg-primary",
+  trustworthiness: "bg-violet-500",
+};
+
+function ScoreComponentRow({
+  componentKey,
+  label,
+  value,
+  weight,
+}: {
+  componentKey: string;
+  label: string;
+  value: number;
+  weight: number;
+}) {
+  const bar =
+    SCORE_COMPONENT_BARS[componentKey] ?? "bg-muted-foreground";
+  const weightPct = Math.round(weight * 100);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <span className="w-[5.5rem] shrink-0 text-[11px] text-muted-foreground">
+          {label}
+        </span>
+        <div className="min-w-0 flex-1 overflow-hidden rounded-full bg-muted/70">
+          <div
+            className={cn(
+              "h-1 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
+              bar,
+            )}
+            style={{ width: `${value}%` }}
+          />
+        </div>
+        <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-foreground">
+          {value}
+          <span className="ml-1 text-muted-foreground/60">{weightPct}%</span>
+        </span>
+      </div>
+    </div>
+  );
 }
 
 // Per-response quality score with its component breakdown (backend migration
@@ -457,46 +520,68 @@ function ResponseScoreSection({
   const hasTrust = breakdown?.components.trustworthiness != null;
 
   return (
-    <Section title="Response Score" icon={Sparkles}>
-      <div className="rounded-lg border border-border/60">
-        <div className="flex items-baseline gap-2 px-3.5 py-3">
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="size-3.5 text-muted-foreground/60" />
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Response Score
+          </h3>
+        </div>
+        <div className="flex items-center gap-1.5">
           <span
             className={cn(
-              "font-mono text-3xl font-semibold tabular-nums",
+              "font-mono text-sm font-semibold tabular-nums leading-none",
               scoreNumberTone(score),
             )}
           >
             {score}
           </span>
-          <span className="text-sm text-muted-foreground">/ 100</span>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full border px-1.5 py-0.5 text-[10px] font-medium leading-none",
+              scoreBadgeTone(score),
+            )}
+          >
+            {scoreLabel(score)}
+          </span>
         </div>
-        {components.length > 0 && (
-          <div className="border-t border-border/60 px-3.5">
-            {components.map((c) => (
-              <Row
-                key={c.key}
-                label={RESPONSE_SCORE_COMPONENT_LABELS[c.key] ?? c.key}
-                value={
-                  <>
-                    {c.value}
-                    <span className="text-muted-foreground/60">
-                      {" "}
-                      · weight {Math.round(c.weight * 100)}%
-                    </span>
-                  </>
-                }
-              />
-            ))}
-          </div>
-        )}
-        {breakdown && !hasTrust && (
-          <p className="border-t border-border/60 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-            Trustworthiness wasn&apos;t sampled for this request — scored on the
-            remaining signals (re-normalized), not penalized for the missing one.
-          </p>
-        )}
       </div>
-    </Section>
+
+      {(components.length > 0 || (breakdown && !hasTrust)) && (
+        <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
+          {components.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              {components.map((c) => (
+                <ScoreComponentRow
+                  key={c.key}
+                  componentKey={c.key}
+                  label={RESPONSE_SCORE_COMPONENT_LABELS[c.key] ?? c.key}
+                  value={c.value}
+                  weight={c.weight}
+                />
+              ))}
+            </div>
+          )}
+
+          {breakdown && !hasTrust && (
+            <div
+              className={cn(
+                "flex gap-2",
+                components.length > 0 &&
+                  "mt-2 border-t border-border/50 pt-2",
+              )}
+            >
+              <Info className="mt-px size-3 shrink-0 text-muted-foreground/70" />
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Trustworthiness wasn&apos;t sampled — scored on remaining
+                signals (re-normalized), not penalized.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -665,14 +750,6 @@ export function RequestLogDetailSheet({
                 />
               </div>
 
-              {/* Response Score (delivered responses only; null → not scored) */}
-              {log.response_score != null && (
-                <ResponseScoreSection
-                  score={log.response_score}
-                  breakdown={log.response_score_breakdown}
-                />
-              )}
-
               {/* Token breakdown */}
               {log.total_tokens > 0 && (
                 <Section title="Token Breakdown" icon={Activity}>
@@ -683,6 +760,14 @@ export function RequestLogDetailSheet({
                     reasoning={log.reasoning_tokens}
                   />
                 </Section>
+              )}
+
+              {/* Response Score (delivered responses only; null → not scored) */}
+              {log.response_score != null && (
+                <ResponseScoreSection
+                  score={log.response_score}
+                  breakdown={log.response_score_breakdown}
+                />
               )}
 
               {/* Routing decision (model: "auto" requests only) */}
