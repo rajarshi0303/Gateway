@@ -1257,44 +1257,42 @@
             <p class="section-subtitle">Real-time metrics, charts, and spend insights</p>
           </div>
         </div>
-        <p class="feature-description">The Analytics home page — a single view of how your organization uses AI. See total cost and requests, error rates, latency trends, and breakdowns by provider, model, environment, and feature tags over 24h to 90d.</p>
+        <p class="feature-description">Analytics is split into dedicated views — Request Analytics at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard</code>, Cost Analytics at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>, and AI Quality Score (admin) at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/quality</code>. All metric views share the same filter toolbar (range 24h–90d + provider/model/env/feature facets) and one <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /api/analytics</code> payload.</p>
         <div class="analytics-grid">
           <div class="analytics-item">
-            <h4>Overview Metrics</h4>
+            <h4>Request Analytics</h4>
             <ul>
-              <li>Total cost, total requests, error rate w/ bar</li>
-              <li>Avg latency, total tokens w/ cache-hit rate</li>
+              <li>KPIs: total requests, error rate, avg latency (p95/p99), total tokens + cache hit %</li>
+              <li>Requests over time, failures chart, request-only dimension breakdown, rate-limited-by-provider, rate-limit headroom</li>
+              <li>Latency trend over time</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Time Series</h4>
+            <h4>Cost Analytics</h4>
             <ul>
-              <li>Cost over time (area chart)</li>
-              <li>Requests over time (stacked bar success/errors/rate-limited)</li>
-              <li>Latency trend (area)</li>
+              <li>KPIs: total cost, wasted spend (failed requests), avg cost per request</li>
+              <li>Cost over time, cost-only dimension breakdown (feature/env/model/provider), spend insights (top 10)</li>
+              <li>Monthly budget widget + cost anomaly alert (when Cost Governance enabled)</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Failures &amp; Dimensions</h4>
+            <h4>Shared chrome</h4>
             <ul>
-              <li>Failures chart (by error type / status code / model)</li>
-              <li>Dimension breakdown (Cost/Requests × Feature/Env/Model/Provider, top 10)</li>
+              <li>Views toolbar: Request Analytics · Cost Analytics · AI Quality Score (admin)</li>
+              <li>Filter toolbar persists when switching between Request and Cost views</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Rate Limits &amp; Budget</h4>
+            <h4>AI Quality Score</h4>
             <ul>
-              <li>Rate-limit headroom panel (per-model tokens/min + requests/min bars)</li>
-              <li>Rate-limited-by-provider chart (429 counts)</li>
-              <li>Shared Analytics views toolbar on Overview and AI Quality Score (Overview + admin-only AI Quality link)</li>
-            <li>Monthly budget widget (spend vs limit, %, remaining, policy)</li>
+              <li>Separate admin view — org/model/provider/feature quality rollups</li>
+              <li>Not filter-scoped by the analytics toolbar (own time windows)</li>
             </ul>
           </div>
         </div>
         <div class="panel" style="margin-top:20px">
           <ul class="feature-list">
-            <li>Spend insights table (top 10 most expensive requests)</li>
-            <li>Analytics filter toolbar (range 24h/7d/30d/90d + provider/model/env/feature facets)</li>
+            <li>Analytics filter toolbar (range 24h/7d/30d/90d + provider/model/env/feature facets) on Request and Cost views</li>
           </ul>
         </div>
       </section>

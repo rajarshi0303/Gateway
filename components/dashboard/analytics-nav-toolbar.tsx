@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Gauge, LayoutGrid } from "lucide-react";
+import { Activity, DollarSign, Gauge, LayoutGrid } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,9 +11,14 @@ import { DashboardFilterToolbarShell } from "./dashboard-filter-toolbar-shell";
 const NAV_ITEMS = [
   {
     href: "/dashboard",
-    label: "Overview",
-    icon: BarChart3,
+    label: "Request Analytics",
+    icon: Activity,
     exact: true,
+  },
+  {
+    href: "/dashboard/cost",
+    label: "Cost Analytics",
+    icon: DollarSign,
   },
   {
     href: "/dashboard/quality",

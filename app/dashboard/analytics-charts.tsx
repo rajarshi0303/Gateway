@@ -963,11 +963,12 @@ const MEASURE_LABELS: Record<Measure, string> = {
 
 export function DimensionBreakdownChart({
   data,
+  measure,
 }: {
   data: AnalyticsResponse;
+  measure: Measure;
 }) {
   const [dimension, setDimension] = useState<CostDimension>("feature");
-  const [measure, setMeasure] = useState<Measure>("cost");
 
   const source = (() => {
     switch (dimension) {
@@ -1014,42 +1015,24 @@ export function DimensionBreakdownChart({
   const barColor = isCost ? BREAKDOWN_COST_COLOR : BREAKDOWN_REQUESTS_COLOR;
 
   const filterControls = (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <Select
-        value={measure}
-        onValueChange={(v) => setMeasure(v as Measure)}
+    <Select
+      value={dimension}
+      onValueChange={(v) => setDimension(v as CostDimension)}
+    >
+      <SelectTrigger
+        size="sm"
+        className="h-7 w-32 border-border/60 bg-background text-xs"
+        aria-label="Group by"
       >
-        <SelectTrigger
-          size="sm"
-          className="h-7 w-24 border-border/60 bg-background text-xs"
-          aria-label="Measure"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="cost">Cost</SelectItem>
-          <SelectItem value="requests">Requests</SelectItem>
-        </SelectContent>
-      </Select>
-      <Select
-        value={dimension}
-        onValueChange={(v) => setDimension(v as CostDimension)}
-      >
-        <SelectTrigger
-          size="sm"
-          className="h-7 w-32 border-border/60 bg-background text-xs"
-          aria-label="Group by"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="feature">Feature</SelectItem>
-          <SelectItem value="env">Environment</SelectItem>
-          <SelectItem value="model">Model</SelectItem>
-          <SelectItem value="provider">Provider</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="feature">Feature</SelectItem>
+        <SelectItem value="env">Environment</SelectItem>
+        <SelectItem value="model">Model</SelectItem>
+        <SelectItem value="provider">Provider</SelectItem>
+      </SelectContent>
+    </Select>
   );
 
   return (

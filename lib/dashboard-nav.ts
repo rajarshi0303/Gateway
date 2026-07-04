@@ -35,7 +35,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         label: "Analytics",
         href: "/dashboard",
         icon: BarChart3,
-        description: "Usage, cost, and reliability metrics",
+        description: "Request, cost, and reliability metrics",
       },
       {
         label: "Request Logs",
@@ -134,6 +134,7 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
 const NESTED_ROUTE_LABELS: Record<string, string> = {
   "/dashboard/playground/compare": "Compare",
   "/dashboard/account": "Account",
+  "/dashboard/cost": "Cost Analytics",
   "/dashboard/quality": "AI Quality Score",
 };
 
