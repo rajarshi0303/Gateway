@@ -208,15 +208,24 @@ export function BudgetStatusPanel({
       </div>
 
       {status.limitUsd != null ? (
-        <div className="flex flex-col gap-2">
-          <BudgetUsageBar label="Current budget usage" pct={pct} tone={tone} />
+        embedded ? (
           <p className="text-xs text-muted-foreground">
             Enforcement policy:{" "}
             <span className="font-medium text-foreground">
               {ENFORCEMENT_POLICY_LABELS[status.policy]}
             </span>
           </p>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <BudgetUsageBar label="Current budget usage" pct={pct} tone={tone} />
+            <p className="text-xs text-muted-foreground">
+              Enforcement policy:{" "}
+              <span className="font-medium text-foreground">
+                {ENFORCEMENT_POLICY_LABELS[status.policy]}
+              </span>
+            </p>
+          </div>
+        )
       ) : null}
     </div>
   );

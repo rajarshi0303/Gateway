@@ -764,7 +764,7 @@
               <li>Toast notifications (sonner), global tooltips, page headers with action slots</li>
               <li>Mobile-responsive layout (use-mobile hook)</li>
               <li>Custom 404 page (branded not-found with link back to home)</li>
-              <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Governance; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
+              <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Analytics; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
             </ul>
           </div>
           <div class="card">
@@ -1095,7 +1095,6 @@
             <span class="panel-title">Tabbed Shell</span>
             <div class="tag-row" style="margin:0">
               <span class="tag">Configuration</span>
-              <span class="tag">Budget &amp; Forecast</span>
               <span class="tag">Alerts &amp; Billing</span>
               <span class="tag">Anomaly Detection</span>
               <span class="tag">What-if Calculator</span>
@@ -1105,7 +1104,7 @@
             <li>Budget enforcement master toggle</li>
             <li>Monthly budget input + alert threshold chips (add/remove %)</li>
             <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
-            <li>Budget overview panel (live spend, usage % with color tone, projected month-end, period total)</li>
+            <li>Live budget status and spend forecast moved to <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>)</li>
             <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
             <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
             <li>Sticky save footer; best-practices panel</li>
@@ -1124,10 +1123,10 @@
             <p class="section-subtitle">Spend projection and overage visibility <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">Estimates your end-of-month bill from current usage trends. Shows projected spend vs budget, which providers drive cost, and when you are likely to hit alert thresholds — before the month ends.</p>
+        <p class="feature-description">Estimates your end-of-month bill from current usage trends. The forecast panel lives on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) when budget enforcement is enabled. <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> redirects there.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>Dedicated forecast page + panel (projected month-end spend, run-rate vs trend, confidence)</li>
+            <li>Spend forecast panel (projected month-end spend, run-rate vs trend, confidence)</li>
             <li>Provider/model breakdown of projection</li>
             <li>Projected % of budget + overage + threshold crossing dates</li>
           </ul>
@@ -1186,18 +1185,20 @@
         <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response. Admins open it from the Analytics views toolbar (not in the sidebar).</p>
         <div class="card-grid">
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Score Cards &amp; Trend</div>
+            <div class="card-title"><span class="dot"></span>Overview &amp; windows</div>
             <ul class="feature-list">
-              <li>Today / Last 7 Days / Last 30 Days tab toggle — switches the headline score without a refetch</li>
-              <li>Hero stat card: score, trend delta vs. the immediately preceding equal-length period, and a coverage hint (e.g. &quot;340 of 512 requests scored&quot;)</li>
-              <li>&quot;Not enough data yet&quot; state for a brand-new org or a low-volume window, instead of a misleadingly confident number</li>
+              <li>Analytics-style section layout matching Request/Cost views (shared spacing, typography, and MetricOverviewCard KPIs)</li>
+              <li>Window picker pills (Today / 7d / 30d) with inline score preview — same interaction pattern as the Views toolbar</li>
+              <li>KPI row: quality score (color-toned + progress bar), trend vs prior period, scoring coverage %</li>
+              <li>Subtle fade transition when switching windows; last-computed timestamp above content</li>
             </ul>
           </div>
           <div class="card">
             <div class="card-title"><span class="dot"></span>Breakdowns</div>
             <ul class="feature-list">
-              <li>Drilldown tables by Model, Provider, and Feature-tag, each with score, trend, and coverage for the selected window</li>
-              <li>Rows sorted best-to-worst score; a &quot;Low volume&quot;/&quot;No data&quot; badge replaces the score once a dimension's sample size is too small to trust</li>
+              <li>Single full-width breakdown card with Model / Provider / Feature dimension pills (same pattern as analytics dimension charts)</li>
+              <li>Per-row score bar, trend pill, and coverage fraction; empty-state illustration when no data</li>
+              <li>Rows sorted best-to-worst; &quot;Low volume&quot;/&quot;No data&quot; badge when sample size is too small</li>
             </ul>
           </div>
         </div>
@@ -1271,8 +1272,11 @@
             <h4>Cost Analytics</h4>
             <ul>
               <li>KPIs: total cost, wasted spend (failed requests), avg cost per request</li>
-              <li>Cost over time, cost-only dimension breakdown (feature/env/model/provider), spend insights (top 10)</li>
-              <li>Monthly budget widget + cost anomaly alert (when Cost Governance enabled)</li>
+              <li>Budget panel (live spend, usage %, enforcement status) when enforcement is enabled</li>
+              <li>Cost over time and cost-only dimension breakdown (feature/env/model/provider)</li>
+              <li>Spend forecast section (projected month-end spend) when enforcement is enabled</li>
+              <li>Most expensive requests table (top 10 single calls by cost) at the bottom of the page</li>
+              <li>Cost anomaly alert banner (when Cost Governance anomaly detection fires)</li>
             </ul>
           </div>
           <div class="analytics-item">

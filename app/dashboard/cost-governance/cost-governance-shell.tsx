@@ -3,19 +3,13 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   Activity,
-  BarChart3,
   CircleDollarSign,
   Calculator,
   Save,
   TriangleAlert,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
 import {
   FeatureSectionShell,
   type FeatureSectionItem,
@@ -23,33 +17,16 @@ import {
 import type {
   BudgetAction,
   BudgetSettings,
-  BudgetStatus,
   CostAnomaly,
 } from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-policies/types";
 import { AlertsBillingPanel } from "./alerts-billing-panel";
-import { BudgetOverviewPanel } from "./budget-overview-panel";
 import { RecentAnomalies } from "./recent-anomalies";
 import { WhatIfPanel } from "./what-if-panel";
 import {
   CostGovernanceForm,
   type CostGovernanceSaveActions,
 } from "./cost-governance-form";
-
-function DisabledSectionNotice({ children }: { children: React.ReactNode }) {
-  return (
-    <Card className="rounded-lg border-dashed bg-muted/20 py-0 shadow-none">
-      <CardContent className="px-5 py-10 text-center">
-        <p className="text-sm font-medium text-foreground">
-          Budget enforcement is off
-        </p>
-        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-          {children}
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
 
 function ConfigurationActions({
   saveActions,
@@ -93,36 +70,13 @@ function ConfigurationActions({
   );
 }
 
-function BudgetOverviewActions({ enabled }: { enabled: boolean }) {
-  if (!enabled) return null;
-
-  return (
-    <>
-      <Badge
-        variant="outline"
-        className="border-emerald-200/60 bg-emerald-50 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-      >
-        Live
-      </Badge>
-      <Badge
-        variant="outline"
-        className="border-brand-border/50 bg-brand-subtle/60 text-[10px] font-semibold text-brand-strong"
-      >
-        Daily
-      </Badge>
-    </>
-  );
-}
-
 export function CostGovernanceShell({
   settings,
-  status,
   recentActions,
   recentAnomalies,
   catalog,
 }: {
   settings: BudgetSettings;
-  status: BudgetStatus;
   recentActions: BudgetAction[];
   recentAnomalies: CostAnomaly[];
   catalog: CatalogModel[];
@@ -155,23 +109,6 @@ export function CostGovernanceShell({
             hideStickyFooter
             onSaveActionsChange={handleSaveActionsChange}
           />
-        ),
-      },
-      {
-        id: "budget-overview",
-        icon: BarChart3,
-        title: "Budget & forecast",
-        description:
-          "Live spend, enforcement status, and projected month-end cost for this period.",
-        bare: true,
-        headerActions: <BudgetOverviewActions enabled={enabled} />,
-        content: enabled ? (
-          <BudgetOverviewPanel status={status} enabled={enabled} />
-        ) : (
-          <DisabledSectionNotice>
-            Enable budget enforcement in Configuration to track live spend,
-            view usage percentages, and see daily spend projections.
-          </DisabledSectionNotice>
         ),
       },
       {
@@ -210,7 +147,6 @@ export function CostGovernanceShell({
       catalog,
       handleSaveActionsChange,
       enabled,
-      status,
       recentAnomalies,
       recentActions,
     ],

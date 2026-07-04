@@ -11,16 +11,23 @@ import {
   CostOverTimeChart,
   DimensionBreakdownChart,
 } from "./analytics-charts";
+import type { BudgetStatus } from "@/lib/validations/budget";
 import { SpendInsights } from "./spend-insights";
+import { CostBudgetForecastSection } from "./cost-budget-forecast-section";
+import { CostSpendForecastSection } from "./cost-spend-forecast-section";
 
 const numberFormatter = new Intl.NumberFormat();
 
 export function CostAnalyticsContent({
   data,
   bucket,
+  budgetStatus,
+  budgetEnabled = false,
 }: {
   data: AnalyticsResponse;
   bucket: Bucket;
+  budgetStatus?: BudgetStatus;
+  budgetEnabled?: boolean;
 }) {
   const { summary } = data;
   const costPerRequest =
@@ -60,6 +67,13 @@ export function CostAnalyticsContent({
         </div>
       </AnalyticsSection>
 
+      {budgetStatus ? (
+        <CostBudgetForecastSection
+          status={budgetStatus}
+          enabled={budgetEnabled}
+        />
+      ) : null}
+
       <AnalyticsSection
         id="cost"
         title="Cost breakdown"
@@ -69,8 +83,13 @@ export function CostAnalyticsContent({
           <CostOverTimeChart data={data.timeseries} bucket={bucket} />
           <DimensionBreakdownChart data={data} measure="cost" />
         </div>
-        <SpendInsights data={data} />
       </AnalyticsSection>
+
+      {budgetStatus ? (
+        <CostSpendForecastSection enabled={budgetEnabled} />
+      ) : null}
+
+      <SpendInsights data={data} />
     </>
   );
 }
