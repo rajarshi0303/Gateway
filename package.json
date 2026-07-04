@@ -6,9 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "seed": "node scripts/seed.mjs",
-    "seed:verify": "node scripts/seed.mjs --verify"
+    "lint": "eslint"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.4.1",

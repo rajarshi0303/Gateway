@@ -1581,7 +1581,7 @@
             <ul class="feature-list">
               <li>Theming/providers (ClerkProvider w/ shadcn theme, TanStack Query, TooltipProvider, fonts)</li>
               <li>shadcn/ui primitive library (owned + editable), provider logos, code-block with copy</li>
-              <li>Database migrations (numbered SQL, applied externally) + seed tooling (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">scripts/seed.mjs</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">seed/seed.sql</code>)</li>
+              <li>Database migrations &amp; seed data are owned by the Backend repo (single source of truth); this repo has no seed tooling — run the seed from the Backend</li>
               <li>Playground prompt templates stored in Supabase (per-user, per-org)</li>
             </ul>
           </div>
