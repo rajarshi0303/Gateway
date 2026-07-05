@@ -6,7 +6,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Clock, Copy, Check, Gauge, MessageSquare, ScrollText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { CodeBlock } from "@/components/code-block";
+import {
+  PayloadExtractFallback,
+  PromptTurnsView,
+  ResponseTextView,
+} from "@/components/dashboard/prompt-response-view";
 import { ProviderLogo } from "@/components/provider-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +20,10 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import {
+  extractPromptFromRequestBody,
+  extractResponseFromResponseBody,
+} from "@/lib/request-log-payload-content";
 import { cn } from "@/lib/utils";
 import {
   RISK_LABELS,
@@ -111,7 +119,7 @@ function Section({
   );
 }
 
-function PayloadBody({ body }: { body: unknown }) {
+function PromptBody({ body }: { body: unknown }) {
   if (body == null) {
     return (
       <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
@@ -119,7 +127,24 @@ function PayloadBody({ body }: { body: unknown }) {
       </div>
     );
   }
-  return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
+
+  const turns = extractPromptFromRequestBody(body);
+  if (!turns) return <PayloadExtractFallback label="prompt" />;
+  return <PromptTurnsView turns={turns} />;
+}
+
+function ResponseBody({ body }: { body: unknown }) {
+  if (body == null) {
+    return (
+      <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
+        Not captured
+      </div>
+    );
+  }
+
+  const text = extractResponseFromResponseBody(body);
+  if (!text) return <PayloadExtractFallback label="response" />;
+  return <ResponseTextView text={text} />;
 }
 
 export function HallucinationDetailSheet({
@@ -221,8 +246,8 @@ export function HallucinationDetailSheet({
                 </div>
               </Section>
 
-              {/* Request / Response payloads */}
-              <Section title="Request & Response" icon={MessageSquare}>
+              {/* Prompt / Response (extracted from captured payloads) */}
+              <Section title="Prompt & Response" icon={MessageSquare}>
                 {isPending ? (
                   <div className="flex flex-col gap-3">
                     <Skeleton className="h-8 w-40 rounded-md" />
@@ -241,17 +266,17 @@ export function HallucinationDetailSheet({
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground/60">
                       Enable payload logging in Organization settings to capture
-                      request and response bodies for future calls.
+                      prompts and responses for future calls.
                     </p>
                   </div>
                 ) : (
-                  <Tabs defaultValue="request" className="w-full">
+                  <Tabs defaultValue="prompt" className="w-full">
                     <TabsList className="mb-3 h-8 w-full justify-start gap-0 rounded-lg bg-muted/50 p-0.5">
                       <TabsTrigger
-                        value="request"
+                        value="prompt"
                         className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
                       >
-                        Request
+                        Prompt
                       </TabsTrigger>
                       <TabsTrigger
                         value="response"
@@ -260,11 +285,11 @@ export function HallucinationDetailSheet({
                         Response
                       </TabsTrigger>
                     </TabsList>
-                    <TabsContent value="request" className="mt-0">
-                      <PayloadBody body={data.request_body} />
+                    <TabsContent value="prompt" className="mt-0">
+                      <PromptBody body={data.request_body} />
                     </TabsContent>
                     <TabsContent value="response" className="mt-0">
-                      <PayloadBody body={data.response_body} />
+                      <ResponseBody body={data.response_body} />
                     </TabsContent>
                   </Tabs>
                 )}
