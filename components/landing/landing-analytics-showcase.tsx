@@ -4,11 +4,16 @@ import { useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
   BarChart3,
+  ChevronRight,
   DollarSign,
   Gauge,
   PiggyBank,
   ScrollText,
+  Search,
+  ShieldAlert,
   TrendingUp,
 } from "lucide-react";
 
@@ -36,7 +41,15 @@ const SPARKLINE_BAR_HEIGHTS = Array.from({ length: 28 }, (_, i) =>
   Math.round(10 + Math.sin(i * 0.45) * 7 + 6),
 );
 
-function BrowserChrome({ children }: { children: React.ReactNode }) {
+function BrowserChrome({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="axion-shimmer-top overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-2xl shadow-brand-glow/10">
       <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-3">
@@ -49,29 +62,161 @@ function BrowserChrome({ children }: { children: React.ReactNode }) {
           app.axion.dev/analytics
         </span>
       </div>
-      <div className="p-4 sm:p-5">{children}</div>
+      <div className="border-b border-border/50 bg-muted/15 px-4 py-3 sm:px-5">
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      <div className="flex min-h-88 flex-col p-4 sm:min-h-96 sm:p-5">
+        {children}
+      </div>
     </div>
+  );
+}
+
+const STAT_ICON_STYLES = {
+  amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400 ring-amber-500/20",
+  sky: "bg-sky-500/10 text-sky-600 dark:text-sky-400 ring-sky-500/20",
+  emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20",
+  indigo: "bg-brand-subtle text-brand-strong ring-brand-border/30 dark:text-brand",
+} as const;
+
+function PanelCard({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-border/60 bg-background/60 p-4 backdrop-blur-sm",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function PanelLabel({
+  title,
+  hint,
+  badge,
+}: {
+  title: string;
+  hint?: string;
+  badge?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex items-start justify-between gap-2">
+      <div>
+        <p className="text-xs font-semibold text-foreground">{title}</p>
+        {hint ? (
+          <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
+        ) : null}
+      </div>
+      {badge}
+    </div>
+  );
+}
+
+function TrendPill({
+  value,
+  positive,
+}: {
+  value: string;
+  positive?: boolean;
+}) {
+  const Icon = positive ? ArrowUpRight : ArrowDownRight;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums",
+        positive
+          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          : "bg-red-500/10 text-red-600 dark:text-red-400",
+      )}
+    >
+      <Icon className="size-3" aria-hidden />
+      {value}
+    </span>
+  );
+}
+
+function StatusBadge({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: "ok" | "warn" | "error" | "neutral";
+}) {
+  const styles = {
+    ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    warn: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    error: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
+    neutral: "border-border/60 bg-muted/40 text-muted-foreground",
+  } as const;
+  return (
+    <span
+      className={cn(
+        "inline-flex rounded-md border px-2 py-0.5 text-[10px] font-medium",
+        styles[tone],
+      )}
+    >
+      {label}
+    </span>
   );
 }
 
 function Sparkline({
   className,
   highlightIndex,
+  variant = "bar",
 }: {
   className?: string;
   highlightIndex?: number;
+  variant?: "bar" | "area";
 }) {
+  if (variant === "area") {
+    const points = SPARKLINE_BAR_HEIGHTS.map((h, i) => `${(i / 27) * 100},${40 - h * 0.35}`).join(" ");
+    return (
+      <svg className={cn("w-full text-brand", className)} viewBox="0 0 100 40" preserveAspectRatio="none">
+        <polyline
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={points}
+          className="opacity-80"
+        />
+        <polyline
+          fill="currentColor"
+          fillOpacity="0.12"
+          stroke="none"
+          points={`0,40 ${points} 100,40`}
+        />
+      </svg>
+    );
+  }
+
   return (
     <div className={cn("flex items-end gap-0.5", className)}>
-      {Array.from({ length: 28 }).map((_, i) => (
+      {SPARKLINE_BAR_HEIGHTS.map((height, i) => (
         <div
           key={i}
           className={cn(
-            "flex-1 rounded-sm bg-chart-line/50 transition-colors duration-300",
-            i === highlightIndex && "bg-chart-error/80",
-            i > 20 && i !== highlightIndex && "bg-brand/40",
+            "flex-1 rounded-sm transition-colors duration-300",
+            i === highlightIndex
+              ? "bg-chart-error/80"
+              : i > 20
+                ? "bg-brand/45"
+                : "bg-chart-line/50",
           )}
-          style={{ height: `${SPARKLINE_BAR_HEIGHTS[i]}px` }}
+          style={{ height: `${height}px` }}
         />
       ))}
     </div>
@@ -95,51 +240,79 @@ function MetadataChips() {
   );
 }
 
+function FilterToolbar() {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-[10px] font-medium text-foreground">
+        Last 7 days
+      </span>
+      <MetadataChips />
+    </div>
+  );
+}
+
 function ObservabilityPanel() {
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
+      <FilterToolbar />
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {SHOWCASE_STATS.map((stat) => {
           const Icon = STAT_ICONS[stat.accent];
           return (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-border/60 bg-background/60 p-3.5 transition-colors hover:border-brand-border/40"
-            >
-              <div className="flex items-center justify-between gap-2">
+            <PanelCard key={stat.label} className="p-3.5 transition-colors hover:border-brand-border/40">
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "flex size-7 shrink-0 items-center justify-center rounded-lg ring-1",
+                    STAT_ICON_STYLES[stat.accent],
+                  )}
+                >
+                  <Icon className="size-3.5" aria-hidden />
+                </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {stat.label}
                 </span>
-                <Icon className="size-3.5 text-brand-strong dark:text-brand" />
               </div>
-              <p className="mt-1.5 text-xl font-semibold tabular-nums tracking-tight text-foreground">
+              <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-foreground">
                 {stat.value}
               </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {stat.hint}
-              </p>
-            </div>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{stat.hint}</p>
+            </PanelCard>
           );
         })}
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-          <p className="text-xs font-semibold text-foreground">
-            Request volume
-          </p>
-          <Sparkline className="mt-4 h-16" />
-        </div>
-        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-          <p className="text-xs font-semibold text-foreground">
-            Metadata filters
-          </p>
-          <div className="mt-3">
-            <MetadataChips />
+      <div className="grid flex-1 gap-3 lg:grid-cols-3">
+        <PanelCard className="lg:col-span-2">
+          <PanelLabel
+            title="Request volume"
+            hint="48.2k total · +12% vs prior period"
+            badge={<TrendPill value="+12%" positive />}
+          />
+          <Sparkline variant="area" className="h-20" />
+          <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+            {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+              <span key={day}>{day}</span>
+            ))}
           </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-            Slice every chart by env, feature, and customer_user_id.
-          </p>
-        </div>
+        </PanelCard>
+        <PanelCard>
+          <PanelLabel title="Health snapshot" hint="Across all providers" />
+          <div className="space-y-2.5">
+            {[
+              { label: "Success rate", value: "99.7%", tone: "ok" as const },
+              { label: "Cache hits", value: "18%", tone: "neutral" as const },
+              { label: "Active features", value: "12", tone: "neutral" as const },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/15 px-3 py-2"
+              >
+                <span className="text-[11px] text-muted-foreground">{item.label}</span>
+                <StatusBadge label={item.value} tone={item.tone} />
+              </div>
+            ))}
+          </div>
+        </PanelCard>
       </div>
     </div>
   );
@@ -147,42 +320,77 @@ function ObservabilityPanel() {
 
 function RequestAnalyticsPanel() {
   return (
-    <div className="grid gap-3 lg:grid-cols-5">
-      <div className="rounded-xl border border-border/60 bg-background/60 p-4 lg:col-span-3">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-foreground">
-            Latency (p95)
-          </p>
-          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
-            Within SLO
-          </span>
-        </div>
-        <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-foreground">
-          840ms
-        </p>
-        <Sparkline className="mt-4 h-20" />
-      </div>
-      <div className="flex flex-col gap-3 lg:col-span-2">
-        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-          <p className="text-xs font-semibold text-foreground">Failure rate</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            0.3%
-          </p>
-          <Sparkline className="mt-3 h-10" highlightIndex={18} />
-        </div>
-        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
-            <p className="text-xs font-semibold text-foreground">
-              Rate-limit events
+    <div className="flex h-full flex-col gap-4">
+      <div className="grid gap-3 lg:grid-cols-3">
+        {[
+          { label: "P50", value: "412ms", delta: "−8%" },
+          { label: "P95", value: "840ms", delta: "Within SLO", ok: true },
+          { label: "P99", value: "1.4s", delta: "+3%" },
+        ].map((item) => (
+          <PanelCard key={item.label}>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Latency {item.label}
             </p>
-          </div>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            12
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            OpenAI · last 24h
-          </p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+              {item.value}
+            </p>
+            <p
+              className={cn(
+                "mt-0.5 text-[11px] font-medium",
+                item.ok
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground",
+              )}
+            >
+              {item.delta}
+            </p>
+          </PanelCard>
+        ))}
+      </div>
+      <div className="grid flex-1 gap-3 lg:grid-cols-5">
+        <PanelCard className="lg:col-span-3">
+          <PanelLabel
+            title="Latency trend"
+            hint="Rolling 7-day window"
+            badge={<StatusBadge label="Within SLO" tone="ok" />}
+          />
+          <Sparkline variant="area" className="h-24" />
+        </PanelCard>
+        <div className="flex flex-col gap-3 lg:col-span-2">
+          <PanelCard className="flex-1">
+            <PanelLabel title="Failure rate" hint="0.3% · 142 errors" />
+            <Sparkline className="h-12" highlightIndex={18} />
+            <div className="mt-3 space-y-1.5">
+              {[
+                { provider: "OpenAI", rate: "0.2%" },
+                { provider: "Anthropic", rate: "0.1%" },
+              ].map((row) => (
+                <div
+                  key={row.provider}
+                  className="flex justify-between text-[11px]"
+                >
+                  <span className="text-muted-foreground">{row.provider}</span>
+                  <span className="font-medium tabular-nums text-foreground">
+                    {row.rate}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </PanelCard>
+          <PanelCard className="border-amber-500/25 bg-amber-500/5">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
+              <p className="text-xs font-semibold text-foreground">
+                Rate-limit events
+              </p>
+            </div>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">
+              12
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              OpenAI · 8 · Anthropic · 4 · last 24h
+            </p>
+          </PanelCard>
         </div>
       </div>
     </div>
@@ -190,60 +398,60 @@ function RequestAnalyticsPanel() {
 }
 
 function CostAnalyticsPanel() {
+  const total = SHOWCASE_BARS.reduce((sum, bar) => sum + bar.value, 0);
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-foreground">
-            Cost by feature
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Per-request USD returned on every gateway response
-          </p>
-        </div>
+        <PanelLabel
+          title="Cost by feature"
+          hint="Per-request USD on every gateway response"
+        />
         <MetadataChips />
       </div>
-      <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-        <div className="flex h-36 items-end gap-2 sm:gap-3">
-          {SHOWCASE_BARS.map((bar) => (
-            <div
-              key={bar.label}
-              className="group flex flex-1 flex-col items-center gap-2"
-            >
-              <div
-                className="w-full rounded-t-md bg-linear-to-t from-brand-strong to-brand transition-transform duration-300 group-hover:scale-y-105"
-                style={{
-                  height: `${bar.value * 2.4}px`,
-                  transformOrigin: "bottom",
-                }}
-              />
-              <span className="truncate text-[10px] text-muted-foreground">
-                {bar.label}
-              </span>
-              <span className="text-[10px] font-medium tabular-nums text-foreground/80 opacity-0 transition-opacity group-hover:opacity-100">
-                ${((bar.value / 100) * 540).toFixed(0)}
-              </span>
-            </div>
-          ))}
+      <PanelCard>
+        <div className="space-y-3">
+          {SHOWCASE_BARS.map((bar) => {
+            const pct = Math.round((bar.value / total) * 100);
+            const cost = `$${((bar.value / 100) * 540).toFixed(0)}`;
+            return (
+              <div key={bar.label} className="group">
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-mono text-foreground/90">{bar.label}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {cost}{" "}
+                    <span className="text-foreground/60">· {pct}%</span>
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted/50">
+                  <div
+                    className="h-full rounded-full bg-linear-to-r from-brand to-brand-strong transition-all duration-500 group-hover:opacity-90"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      </PanelCard>
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { label: "Avg cost / request", value: "$0.0266" },
-          { label: "Failed spend", value: "$42.10" },
-          { label: "Total (7d)", value: "$1,284" },
+          { label: "Avg cost / request", value: "$0.0266", icon: DollarSign },
+          { label: "Failed spend", value: "$42.10", icon: AlertTriangle },
+          { label: "Total (7d)", value: "$1,284", icon: TrendingUp },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-border/60 bg-background/60 px-4 py-3"
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {item.label}
-            </p>
-            <p className="mt-1 text-lg font-semibold tabular-nums text-foreground">
-              {item.value}
-            </p>
-          </div>
+          <PanelCard key={item.label} className="flex items-center gap-3 px-4 py-3">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-subtle/60 text-brand-strong ring-1 ring-brand-border/30 dark:text-brand">
+              <item.icon className="size-3.5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {item.label}
+              </p>
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
+                {item.value}
+              </p>
+            </div>
+          </PanelCard>
         ))}
       </div>
     </div>
@@ -251,225 +459,283 @@ function CostAnalyticsPanel() {
 }
 
 function QualityScorePanel() {
+  const dimensions = [
+    { label: "Reliability", score: 91, color: "from-emerald-500 to-emerald-400" },
+    { label: "Latency", score: 84, color: "from-brand to-brand-strong" },
+    { label: "Trustworthiness", score: 86, color: "from-violet-500 to-violet-400" },
+  ];
+
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
-      <div className="flex flex-col items-center justify-center rounded-xl border border-brand-border/40 bg-brand-subtle/20 p-6 lg:col-span-2">
-        <div className="relative flex size-28 items-center justify-center">
+    <div className="grid h-full gap-4 lg:grid-cols-5">
+      <PanelCard className="flex flex-col items-center justify-center border-brand-border/40 bg-brand-subtle/15 lg:col-span-2">
+        <div className="relative flex size-32 items-center justify-center">
           <svg className="absolute inset-0 -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" strokeWidth="5" className="text-border/60" />
             <circle
               cx="50"
               cy="50"
               r="42"
               fill="none"
               stroke="currentColor"
-              strokeWidth="6"
-              className="text-border/60"
-            />
-            <circle
-              cx="50"
-              cy="50"
-              r="42"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="6"
+              strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={`${87 * 2.64} 264`}
               className="text-brand-strong dark:text-brand"
             />
           </svg>
           <div className="text-center">
-            <p className="text-3xl font-semibold tabular-nums tracking-tight text-foreground">
-              87
-            </p>
+            <p className="text-4xl font-semibold tabular-nums tracking-tight text-foreground">87</p>
             <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
               Org score
             </p>
           </div>
         </div>
+        <TrendPill value="+2 vs last week" positive />
         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Reliability, latency, and trustworthiness — by provider, model, and
-          feature.
+          Composite of reliability, latency, and trustworthiness
         </p>
-      </div>
-      <div className="space-y-2.5 lg:col-span-3">
-        {SHOWCASE_QUALITY_BREAKDOWN.map((item) => (
-          <div
-            key={item.label}
-            className="rounded-lg border border-border/60 bg-background/60 px-3 py-2.5"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="truncate font-mono text-[11px] text-muted-foreground">
+        <div className="mt-4 w-full space-y-2">
+          {dimensions.map((dim) => (
+            <div key={dim.label}>
+              <div className="flex justify-between text-[10px]">
+                <span className="text-muted-foreground">{dim.label}</span>
+                <span className="font-medium tabular-nums text-foreground">{dim.score}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted/60">
+                <div className={cn("h-full rounded-full bg-linear-to-r", dim.color)} style={{ width: `${dim.score}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </PanelCard>
+      <PanelCard className="lg:col-span-3">
+        <PanelLabel title="Breakdown by feature & model" hint="Last 7 days" />
+        <div className="space-y-2">
+          {SHOWCASE_QUALITY_BREAKDOWN.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center gap-3 rounded-lg border border-border/50 bg-muted/10 px-3 py-2.5 transition-colors hover:bg-muted/20"
+            >
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground">
                 {item.label}
               </span>
-              <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
+              <div className="hidden w-24 sm:block">
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted/60">
+                  <div
+                    className="h-full rounded-full bg-linear-to-r from-brand to-brand-strong"
+                    style={{ width: `${item.score}%` }}
+                  />
+                </div>
+              </div>
+              <span
+                className={cn(
+                  "w-8 shrink-0 text-right text-xs font-semibold tabular-nums",
+                  item.score >= 90
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : item.score >= 80
+                      ? "text-foreground"
+                      : "text-amber-600 dark:text-amber-400",
+                )}
+              >
                 {item.score}
               </span>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted/60">
-              <div
-                className="h-full rounded-full bg-linear-to-r from-brand to-brand-strong transition-all duration-500"
-                style={{ width: `${item.score}%` }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </PanelCard>
     </div>
   );
 }
 
 function CostGovernancePanel() {
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-3">
         {[
           { label: "Monthly budget", value: "$2,500", hint: "March 2026" },
-          { label: "Spend to date", value: "$1,842", hint: "73.7% used" },
+          { label: "Spend to date", value: "$1,842", hint: "73.7% utilized" },
           { label: "Alert threshold", value: "80%", hint: "Email at 90%" },
         ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-xl border border-border/60 bg-background/60 px-4 py-3"
-          >
+          <PanelCard key={item.label}>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               {item.label}
             </p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
               {item.value}
             </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              {item.hint}
-            </p>
-          </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{item.hint}</p>
+          </PanelCard>
         ))}
       </div>
-      <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-foreground">
-            Budget utilization
-          </p>
-          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
-            Approaching limit
-          </span>
+      <PanelCard className="flex-1">
+        <PanelLabel
+          title="Budget utilization"
+          hint="$658 remaining · 6 days left in period"
+          badge={<StatusBadge label="Approaching limit" tone="warn" />}
+        />
+        <div className="relative mt-1">
+          <div className="h-3 overflow-hidden rounded-full bg-muted/60">
+            <div className="h-full w-[73.7%] rounded-full bg-linear-to-r from-brand via-brand-strong to-amber-500" />
+          </div>
+          <div className="absolute top-0 h-3 w-[80%] border-r-2 border-dashed border-amber-500/60" aria-hidden />
         </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted/60">
-          <div className="h-full w-[73.7%] rounded-full bg-linear-to-r from-brand to-amber-500" />
+        <div className="mt-2 flex justify-between text-[10px] text-muted-foreground">
+          <span>$0</span>
+          <span className="text-amber-600 dark:text-amber-400">Alert 80%</span>
+          <span>$2,500</span>
         </div>
-        <p className="mt-3 text-[11px] text-muted-foreground">
-          Over-budget behavior: hard stop with fallback model when limit is
-          reached.
-        </p>
-      </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-border/50 bg-muted/15 px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Over-budget behavior
+            </p>
+            <p className="mt-1 text-xs font-medium text-foreground">Hard stop + fallback model</p>
+          </div>
+          <div className="rounded-lg border border-border/50 bg-muted/15 px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Last alert
+            </p>
+            <p className="mt-1 text-xs font-medium text-foreground">Email · Mar 12 · 80% threshold</p>
+          </div>
+        </div>
+      </PanelCard>
     </div>
   );
 }
 
 function CostForecastingPanel() {
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-          <p className="text-xs font-semibold text-foreground">
-            Projected end-of-month
+        <PanelCard>
+          <PanelLabel title="Projected end-of-month" hint="14-day run rate model" />
+          <p className="text-3xl font-semibold tabular-nums text-foreground">$2,418</p>
+          <div className="mt-2">
+            <StatusBadge label="↑ 4.2% vs last month" tone="warn" />
+          </div>
+        </PanelCard>
+        <PanelCard>
+          <PanelLabel title="vs. budget" hint="Trend-adjusted forecast" />
+          <p className="text-3xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+            −$82
           </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-            $2,418
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Based on 14-day run rate
-          </p>
-        </div>
-        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-          <p className="text-xs font-semibold text-foreground">
-            vs. budget
-          </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-            −$82 over
-          </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Trend-adjusted forecast
-          </p>
-        </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">Projected over budget</p>
+        </PanelCard>
       </div>
-      <div className="rounded-xl border border-border/60 bg-background/60 p-4">
-        <p className="text-xs font-semibold text-foreground">Spend forecast</p>
-        <Sparkline className="mt-4 h-24" />
-        <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-brand" />
-            Actual
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-chart-line/60" />
-            Projected
-          </span>
+      <PanelCard className="flex-1">
+        <PanelLabel title="Spend forecast" hint="Actual vs projected trajectory" />
+        <div className="relative">
+          <Sparkline variant="area" className="h-28" />
+          <div className="absolute inset-x-0 bottom-0 border-t border-dashed border-muted-foreground/30" aria-hidden />
         </div>
-      </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-4 text-[10px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-brand" />
+              Actual spend
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-chart-line/60" />
+              Projected
+            </span>
+          </div>
+          <StatusBadge label="Updated daily · 6 AM UTC" tone="neutral" />
+        </div>
+      </PanelCard>
     </div>
   );
 }
 
 function CostAnomalyPanel() {
+  const anomalies = [
+    {
+      feature: "support-bot",
+      delta: "+340%",
+      amount: "$186",
+      baseline: "$42 avg",
+      severity: "critical" as const,
+    },
+    {
+      feature: "onboarding",
+      delta: "+42%",
+      amount: "$28",
+      baseline: "$20 avg",
+      severity: "warning" as const,
+    },
+    {
+      feature: "search",
+      delta: "+18%",
+      amount: "$14",
+      baseline: "$12 avg",
+      severity: "warning" as const,
+    },
+  ];
+
   return (
-    <div className="space-y-3">
-      {[
-        {
-          feature: "support-bot",
-          delta: "+340%",
-          amount: "$186",
-          severity: "critical" as const,
-        },
-        {
-          feature: "onboarding",
-          delta: "+42%",
-          amount: "$28",
-          severity: "warning" as const,
-        },
-      ].map((anomaly) => (
-        <div
-          key={anomaly.feature}
-          className={cn(
-            "rounded-xl border bg-background/60 p-4 transition-colors hover:bg-background/80",
-            anomaly.severity === "critical"
-              ? "border-red-500/25"
-              : "border-amber-500/25",
-          )}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-mono text-xs font-medium text-foreground">
-                {anomaly.feature}
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Unusual spend vs. 7-day baseline
-              </p>
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PanelLabel title="Detected anomalies" hint="Compared to 7-day baseline" />
+        <StatusBadge label="3 active · last 24h" tone="warn" />
+      </div>
+      <div className="grid flex-1 gap-2.5">
+        {anomalies.map((anomaly) => (
+          <PanelCard
+            key={anomaly.feature}
+            className={cn(
+              "transition-colors hover:bg-background/80",
+              anomaly.severity === "critical"
+                ? "border-red-500/25 bg-red-500/5"
+                : "border-amber-500/20",
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      anomaly.severity === "critical"
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-amber-600 dark:text-amber-400",
+                    )}
+                  />
+                  <p className="truncate font-mono text-xs font-medium text-foreground">
+                    {anomaly.feature}
+                  </p>
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Baseline {anomaly.baseline} · today {anomaly.amount}
+                </p>
+                <Sparkline className="mt-3 h-8" highlightIndex={24} />
+              </div>
+              <div className="text-right">
+                <p
+                  className={cn(
+                    "text-lg font-semibold tabular-nums",
+                    anomaly.severity === "critical"
+                      ? "text-red-600 dark:text-red-400"
+                      : "text-amber-600 dark:text-amber-400",
+                  )}
+                >
+                  {anomaly.delta}
+                </p>
+                <StatusBadge
+                  label={anomaly.severity === "critical" ? "Critical" : "Warning"}
+                  tone={anomaly.severity === "critical" ? "error" : "warn"}
+                />
+              </div>
             </div>
-            <div className="text-right">
-              <p
-                className={cn(
-                  "text-sm font-semibold tabular-nums",
-                  anomaly.severity === "critical"
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-amber-600 dark:text-amber-400",
-                )}
-              >
-                {anomaly.delta}
-              </p>
-              <p className="text-[11px] tabular-nums text-muted-foreground">
-                {anomaly.amount} today
-              </p>
-            </div>
-          </div>
-        </div>
-      ))}
-      <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3">
+          </PanelCard>
+        ))}
+      </div>
+      <PanelCard className="bg-muted/15">
         <div className="flex items-center gap-2">
-          <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
+          <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="text-[11px] text-muted-foreground">
-            Daily job detects spend spikes by feature, provider, and model.
+            Daily job scans spend by feature, provider, and model. Alerts fire when deviation exceeds your threshold.
           </p>
         </div>
-      </div>
+      </PanelCard>
     </div>
   );
 }
@@ -478,63 +744,58 @@ function RequestLogsPanel() {
   const statusStyles = {
     ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     error: "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400",
-    rate_limited:
-      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    rate_limited: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
   } as const;
 
-  const statusLabels = {
-    ok: "200",
-    error: "502",
-    rate_limited: "429",
-  } as const;
+  const statusLabels = { ok: "200", error: "502", rate_limited: "429" } as const;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-background/60">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,0.5fr)] gap-2 border-b border-border/60 bg-muted/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        <span>Time</span>
-        <span>Model</span>
-        <span>Feature</span>
-        <span>Cost</span>
-        <span>Latency</span>
-        <span>Status</span>
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
+        <span className="inline-flex flex-1 items-center gap-1.5 rounded-md bg-background/80 px-2.5 py-1.5 text-[11px] text-muted-foreground sm:max-w-xs">
+          <Search className="size-3.5 shrink-0" aria-hidden />
+          Filter by model, feature, status…
+        </span>
+        <MetadataChips />
       </div>
-      <div className="divide-y divide-border/50">
-        {SHOWCASE_LOG_ROWS.map((row) => (
-          <div
-            key={`${row.time}-${row.feature}`}
-            className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,0.5fr)] gap-2 px-3 py-2.5 text-[11px] transition-colors hover:bg-muted/20"
-          >
-            <span className="font-mono tabular-nums text-muted-foreground">
-              {row.time}
-            </span>
-            <span className="truncate font-mono text-foreground/90">
-              {row.model}
-            </span>
-            <span className="truncate text-muted-foreground">{row.feature}</span>
-            <span className="font-medium tabular-nums text-foreground">
-              {row.cost}
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              {row.latency}
-            </span>
-            <span>
-              <span
-                className={cn(
-                  "inline-flex rounded px-1.5 py-0.5 font-mono text-[10px] font-medium",
-                  statusStyles[row.status],
-                )}
-              >
-                {statusLabels[row.status]}
+      <PanelCard className="flex-1 overflow-hidden p-0">
+        <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,0.5fr)_auto] gap-2 border-b border-border/60 bg-muted/20 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span>Time</span>
+          <span>Model</span>
+          <span>Feature</span>
+          <span>Cost</span>
+          <span>Latency</span>
+          <span>Status</span>
+          <span className="sr-only">Open</span>
+        </div>
+        <div className="divide-y divide-border/50">
+          {SHOWCASE_LOG_ROWS.map((row, index) => (
+            <div
+              key={`${row.time}-${row.feature}`}
+              className={cn(
+                "group grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_minmax(0,0.5fr)_auto] gap-2 px-3 py-2.5 text-[11px] transition-colors",
+                index === 0 ? "bg-brand-subtle/20" : "hover:bg-muted/20",
+              )}
+            >
+              <span className="font-mono tabular-nums text-muted-foreground">{row.time}</span>
+              <span className="truncate font-mono text-foreground/90">{row.model}</span>
+              <span className="truncate text-muted-foreground">{row.feature}</span>
+              <span className="font-medium tabular-nums text-foreground">{row.cost}</span>
+              <span className="tabular-nums text-muted-foreground">{row.latency}</span>
+              <span>
+                <span className={cn("inline-flex rounded px-1.5 py-0.5 font-mono text-[10px] font-medium", statusStyles[row.status])}>
+                  {statusLabels[row.status]}
+                </span>
               </span>
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-border/60 bg-muted/15 px-3 py-2">
-        <p className="text-[10px] text-muted-foreground">
-          Every row includes env, feature, and customer_user_id metadata.
-        </p>
-      </div>
+              <ChevronRight className="size-3.5 self-center text-muted-foreground/0 transition-all group-hover:text-brand-strong/70 dark:group-hover:text-brand/70" />
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-between border-t border-border/60 bg-muted/15 px-3 py-2 text-[10px] text-muted-foreground">
+          <span>Showing 4 of 48,214 requests</span>
+          <span>env · feature · customer_user_id on every row</span>
+        </div>
+      </PanelCard>
     </div>
   );
 }
@@ -550,32 +811,51 @@ const PANELS: Record<AnalyticsShowcaseTabId, React.ComponentType> = {
   "cost-anomaly": CostAnomalyPanel,
 };
 
-const ANALYTICS_NAV_GROUPS = [
-  {
-    label: "Observability",
-    tabIds: [
-      "observability",
-      "request-analytics",
-      "cost-analytics",
-      "quality-score",
-      "request-logs",
-    ] as const satisfies readonly AnalyticsShowcaseTabId[],
-  },
-  {
-    label: "Cost control",
-    tabIds: [
-      "cost-governance",
-      "cost-forecasting",
-      "cost-anomaly",
-    ] as const satisfies readonly AnalyticsShowcaseTabId[],
-  },
-] as const;
+function AnalyticsTabNav({
+  activeTab,
+  onSelect,
+}: {
+  activeTab: AnalyticsShowcaseTabId;
+  onSelect: (tabId: AnalyticsShowcaseTabId) => void;
+}) {
+  return (
+    <div
+      className="-mx-1 flex flex-wrap justify-center gap-1.5 overflow-x-auto px-1 pb-1 scrollbar-none sm:overflow-visible"
+      role="tablist"
+      aria-label="Analytics views"
+    >
+      {ANALYTICS_SHOWCASE_TABS.map((tab) => {
+        const isActive = activeTab === tab.id;
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onSelect(tab.id)}
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all",
+              isActive
+                ? "border-brand-border/60 bg-brand-subtle/40 text-foreground shadow-[0_0_16px_-8px_var(--brand-glow)]"
+                : "border-border/50 bg-card/50 text-muted-foreground hover:border-brand-border/40 hover:text-foreground",
+            )}
+          >
+            <Icon className="size-3.5 shrink-0" aria-hidden />
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export function LandingAnalyticsShowcase() {
   const [activeTab, setActiveTab] = useState<AnalyticsShowcaseTabId>(
     "observability",
   );
   const ActivePanel = PANELS[activeTab];
+  const activeMeta = ANALYTICS_SHOWCASE_TABS.find((tab) => tab.id === activeTab);
 
   return (
     <section
@@ -606,88 +886,23 @@ export function LandingAnalyticsShowcase() {
           </div>
         </LandingReveal>
 
-        <div className="mt-12 lg:grid lg:grid-cols-[minmax(0,17rem)_1fr] lg:items-start lg:gap-8 xl:gap-10">
-          <LandingReveal delay={80}>
-            <nav
-              className="flex flex-col gap-4"
-              aria-label="Analytics capabilities"
-            >
-              {ANALYTICS_NAV_GROUPS.map((group) => (
-                <div key={group.label} className="flex flex-col gap-1.5">
-                  <p className="px-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80">
-                    {group.label}
-                  </p>
-                  {group.tabIds.map((tabId) => {
-                    const tab = ANALYTICS_SHOWCASE_TABS.find(
-                      (item) => item.id === tabId,
-                    );
-                    if (!tab) return null;
-                    const isActive = activeTab === tab.id;
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={cn(
-                          "group axion-card relative overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-all duration-200",
-                          isActive
-                            ? "border-brand-border/60 bg-brand-subtle/30 shadow-[0_0_24px_-12px_var(--brand-glow)]"
-                            : "border-border/50 bg-card/50 hover:border-brand-border/40 hover:bg-card/70",
-                        )}
-                      >
-                        {isActive ? (
-                          <div
-                            className="pointer-events-none absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand"
-                            aria-hidden
-                          />
-                        ) : null}
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={cn(
-                              "flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 transition-colors",
-                              isActive
-                                ? "bg-brand-subtle text-brand-strong ring-brand-border/40 dark:text-brand"
-                                : "bg-muted/40 text-muted-foreground ring-border/50 group-hover:text-foreground",
-                            )}
-                          >
-                            <Icon className="size-4" aria-hidden />
-                          </span>
-                          <div className="min-w-0">
-                            <p
-                              className={cn(
-                                "text-sm font-semibold tracking-tight transition-colors",
-                                isActive
-                                  ? "text-foreground"
-                                  : "text-foreground/90",
-                              )}
-                            >
-                              {tab.label}
-                            </p>
-                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                              {tab.description}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </nav>
-          </LandingReveal>
+        <LandingReveal delay={80} className="mt-10">
+          <AnalyticsTabNav activeTab={activeTab} onSelect={setActiveTab} />
+        </LandingReveal>
 
-          <LandingReveal delay={120}>
-            <BrowserChrome>
-              <div
-                key={activeTab}
-                className="animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none"
-              >
-                <ActivePanel />
-              </div>
-            </BrowserChrome>
-          </LandingReveal>
-        </div>
+        <LandingReveal delay={120} className="mt-4">
+          <BrowserChrome
+            title={activeMeta?.label ?? "Analytics"}
+            description={activeMeta?.description ?? ""}
+          >
+            <div
+              key={activeTab}
+              className="flex flex-1 flex-col animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none"
+            >
+              <ActivePanel />
+            </div>
+          </BrowserChrome>
+        </LandingReveal>
 
         <LandingReveal delay={160} className="mt-8">
           <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-[11px] font-medium text-muted-foreground">
