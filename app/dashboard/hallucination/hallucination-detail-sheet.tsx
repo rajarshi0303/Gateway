@@ -6,24 +6,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Clock, Copy, Check, Gauge, MessageSquare, ScrollText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  PayloadExtractFallback,
-  PromptTurnsView,
-  ResponseTextView,
-} from "@/components/dashboard/prompt-response-view";
+import { RequestLogPayloadTabs } from "@/components/dashboard/request-log-payload-tabs";
 import { ProviderLogo } from "@/components/provider-logo";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import {
-  extractPromptFromRequestBody,
-  extractResponseFromResponseBody,
-} from "@/lib/request-log-payload-content";
 import { cn } from "@/lib/utils";
 import {
   RISK_LABELS,
@@ -117,34 +107,6 @@ function Section({
       {children}
     </div>
   );
-}
-
-function PromptBody({ body }: { body: unknown }) {
-  if (body == null) {
-    return (
-      <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
-        Not captured
-      </div>
-    );
-  }
-
-  const turns = extractPromptFromRequestBody(body);
-  if (!turns) return <PayloadExtractFallback label="prompt" />;
-  return <PromptTurnsView turns={turns} />;
-}
-
-function ResponseBody({ body }: { body: unknown }) {
-  if (body == null) {
-    return (
-      <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
-        Not captured
-      </div>
-    );
-  }
-
-  const text = extractResponseFromResponseBody(body);
-  if (!text) return <PayloadExtractFallback label="response" />;
-  return <ResponseTextView text={text} />;
 }
 
 export function HallucinationDetailSheet({
@@ -248,51 +210,14 @@ export function HallucinationDetailSheet({
 
               {/* Prompt / Response (extracted from captured payloads) */}
               <Section title="Prompt & Response" icon={MessageSquare}>
-                {isPending ? (
-                  <div className="flex flex-col gap-3">
-                    <Skeleton className="h-8 w-40 rounded-md" />
-                    <Skeleton className="h-40 w-full rounded-lg" />
-                  </div>
-                ) : isError ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                    {error instanceof Error
-                      ? error.message
-                      : "Failed to load request payload."}
-                  </div>
-                ) : data.request_body == null && data.response_body == null ? (
-                  <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center">
-                    <p className="text-sm text-muted-foreground">
-                      No payload captured for this request.
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground/60">
-                      Enable payload logging in Organization settings to capture
-                      prompts and responses for future calls.
-                    </p>
-                  </div>
-                ) : (
-                  <Tabs defaultValue="prompt" className="w-full">
-                    <TabsList className="mb-3 h-8 w-full justify-start gap-0 rounded-lg bg-muted/50 p-0.5">
-                      <TabsTrigger
-                        value="prompt"
-                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-                      >
-                        Prompt
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="response"
-                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-                      >
-                        Response
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="prompt" className="mt-0">
-                      <PromptBody body={data.request_body} />
-                    </TabsContent>
-                    <TabsContent value="response" className="mt-0">
-                      <ResponseBody body={data.response_body} />
-                    </TabsContent>
-                  </Tabs>
-                )}
+                <RequestLogPayloadTabs
+                  requestBody={data?.request_body ?? null}
+                  responseBody={data?.response_body ?? null}
+                  isPending={isPending}
+                  isError={isError}
+                  error={error}
+                  includeRawTab={false}
+                />
               </Section>
 
               {/* Jump to this request in Request Logs. A hallucination

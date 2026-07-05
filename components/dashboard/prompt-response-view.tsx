@@ -61,7 +61,13 @@ export function ResponseTextView({ text }: { text: string }) {
   );
 }
 
-export function PayloadExtractFallback({ label }: { label: "prompt" | "response" }) {
+export function PayloadExtractFallback({
+  label,
+  rawAvailable = false,
+}: {
+  label: "prompt" | "response";
+  rawAvailable?: boolean;
+}) {
   return (
     <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center">
       <p className="text-sm text-muted-foreground">
@@ -69,7 +75,9 @@ export function PayloadExtractFallback({ label }: { label: "prompt" | "response"
         payload.
       </p>
       <p className="mt-1 text-xs text-muted-foreground/60">
-        View the full request and response in Request Logs.
+        {rawAvailable
+          ? "Turn on the Raw toggle to view the full JSON payload."
+          : "View the full request and response in Request Logs."}
       </p>
     </div>
   );
