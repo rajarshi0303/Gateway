@@ -14,9 +14,10 @@ import {
 import { AxionLogoImage } from "@/components/axion-logo";
 import { CodeBlock } from "@/components/code-block";
 import {
-  MODEL_SWITCH_EXAMPLE,
   INTELLIGENT_ROUTING_EXAMPLE,
   INTELLIGENT_ROUTING_RULES,
+  LANDING_ANCHORS,
+  MODEL_SWITCH_EXAMPLE,
   PROVIDER_SHOWCASE,
   RELIABILITY_FEATURES,
   type ProviderShowcase,
@@ -286,6 +287,7 @@ export function LandingProviders() {
 
   return (
     <section
+      id={LANDING_ANCHORS.routing}
       className="axion-shimmer-top relative overflow-hidden border-y border-border/40 py-14 sm:py-20"
       aria-labelledby="providers-heading"
     >

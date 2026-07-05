@@ -14,6 +14,7 @@ import {
 
 import {
   ANALYTICS_SHOWCASE_TABS,
+  LANDING_ANCHORS,
   SHOWCASE_BARS,
   SHOWCASE_LOG_ROWS,
   SHOWCASE_METADATA_TAGS,
@@ -578,6 +579,7 @@ export function LandingAnalyticsShowcase() {
 
   return (
     <section
+      id={LANDING_ANCHORS.analytics}
       className="landing-section border-y border-border/50 bg-linear-to-b from-background via-brand-subtle/10 to-background py-14 dark:via-brand-subtle/5 sm:py-20"
       aria-labelledby="analytics-heading"
     >

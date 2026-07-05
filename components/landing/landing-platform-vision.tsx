@@ -2,14 +2,32 @@
 
 import { useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
+import Link from "next/link";
 
+import { LandingThreeLayerDiagram } from "@/components/landing/landing-three-layer-diagram";
 import {
   LANDING_ANCHORS,
   PLATFORM_LAYERS,
+  THREE_LAYER_USE_CASES,
   type PlatformLayer,
 } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
+
+function LayerStatusBadge({ status }: { status: PlatformLayer["status"] }) {
+  return (
+    <span
+      className={cn(
+        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+        status === "live"
+          ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          : "border border-border/70 bg-muted/50 text-muted-foreground",
+      )}
+    >
+      {status === "live" ? "Live" : "Coming soon"}
+    </span>
+  );
+}
 
 function PlatformFlow({
   activeId,
@@ -80,17 +98,29 @@ function LayerCard({
   onSelect: () => void;
 }) {
   const Icon = layer.icon;
+  const exploreHref =
+    layer.id === "gateway"
+      ? `#${LANDING_ANCHORS.routing}`
+      : `#${layer.anchor}`;
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onSelect}
       onMouseEnter={onSelect}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
+      }}
       className={cn(
         "group axion-card relative flex h-full w-full flex-col overflow-hidden rounded-2xl border bg-card/70 p-6 text-left backdrop-blur-sm transition-all duration-300 motion-reduce:transition-none sm:p-7",
         isActive
           ? "border-brand-border/60 bg-card/90 shadow-[0_0_40px_-12px_var(--brand-glow)]"
           : "border-border/50 hover:border-brand-border/45 hover:bg-card/85",
+        layer.status === "roadmap" && "border-dashed",
       )}
     >
       <div
@@ -101,7 +131,7 @@ function LayerCard({
         aria-hidden
       />
 
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <span
           className={cn(
             "flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 transition-all duration-300 group-hover:scale-105",
@@ -112,9 +142,12 @@ function LayerCard({
         >
           <Icon className="size-5" aria-hidden />
         </span>
-        <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground/70">
-          0{index + 1}
-        </span>
+        <div className="flex items-center gap-2">
+          <LayerStatusBadge status={layer.status} />
+          <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground/70">
+            0{index + 1}
+          </span>
+        </div>
       </div>
 
       <div className="mt-5 flex flex-1 flex-col">
@@ -148,8 +181,17 @@ function LayerCard({
             </li>
           ))}
         </ul>
+
+        <Link
+          href={exploreHref}
+          onClick={(event) => event.stopPropagation()}
+          className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-brand-strong transition-colors hover:text-brand dark:text-brand"
+        >
+          Explore
+          <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" />
+        </Link>
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -187,20 +229,51 @@ export function LandingPlatformVision() {
               </span>
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Gateway Engine routes and governs model traffic. Smart Memory
-              keeps context current from your apps. MCP Hub connects tools —
-              one platform, not a patchwork of point solutions.
+              Your app sends one request to Axion. It chooses the model, injects
+              the right context, and orchestrates tools — brain, memory, and
+              hands in a single control plane.
             </p>
           </div>
         </LandingReveal>
 
-        <LandingReveal delay={80} className="mt-12 hidden lg:block">
+        <LandingReveal delay={60} className="mt-10 flex justify-center">
+          <LandingThreeLayerDiagram />
+        </LandingReveal>
+
+        <LandingReveal delay={100} className="mt-10">
+          <div className="grid gap-4 md:grid-cols-3">
+            {THREE_LAYER_USE_CASES.map((useCase) => {
+              const layer = PLATFORM_LAYERS.find((l) => l.id === useCase.layerId)!;
+              return (
+                <div
+                  key={useCase.layerId}
+                  className="rounded-xl border border-border/60 bg-card/50 p-5 backdrop-blur-sm"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
+                    {layer.title}
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-foreground">
+                    {useCase.question}
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    {useCase.example}
+                  </p>
+                  <p className="mt-3 border-t border-border/50 pt-3 text-xs leading-relaxed text-foreground/80">
+                    {useCase.outcome}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </LandingReveal>
+
+        <LandingReveal delay={140} className="mt-12 hidden lg:block">
           <PlatformFlow activeId={activeId} onSelect={setActiveId} />
         </LandingReveal>
 
         <div className="mt-10 grid gap-5 lg:mt-12 lg:grid-cols-3 lg:gap-6">
           {PLATFORM_LAYERS.map((layer, index) => (
-            <LandingReveal key={layer.id} delay={100 + index * 70}>
+            <LandingReveal key={layer.id} delay={160 + index * 70}>
               <LayerCard
                 layer={layer}
                 index={index}
@@ -210,16 +283,6 @@ export function LandingPlatformVision() {
             </LandingReveal>
           ))}
         </div>
-
-        <LandingReveal delay={280} className="mt-10">
-          <p className="text-center text-[11px] font-medium tracking-wide text-muted-foreground">
-            Gateway Engine
-            <span className="mx-2 text-border">→</span>
-            Smart Memory
-            <span className="mx-2 text-border">→</span>
-            MCP Hub
-          </p>
-        </LandingReveal>
       </div>
     </section>
   );

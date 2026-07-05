@@ -1,53 +1,17 @@
 import { AxionLogo, AxionLogoImage } from "@/components/axion-logo";
-import { CodeBlock } from "@/components/code-block";
 import { LandingCtaGroup } from "@/components/landing/landing-ctas";
-import { HERO_QUICKSTART } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
-
-function RoutingDiagram() {
-  return (
-    <div
-      className="relative flex flex-col items-center gap-4 rounded-xl border border-brand-border/40 bg-card/60 p-6 backdrop-blur-sm"
-      aria-hidden
-    >
-      <div className="flex w-full items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        <span>Your app</span>
-        <span className="text-brand-strong dark:text-brand">Axion</span>
-        <span>Models & tools</span>
-      </div>
-      <div className="flex w-full items-center justify-between gap-3">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/50 text-xs font-semibold">
-          SDK
-        </div>
-        <div className="flex flex-1 flex-col items-center gap-1">
-          <div className="h-px w-full bg-linear-to-r from-border via-brand to-border" />
-          <span className="text-[10px] text-muted-foreground">gateway · memory · MCP</span>
-        </div>
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-lg border border-brand-border/50 bg-brand-subtle/50">
-          <AxionLogoImage size={28} />
-        </div>
-        <div className="flex flex-1 flex-col items-center gap-1">
-          <div className="h-px w-full bg-linear-to-r from-border via-brand/60 to-border" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <div className="rounded-md border border-border/70 bg-muted/40 px-2 py-1 text-[10px] font-medium">
-            OpenAI
-          </div>
-          <div className="rounded-md border border-border/70 bg-muted/40 px-2 py-1 text-[10px] font-medium">
-            Anthropic
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function LandingHero() {
   return (
-    <section className="landing-section pb-12 pt-8 sm:pb-20 sm:pt-12">
-      <div className="landing-container grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
+    <section
+      id="hero"
+      className="landing-section scroll-mt-20 pb-12 pt-8 sm:pb-20 sm:pt-12"
+      aria-labelledby="hero-heading"
+    >
+      <div className="landing-container">
         <LandingReveal>
-          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
             <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-border/70 bg-card/80 px-4 py-1.5 text-xs font-medium text-brand-strong shadow-sm shadow-brand-glow/20 backdrop-blur-md">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
@@ -56,7 +20,7 @@ export function LandingHero() {
               Launching soon
             </span>
 
-            <AxionLogoImage size={72} priority className="mb-5 lg:hidden" />
+            <AxionLogoImage size={72} priority className="mb-5" />
 
             <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
               AI Infrastructure Platform
@@ -64,23 +28,24 @@ export function LandingHero() {
 
             <AxionLogo size="hero" className="max-w-2xl" />
 
-            <p className="mt-4 max-w-xl text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl">
-              Build Production AI Application without building AI Infrastructure.
+            <h1
+              id="hero-heading"
+              className="mt-4 text-xl font-semibold tracking-tight text-foreground sm:text-2xl lg:text-3xl lg:leading-tight"
+            >
+              The AI Control Plane for{" "}
+              <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
+                Production Applications
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+              Connect AI providers, memory, and MCP tools through a single API.
+              Axion intelligently routes every request, provides the right
+              context, and securely orchestrates external tools — so you can
+              build production-ready AI applications faster.
             </p>
 
-            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              One platform for model routing, memory, MCP, Security,
-              Observability, and Cost Optimization
-            </p>
-
-            <LandingCtaGroup className="mt-10 lg:justify-start" />
-          </div>
-        </LandingReveal>
-
-        <LandingReveal delay={120}>
-          <div className="flex flex-col gap-4">
-            <RoutingDiagram />
-            <CodeBlock code={HERO_QUICKSTART} language="typescript" />
+            <LandingCtaGroup className="mt-10" />
           </div>
         </LandingReveal>
       </div>

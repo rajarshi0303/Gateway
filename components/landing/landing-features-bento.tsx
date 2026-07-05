@@ -31,13 +31,13 @@ export function LandingFeaturesBento() {
               Built for teams at scale
             </h2>
             <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              Multi-provider access, org workspaces, Smart Memory, and MCP Hub —
-              the supporting layer that grows with your AI stack.
+              Multi-provider access and org workspaces — the foundation for
+              teams running AI in production.
             </p>
           </div>
         </LandingReveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:max-w-2xl sm:mx-auto">
           {BENTO_FEATURES.map((feature, index) => (
             <LandingReveal
               key={feature.title}

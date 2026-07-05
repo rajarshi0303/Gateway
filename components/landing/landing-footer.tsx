@@ -5,10 +5,11 @@ import { LANDING_ANCHORS } from "@/components/landing/landing-data";
 
 const FOOTER_LINKS = [
   { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
-  { label: "Features", href: `#${LANDING_ANCHORS.features}` },
-  { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
+  { label: "Routing", href: `#${LANDING_ANCHORS.routing}` },
+  { label: "Analytics", href: `#${LANDING_ANCHORS.analytics}` },
+  { label: "Smart Memory", href: `#${LANDING_ANCHORS.smartMemory}` },
+  { label: "MCP Hub", href: `#${LANDING_ANCHORS.mcpHub}` },
   { label: "Docs", href: "/docs" },
-  { label: "Analytics", href: "/dashboard" },
 ] as const;
 
 export function LandingFooter() {
@@ -18,8 +19,8 @@ export function LandingFooter() {
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />
           <p className="max-w-xs text-sm text-muted-foreground">
-            AI infrastructure for teams who route, govern, and observe production
-            AI — from gateway to memory and tooling.
+            The AI control plane for production applications — providers,
+            memory, and MCP tools through one API.
           </p>
         </div>
         <nav

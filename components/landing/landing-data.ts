@@ -23,9 +23,13 @@ import {
 export const LANDING_ANCHORS = {
   platform: "platform",
   features: "features",
-  developers: "developers",
+  developers: "hero",
   governance: "governance",
   promptLab: "prompt-lab",
+  routing: "routing",
+  smartMemory: "smart-memory",
+  mcpHub: "mcp-hub",
+  analytics: "analytics",
 } as const;
 
 export const HERO_QUICKSTART = `import OpenAI from "openai";
@@ -91,49 +95,98 @@ export type PlatformLayer = {
   description: string;
   bullets: readonly string[];
   icon: LucideIcon;
+  status: "live" | "roadmap";
+  anchor: string;
 };
 
 export const PLATFORM_LAYERS: PlatformLayer[] = [
   {
     id: "gateway",
     title: "Gateway Engine",
-    headline: "Route, govern, and observe every model call",
+    headline: "Who should answer?",
     description:
-      "OpenAI-compatible control plane — multi-model routing, reliability, guardrails, cost governance, and full request observability through one surface.",
+      "Connect OpenAI, Anthropic, and more through one API. Axion picks the best model per request — your app never manages provider integrations.",
     bullets: [
       "BYOK with OpenAI & Anthropic via one SDK",
-      "Retry, fallback, timeout, circuit breaker & rate limits",
-      "Request logs, analytics, and USD cost per request",
+      "Intelligent routing with model: \"auto\"",
+      "Reliability, guardrails, and full observability",
     ],
     icon: Route,
+    status: "live",
+    anchor: "routing",
   },
   {
     id: "memory",
     title: "Smart Memory",
-    headline: "Context that stays current — automatically",
+    headline: "What should the AI know?",
     description:
-      "Org-scoped memory with auto update, delete, and manage. Connect Gmail, Outlook, Google Drive, and more — data and memory stats sync without building ingestion pipelines.",
+      "Org-scoped context injected before every response — previous conversations, user preferences, and connected app data without manual retrieval.",
     bullets: [
-      "Auto-updated from connected apps",
-      "Memory stats stay in sync — no pipeline work",
-      "Scoped per org, app, or customer",
+      "Auto update, delete, and manage",
+      "Gmail, Outlook, Google Drive connectors",
+      "No ingestion pipelines to build",
     ],
     icon: Brain,
+    status: "roadmap",
+    anchor: "smart-memory",
   },
   {
     id: "mcp",
     title: "MCP Hub",
-    headline: "Governed tools through Model Context Protocol",
+    headline: "What can the AI access or do?",
     description:
-      "Register MCP servers, authorize tool access, and connect databases and internal systems to your models — one audited layer for agent tooling.",
+      "Register MCP tools once — Axion orchestrates secure access to Gmail, calendars, databases, and internal APIs on every request.",
     bullets: [
       "Centralized MCP server registry",
       "Policy-gated tool invocation",
       "Works with your existing gateway keys",
     ],
     icon: Cable,
+    status: "roadmap",
+    anchor: "mcp-hub",
   },
 ];
+
+export type ThreeLayerUseCase = {
+  layerId: string;
+  question: string;
+  example: string;
+  outcome: string;
+};
+
+export const THREE_LAYER_USE_CASES: ThreeLayerUseCase[] = [
+  {
+    layerId: "gateway",
+    question: "Who should answer?",
+    example: "Blog post vs. code generation — same API, different models.",
+    outcome: "Axion routes to GPT for writing and Claude for code. Your app sends one request.",
+  },
+  {
+    layerId: "memory",
+    question: "What should the AI know?",
+    example: "Sarah prefers concise answers — she said so last week.",
+    outcome: "Today's summary request gets that preference automatically. No re-prompting.",
+  },
+  {
+    layerId: "mcp",
+    question: "What can the AI do?",
+    example: "Summarize today's emails.",
+    outcome: "Axion calls Gmail, reads today's inbox, and returns an AI summary.",
+  },
+];
+
+export const SMART_MEMORY_CONNECTORS = [
+  "Gmail",
+  "Outlook",
+  "Google Drive",
+] as const;
+
+export const MCP_HUB_TOOLS = [
+  "Gmail",
+  "Google Calendar",
+  "Slack",
+  "Internal APIs",
+] as const;
 
 export type BentoFeature = {
   title: string;
@@ -156,20 +209,6 @@ export const BENTO_FEATURES: BentoFeature[] = [
     description:
       "Org tenancy with admin and member roles, invites, and scoped access.",
     icon: Users,
-    status: "live",
-  },
-  {
-    title: "Smart Memory",
-    description:
-      "Org-scoped context from connected apps — auto-updated without custom pipelines.",
-    icon: Brain,
-    status: "live",
-  },
-  {
-    title: "MCP Hub",
-    description:
-      "Register and govern Model Context Protocol servers — connect tools through one audited layer.",
-    icon: Cable,
     status: "live",
   },
 ];
