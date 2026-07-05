@@ -671,6 +671,7 @@
         <a class="nav-link" href="#guardrails">Guardrails</a>
         <a class="nav-link" href="#cost-governance">Cost Governance</a>
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
+        <a class="nav-link" href="#cost-insights">AI Cost Insights</a>
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
@@ -1130,6 +1131,26 @@
           </ul>
         </div>
       </section>
+      <!-- AI Cost Insights -->
+      <section class="section" id="cost-insights">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">AI Cost Insights</h3>
+            <p class="section-subtitle">Plain-language callouts from usage &amp; cost data</p>
+          </div>
+        </div>
+        <p class="feature-description">Auto-generated, human-readable insights shown alongside the charts on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) — e.g. "gpt-5 usage increased 43% this week", "Most expensive feature: customer-support-ai". <strong>Deterministic and rule-based (no LLM)</strong>; available to all org members. The panel reacts to the shared range + filter toolbar.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Severity-toned insight cards (info / warning / critical) covering trends, comparisons, top spender, anomalies, and optimization hints</li>
+            <li>Reacts to the analytics range (24h / 7d / 30d / 90d) and provider/model/env/feature filters via TanStack Query</li>
+            <li>Fetches the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/insights</code> BFF route, which proxies the backend <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /insights</code></li>
+          </ul>
+        </div>
+      </section>
       <!-- Hallucination Detection -->
       <section class="section" id="hallucination">
         <div class="section-header">
@@ -1558,6 +1579,7 @@
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/analytics</code></td><td>Inline SQL aggregation (range + provider/model/env/feature filters)</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/forecast</code></td><td>Latest forecast snapshot <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/periods</code></td><td>Billing history, up to 10 periods <span class="badge badge-admin">admin</span></td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/insights</code></td><td>AI Cost Insights — proxies backend <code>GET /insights</code> (range + provider/model/env/feature filters)</td></tr>
               <tr><td><span class="method method-post">POST</span></td><td><code>/api/guardrails/simulate</code></td><td>Policy Simulator — run a pasted prompt against the saved guardrail config <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/models</code></td><td>Available models grouped by connected provider + default model</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/organization-settings</code></td><td>Read log_payloads flag</td></tr>

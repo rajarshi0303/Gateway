@@ -13,6 +13,7 @@ import {
 } from "./analytics-charts";
 import type { BudgetStatus } from "@/lib/validations/budget";
 import { SpendInsights } from "./spend-insights";
+import { CostInsightsPanel } from "./cost-insights-panel";
 import { CostSpendForecastSection } from "./cost-spend-forecast-section";
 
 const numberFormatter = new Intl.NumberFormat();
@@ -76,6 +77,8 @@ export function CostAnalyticsContent({
           <DimensionBreakdownChart data={data} measure="cost" />
         </div>
       </AnalyticsSection>
+
+      <CostInsightsPanel />
 
       {budgetStatus ? (
         <CostSpendForecastSection enabled={budgetEnabled} />
