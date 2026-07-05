@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import {
@@ -209,16 +209,15 @@ export function GovernanceDataTable({
 export function GovernanceDataRow({
   children,
   className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+  ...props
+}: ComponentProps<typeof TableRow>) {
   return (
     <TableRow
       className={cn(
         "border-border/50 transition-colors hover:bg-muted/20",
         className,
       )}
+      {...props}
     >
       {children}
     </TableRow>

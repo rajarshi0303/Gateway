@@ -69,9 +69,9 @@ export async function BudgetWidget() {
   return (
     <Link
       href="/dashboard/cost-governance"
-      className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <Card className="gap-0 border-border/60 py-0 shadow-sm transition-shadow group-hover:shadow-md">
+      <Card className="h-full gap-0 border-border/60 py-0 shadow-sm transition-shadow group-hover:shadow-md">
         <CardContent className="px-4 py-3.5">
           <div className="flex flex-col gap-2">
             <div className="flex items-start justify-between gap-4">

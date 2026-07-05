@@ -25,10 +25,10 @@ export function LandingDeveloper() {
   return (
     <section
       id={LANDING_ANCHORS.developers}
-      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 py-14 sm:py-20"
       aria-labelledby="developers-heading"
     >
-      <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="landing-container grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
         <LandingReveal>
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">

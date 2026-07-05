@@ -5,23 +5,22 @@ import { LANDING_ANCHORS } from "@/components/landing/landing-data";
 
 const FOOTER_LINKS = [
   { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
-  { label: "Features", href: `#${LANDING_ANCHORS.features}` },
-  { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
-  { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
-  { label: "Security", href: `#${LANDING_ANCHORS.security}` },
+  { label: "Routing", href: `#${LANDING_ANCHORS.routing}` },
+  { label: "Analytics", href: `#${LANDING_ANCHORS.analytics}` },
+  { label: "Smart Memory", href: `#${LANDING_ANCHORS.smartMemory}` },
+  { label: "MCP Hub", href: `#${LANDING_ANCHORS.mcpHub}` },
   { label: "Docs", href: "/docs" },
-  { label: "Dashboard", href: "/dashboard" },
 ] as const;
 
 export function LandingFooter() {
   return (
-    <footer className="relative border-t border-border/60 bg-card/30 px-6 py-12 backdrop-blur-sm sm:px-10">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+    <footer className="relative border-t border-border/60 bg-card/30 py-10 backdrop-blur-sm sm:py-12">
+      <div className="landing-container flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />
           <p className="max-w-xs text-sm text-muted-foreground">
-            AI infrastructure for teams who route, govern, and observe production
-            AI — from gateway to memory and tooling.
+            The AI control plane for production applications — providers,
+            memory, and MCP tools through one API.
           </p>
         </div>
         <nav
@@ -49,7 +48,7 @@ export function LandingFooter() {
           )}
         </nav>
       </div>
-      <div className="mx-auto mt-10 max-w-7xl border-t border-border/50 pt-6 text-center text-xs text-muted-foreground sm:text-left">
+      <div className="landing-container mt-8 border-t border-border/50 pt-6 text-center text-xs text-muted-foreground sm:text-left">
         &copy; {new Date().getFullYear()}{" "}
         <AxionFooterBrand className="font-medium" />. All rights reserved.
       </div>

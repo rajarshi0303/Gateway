@@ -192,15 +192,15 @@ function ModelCell({ row }: { row: GuardrailViolation }) {
 
 function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
-      <div className="h-10 border-b border-border bg-muted/50" />
-      <div className="divide-y divide-border/60">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="h-10 border-b border-border/60 bg-muted/40" />
+      <div className="divide-y divide-border/50">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-3">
+          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
             {[32, 20, 44, 16, 24].map((w, j) => (
               <div
                 key={j}
-                className="h-3 animate-pulse rounded bg-muted"
+                className="h-3 animate-pulse rounded-md bg-muted"
                 style={{ width: `${w * 4}px` }}
               />
             ))}
@@ -213,25 +213,25 @@ function TableSkeleton() {
 
 function EmptyState() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
-      <div className="flex flex-col items-center gap-4 px-6 py-14 text-center">
-        <div className="flex size-12 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/20">
-          <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+        <div className="flex size-14 items-center justify-center rounded-2xl border border-emerald-200/60 bg-linear-to-br from-emerald-50 to-background shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30">
+          <ShieldCheck className="size-6 text-emerald-600 dark:text-emerald-400" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-foreground">
+          <p className="text-sm font-semibold tracking-tight text-foreground">
             No violations detected
           </p>
-          <p className="mt-0.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
             All requests passed your guardrail checks. Configure detection rules
             in the Configuration tab to start monitoring.
           </p>
         </div>
       </div>
-      <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3">
+      <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3.5">
         <Link
           href="/dashboard/request-logs"
-          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground"
         >
           Inspect full request history
           <ExternalLink className="size-3" />
@@ -255,7 +255,7 @@ export function GuardrailViolationsTable() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-8 text-center text-sm text-destructive">
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-8 text-center text-sm text-destructive">
         {error instanceof Error ? error.message : "Failed to load violations."}
       </div>
     );
@@ -271,10 +271,10 @@ export function GuardrailViolationsTable() {
   const rangeEnd = Math.min((pageIndex + 1) * pageSize, total);
 
   return (
-    <div className="flex flex-col gap-0 overflow-hidden rounded-lg border border-border/60 bg-card">
-      <div className={cn("relative", isFetching && "opacity-70")}>
+    <div className="flex flex-col gap-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className={cn("relative", isFetching && "opacity-70 transition-opacity duration-200")}>
         {isFetching ? (
-          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/90 px-2 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
+          <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm animate-in fade-in-0 duration-200">
             <Loader2 className="size-3 animate-spin" />
             Updating
           </div>
@@ -335,7 +335,7 @@ export function GuardrailViolationsTable() {
         </GovernanceDataTable>
       </div>
 
-      <div className="grid grid-cols-1 items-center gap-3 border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground sm:grid-cols-3">
+      <div className="grid grid-cols-1 items-center gap-3 border-t border-border/60 bg-muted/15 px-4 py-3 text-xs text-muted-foreground sm:grid-cols-3">
         <div className="flex items-center gap-2">
           <span>Rows</span>
           <Select

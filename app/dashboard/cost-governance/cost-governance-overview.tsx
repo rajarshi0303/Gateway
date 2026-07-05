@@ -238,10 +238,10 @@ export function CostGovernancePipeline() {
           </span>
         </div>
         <Link
-          href="/dashboard"
+          href="/dashboard/cost"
           className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground transition-colors hover:text-brand-strong"
         >
-          View dashboard analytics
+          View cost analytics
           <TrendingUp className="size-3" />
         </Link>
       </div>

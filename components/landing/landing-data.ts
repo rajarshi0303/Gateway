@@ -1,31 +1,32 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
-  ArrowLeftRight,
   BarChart3,
   Brain,
-  Building2,
   Cable,
   DollarSign,
   FlaskConical,
   GitBranch,
-  Key,
-  Layers,
-  Lock,
+  PiggyBank,
   Route,
-  ScrollText,
   ScanSearch,
+  ScrollText,
   Shield,
-  ShieldCheck,
-  Users,
+  ShieldAlert,
+  Timer,
+  TrendingUp,
+  Zap,
 } from "lucide-react";
 
 export const LANDING_ANCHORS = {
   platform: "platform",
-  features: "features",
-  howItWorks: "how-it-works",
-  developers: "developers",
-  security: "security",
+  developers: "hero",
+  governance: "governance",
+  promptLab: "prompt-lab",
+  routing: "routing",
+  smartMemory: "smart-memory",
+  mcpHub: "mcp-hub",
+  analytics: "analytics",
 } as const;
 
 export const HERO_QUICKSTART = `import OpenAI from "openai";
@@ -84,297 +85,259 @@ completion = client.chat.completions.create(
   }'`,
 } as const;
 
-export type ProblemCard = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
-
-export const PROBLEMS: ProblemCard[] = [
-  {
-    title: "Fragmented AI stack",
-    description:
-      "Models, memory, tools, and observability live in different systems — every new capability means more glue code and another vendor.",
-    icon: Layers,
-  },
-  {
-    title: "Invisible spend",
-    description:
-      "No per-feature cost attribution until the invoice arrives. Finance and engineering see different numbers.",
-    icon: DollarSign,
-  },
-  {
-    title: "No guardrails at the edge",
-    description:
-      "PII leaks and prompt injection handled inconsistently in application code — policy varies by team.",
-    icon: Shield,
-  },
-  {
-    title: "Key sprawl",
-    description:
-      "Raw provider keys copied into env vars, CI secrets, and local machines — rotation is a nightmare.",
-    icon: Key,
-  },
-];
-
-export type HowItWorksStep = {
-  step: number;
-  title: string;
-  description: string;
-  outcome: string;
-};
-
-export const HOW_IT_WORKS: HowItWorksStep[] = [
-  {
-    step: 1,
-    title: "Connect provider keys",
-    description: "Paste your OpenAI and Anthropic credentials once in the dashboard.",
-    outcome: "Encrypted, org-scoped BYOK storage",
-  },
-  {
-    step: 2,
-    title: "Issue gateway keys",
-    description: "Create revocable ag_live_… keys per app, environment, or service.",
-    outcome: "Disposable keys — never expose provider secrets",
-  },
-  {
-    step: 3,
-    title: "Call via OpenAI SDK",
-    description: "Point baseURL and apiKey at Axion. Same API your team already uses.",
-    outcome: "Route, govern, and observe every request",
-  },
-];
-
 export type PlatformLayer = {
   id: string;
   title: string;
   headline: string;
   description: string;
-  status: "live" | "roadmap";
   bullets: readonly string[];
   icon: LucideIcon;
+  status: "live" | "roadmap";
+  anchor: string;
 };
 
 export const PLATFORM_LAYERS: PlatformLayer[] = [
   {
     id: "gateway",
-    title: "API Gateway",
-    headline: "Route, govern, and observe every model call",
+    title: "Gateway Engine",
+    headline: "Who should answer?",
     description:
-      "The production control plane that ships today — multi-provider routing, guardrails, budgets, and full request visibility through one OpenAI-compatible surface.",
-    status: "live",
+      "Connect OpenAI, Anthropic, and more through one API. Axion picks the best model per request — your app never manages provider integrations.",
     bullets: [
-      "OpenAI & Anthropic via one SDK",
-      "Feature Routing Policies and model: \"auto\"",
-      "Guardrails, budgets, and request logs",
+      "BYOK with OpenAI & Anthropic via one SDK",
+      "Intelligent routing with model: \"auto\"",
+      "Reliability, guardrails, and full observability",
     ],
     icon: Route,
+    status: "live",
+    anchor: "routing",
   },
   {
     id: "memory",
-    title: "Memory Layer",
-    headline: "Persistent context across sessions and agents",
+    title: "Smart Memory",
+    headline: "What should the AI know?",
     description:
-      "Org-scoped memory that travels with your applications — recall user context, conversation history, and knowledge without rebuilding retrieval in every service.",
-    status: "roadmap",
+      "Org-scoped context injected before every response — previous conversations, user preferences, and connected app data without manual retrieval.",
     bullets: [
-      "Cross-session recall at the edge",
-      "Scoped stores per app or customer",
-      "Injected into completions automatically",
+      "Auto update, delete, and manage",
+      "Gmail, Outlook, Google Drive connectors",
+      "No ingestion pipelines to build",
     ],
     icon: Brain,
+    status: "roadmap",
+    anchor: "smart-memory",
   },
   {
     id: "mcp",
     title: "MCP Hub",
-    headline: "Tools and data through Model Context Protocol",
+    headline: "What can the AI access or do?",
     description:
-      "Connect databases, APIs, and internal systems to your models through a governed MCP layer — one place to register, authorize, and audit tool access.",
-    status: "roadmap",
+      "Register MCP tools once — Axion orchestrates secure access to Gmail, calendars, databases, and internal APIs on every request.",
     bullets: [
       "Centralized MCP server registry",
       "Policy-gated tool invocation",
       "Works with your existing gateway keys",
     ],
     icon: Cable,
+    status: "roadmap",
+    anchor: "mcp-hub",
   },
 ];
 
-export type Pillar = {
-  id: string;
-  title: string;
-  headline: string;
-  bullets: string[];
-  href: string;
+export type ThreeLayerUseCase = {
+  layerId: string;
+  question: string;
+  example: string;
+  outcome: string;
+};
+
+export const THREE_LAYER_USE_CASES: ThreeLayerUseCase[] = [
+  {
+    layerId: "gateway",
+    question: "Who should answer?",
+    example: "Blog post vs. code generation — same API, different models.",
+    outcome: "Axion routes to GPT for writing and Claude for code. Your app sends one request.",
+  },
+  {
+    layerId: "memory",
+    question: "What should the AI know?",
+    example: "Sarah prefers concise answers — she said so last week.",
+    outcome: "Today's summary request gets that preference automatically. No re-prompting.",
+  },
+  {
+    layerId: "mcp",
+    question: "What can the AI do?",
+    example: "Summarize today's emails.",
+    outcome: "Axion calls Gmail, reads today's inbox, and returns an AI summary.",
+  },
+];
+
+export const SMART_MEMORY_CONNECTORS = [
+  "Gmail",
+  "Outlook",
+  "Google Drive",
+] as const;
+
+export const MCP_HUB_TOOLS = [
+  "Gmail",
+  "Google Calendar",
+  "Slack",
+  "Internal APIs",
+] as const;
+
+export type ReliabilityFeature = {
+  label: string;
+  description: string;
   icon: LucideIcon;
 };
 
-export const PILLARS: Pillar[] = [
+export const RELIABILITY_FEATURES: ReliabilityFeature[] = [
   {
-    id: "route",
-    title: "Route",
-    headline: "Intelligent multi-provider routing",
-    bullets: [
-      "model: \"auto\" with Feature Routing Policies per metadata.feature",
-      "Per-policy goals, capabilities, preferences, and input-token rules",
-      "Retries, fallbacks, and circuit breaker on unhealthy providers",
-    ],
-    href: "/docs",
-    icon: Route,
+    label: "Retry",
+    description: "Automatic retries on transient provider errors.",
+    icon: Zap,
   },
   {
-    id: "govern",
-    title: "Govern",
-    headline: "Policy and spend control at the edge",
-    bullets: [
-      "Guardrails for PII, prompt injection, and keyword filters",
-      "Monthly budgets with alerts, hard stops, and fallback models",
-      "Max input token limits before providers are called",
-    ],
-    href: "/docs",
-    icon: ShieldCheck,
+    label: "Fallback",
+    description: "Fail over to alternate models when primary fails.",
+    icon: GitBranch,
   },
   {
-    id: "observe",
-    title: "Observe",
-    headline: "Full visibility into every AI call",
-    bullets: [
-      "Dashboard analytics: cost, latency, errors, tokens — 24h to 90d",
-      "Metadata breakdowns by env, feature, and customer_user_id",
-      "Request logs with routing decisions, retries, and payloads",
-    ],
-    href: "/docs",
+    label: "Timeout",
+    description: "Configurable per-request timeouts at the edge.",
+    icon: Timer,
+  },
+  {
+    label: "Circuit breaker",
+    description: "Stop hammering unhealthy providers automatically.",
+    icon: ShieldAlert,
+  },
+  {
+    label: "Rate limits",
+    description: "Protect upstream quotas and enforce fair usage.",
     icon: Activity,
   },
 ];
 
-export type BentoFeature = {
+export const INTELLIGENT_ROUTING_EXAMPLE = `await openai.chat.completions.create({
+  model: "auto",  // Axion picks the model
+  messages: [{ role: "user", content: "Summarize this ticket." }],
+  metadata: {
+    feature: "support-bot",  // matches your routing policy
+    env: "production",
+  },
+});`;
+
+export const INTELLIGENT_ROUTING_RULES = [
+  {
+    label: "Pinned model & goal",
+    description: "Lock a model or optimize for cost, latency, or quality.",
+  },
+  {
+    label: "Required capabilities",
+    description: "Route only to models that support vision, tools, etc.",
+  },
+  {
+    label: "Preferred providers",
+    description: "Set provider and model preferences per feature.",
+  },
+  {
+    label: "Input token routing",
+    description: "Pick models based on prompt size and token limits.",
+  },
+] as const;
+
+export type GovernanceFeature = {
+  id: string;
   title: string;
+  headline: string;
   description: string;
+  bullets: readonly string[];
   icon: LucideIcon;
-  large?: boolean;
-  status?: "live" | "roadmap";
 };
 
-export const BENTO_FEATURES: BentoFeature[] = [
+export const GOVERNANCE_FEATURES: GovernanceFeature[] = [
   {
-    title: "Intelligent routing",
-    description: "model: \"auto\" — dashboard Feature Routing Policies pick the model from metadata.feature.",
+    id: "routing",
+    title: "Intelligent Routing",
+    headline: "Feature-based routing rules",
+    description:
+      "Route with model: \"auto\" — policies pick the best model from metadata and request context.",
+    bullets: [
+      "Pinned model, goal, and required capabilities",
+      "Preferred providers and models",
+      "Input token routing",
+    ],
     icon: GitBranch,
-    large: true,
-    status: "live",
   },
   {
-    title: "Observability",
-    description: "Cost, latency, and error charts with metadata breakdowns across 24h–90d windows.",
-    icon: BarChart3,
-    large: true,
-    status: "live",
-  },
-  {
-    title: "Memory Layer",
-    description: "Persistent, org-scoped context injected at the edge — so agents remember without custom RAG plumbing.",
-    icon: Brain,
-    status: "roadmap",
-  },
-  {
-    title: "MCP Hub",
-    description: "Register and govern Model Context Protocol servers — connect tools and data through one audited layer.",
-    icon: Cable,
-    status: "roadmap",
-  },
-  {
-    title: "Hallucination detection",
-    description: "Catch unsupported claims and factual drift at the edge — score confidence, block or flag responses, and log every decision.",
-    icon: ScanSearch,
-    status: "roadmap",
-  },
-  {
-    title: "Cost governance",
-    description: "Monthly budgets, alert thresholds, hard stops, and fallback models.",
-    icon: DollarSign,
-    status: "live",
-  },
-  {
+    id: "guardrails",
     title: "Guardrails",
-    description: "PII, injection, and keyword filters with a full violation audit log.",
+    headline: "Safety policies at the edge",
+    description:
+      "Block unsafe input and output before it reaches your users — with a full violation audit log.",
+    bullets: [
+      "PII detection, prompt injection, keyword blocking",
+      "Content moderation and custom regex rules",
+      "Policy simulator and max input tokens",
+    ],
     icon: Shield,
-    status: "live",
   },
   {
-    title: "Request logs",
-    description: "Every gateway call — routing reason, retries, rate limits, and optional payloads.",
-    icon: ScrollText,
-    status: "live",
+    id: "hallucination",
+    title: "Hallucination Detection",
+    headline: "Catch unsupported claims",
+    description:
+      "Score response confidence, flag factual drift, and log every decision for review.",
+    bullets: [
+      "Async confidence scoring on sampled responses",
+      "Block or flag low-trust outputs",
+      "Enriches AI Quality Score over time",
+    ],
+    icon: ScanSearch,
   },
+];
+
+export type PromptLabFeature = {
+  id: string;
+  title: string;
+  description: string;
+  bullets: readonly string[];
+  icon: LucideIcon;
+};
+
+export const PROMPT_LAB_FEATURES: PromptLabFeature[] = [
   {
-    title: "Playground & Compare",
-    description: "Test prompts in real time and compare 2–6 models side-by-side.",
+    id: "playground",
+    title: "Playground",
+    description:
+      "Test prompts and models in real time — tune temperature, system prompts, and streaming without writing code.",
+    bullets: [
+      "Live completions with your gateway keys",
+      "All routed models and providers",
+      "Metadata tags on every test run",
+    ],
     icon: FlaskConical,
-    status: "live",
   },
   {
-    title: "Multi-provider",
-    description: "Anthropic via OpenAI-shaped API — one SDK for every provider.",
-    icon: ArrowLeftRight,
-    status: "live",
-  },
-  {
-    title: "Team workspace",
-    description: "Org tenancy with admin and member roles, invites, and scoped access.",
-    icon: Users,
-    status: "live",
+    id: "compare",
+    title: "Compare Models",
+    description:
+      "Run the same prompt against 2–6 models side-by-side — compare latency, cost, and output quality instantly.",
+    bullets: [
+      "Side-by-side response panels",
+      "Cost and latency per model",
+      "Pick the best model for each use case",
+    ],
+    icon: BarChart3,
   },
 ];
 
 export const DEV_STATS = [
-  { label: "Minutes to integrate", value: "< 10" },
+  { label: "Seconds", value: "< 30" },
   { label: "API surface", value: "OpenAI-compatible" },
   { label: "Key exposure", value: "Server-side only" },
 ] as const;
-
-export const RELIABILITY_ITEMS = [
-  "Automatic retries with configurable backoff",
-  "Fallback targets when primary provider fails",
-  "Request timeouts and rate-limit forwarding",
-  "x-gateway-request-id on every response",
-] as const;
-
-export const ROUTING_ITEMS = [
-  "Per-feature policies: goal, capabilities, preferences, input-token rules",
-  "metadata.feature selects the policy; default policy when none matches",
-  "Circuit breaker skips unhealthy providers for 5 minutes",
-  "model: \"auto\" lets the gateway decide per request",
-] as const;
-
-export type TrustCard = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
-
-export const TRUST_CARDS: TrustCard[] = [
-  {
-    title: "Encrypted provider keys",
-    description: "AES-256-GCM at rest. Your OpenAI and Anthropic credentials never leave your org boundary.",
-    icon: Lock,
-  },
-  {
-    title: "Hashed gateway keys",
-    description: "SHA-256 hashed ag_live_… keys with one-time reveal at creation — same pattern as production API keys.",
-    icon: Key,
-  },
-  {
-    title: "Organization isolation",
-    description: "Every key, log, policy, and budget is scoped to your Clerk organization — strict multi-tenancy.",
-    icon: Building2,
-  },
-  {
-    title: "Role-based access",
-    description: "Admin and member roles control who can mutate keys, policies, and team settings.",
-    icon: Users,
-  },
-];
 
 export const SHOWCASE_STATS = [
   { label: "Total cost", value: "$1,284", hint: "Last 7 days", accent: "amber" as const },
@@ -390,11 +353,150 @@ export const SHOWCASE_BARS = [
   { label: "other", value: 12 },
 ] as const;
 
+export type AnalyticsShowcaseTabId =
+  | "observability"
+  | "request-analytics"
+  | "cost-analytics"
+  | "quality-score"
+  | "request-logs"
+  | "cost-governance"
+  | "cost-forecasting"
+  | "cost-anomaly";
+
+export type AnalyticsShowcaseTab = {
+  id: AnalyticsShowcaseTabId;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+};
+
+export const ANALYTICS_SHOWCASE_TABS: AnalyticsShowcaseTab[] = [
+  {
+    id: "observability",
+    label: "Observability",
+    description: "Spend, reliability, and traffic in one unified view.",
+    icon: BarChart3,
+  },
+  {
+    id: "request-analytics",
+    label: "Request Analytics",
+    description: "Latency, failures, and rate-limit events over time.",
+    icon: Activity,
+  },
+  {
+    id: "cost-analytics",
+    label: "Cost Analytics",
+    description: "Per-request USD cost with metadata breakdowns.",
+    icon: DollarSign,
+  },
+  {
+    id: "quality-score",
+    label: "AI Quality Score",
+    description: "Org-level reliability, latency, and trust signals.",
+    icon: ScanSearch,
+  },
+  {
+    id: "request-logs",
+    label: "Request Logs",
+    description: "Inspect every gateway call with full context.",
+    icon: ScrollText,
+  },
+  {
+    id: "cost-governance",
+    label: "Cost Governance",
+    description: "Monthly budgets, alerts, and over-budget behavior.",
+    icon: PiggyBank,
+  },
+  {
+    id: "cost-forecasting",
+    label: "Cost Forecasting",
+    description: "Project end-of-month spend from current run rate.",
+    icon: TrendingUp,
+  },
+  {
+    id: "cost-anomaly",
+    label: "Anomaly Detection",
+    description: "Spot unusual spend spikes automatically.",
+    icon: ShieldAlert,
+  },
+];
+
+export const SHOWCASE_LOG_ROWS = [
+  {
+    time: "14:32:08",
+    model: "gpt-4o-mini",
+    feature: "support-bot",
+    env: "production",
+    cost: "$0.0024",
+    latency: "612ms",
+    status: "ok" as const,
+  },
+  {
+    time: "14:31:54",
+    model: "claude-sonnet-4",
+    feature: "onboarding",
+    env: "production",
+    cost: "$0.0081",
+    latency: "1.2s",
+    status: "ok" as const,
+  },
+  {
+    time: "14:31:41",
+    model: "gpt-4o-mini",
+    feature: "search",
+    env: "staging",
+    cost: "$0.0000",
+    latency: "—",
+    status: "error" as const,
+  },
+  {
+    time: "14:31:22",
+    model: "gpt-4o-mini",
+    feature: "support-bot",
+    env: "production",
+    cost: "$0.0019",
+    latency: "488ms",
+    status: "rate_limited" as const,
+  },
+] as const;
+
+export const SHOWCASE_QUALITY_BREAKDOWN = [
+  { label: "support-bot", score: 91 },
+  { label: "onboarding", score: 84 },
+  { label: "search", score: 78 },
+  { label: "gpt-4o-mini", score: 88 },
+  { label: "claude-sonnet-4", score: 86 },
+] as const;
+
+export const SHOWCASE_METADATA_TAGS = [
+  { key: "env", value: "production" },
+  { key: "feature", value: "support-bot" },
+  { key: "customer_user_id", value: "usr_8f2k…" },
+] as const;
+
+export type ProviderShowcaseId =
+  | "openai"
+  | "anthropic"
+  | "gemini"
+  | "mistral"
+  | "groq"
+  | "deepseek"
+  | "perplexity"
+  | "huggingface";
+
 export type ProviderShowcase = {
-  id: "openai" | "anthropic";
+  id: ProviderShowcaseId;
   name: string;
   models: readonly string[];
 };
+
+export const MODEL_SWITCH_EXAMPLE = `await openai.chat.completions.create({
+  model: "gpt-4o-mini",        // OpenAI
+  // model: "claude-sonnet-4",  // Anthropic
+  // model: "gemini-2.0-flash",  // Gemini
+  // model: "auto",              // Routing policy
+  messages: [{ role: "user", content: "Hello!" }],
+});`;
 
 export const PROVIDER_SHOWCASE: ProviderShowcase[] = [
   {
@@ -406,5 +508,35 @@ export const PROVIDER_SHOWCASE: ProviderShowcase[] = [
     id: "anthropic",
     name: "Anthropic",
     models: ["Claude Sonnet", "Claude Opus", "Claude Haiku"],
+  },
+  {
+    id: "gemini",
+    name: "Gemini",
+    models: ["Gemini 2.0 Flash", "Gemini Pro"],
+  },
+  {
+    id: "mistral",
+    name: "Mistral",
+    models: ["Mistral Large", "Codestral"],
+  },
+  {
+    id: "groq",
+    name: "Groq",
+    models: ["Llama 3.3", "Mixtral"],
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    models: ["DeepSeek V3", "DeepSeek R1"],
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    models: ["Sonar", "Sonar Pro"],
+  },
+  {
+    id: "huggingface",
+    name: "Hugging Face",
+    models: ["Llama 3.1", "Mixtral"],
   },
 ];

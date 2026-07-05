@@ -5,11 +5,14 @@ import {
   Ban,
   Bell,
   CheckCircle2,
+  CircleDollarSign,
   TrendingUp,
   TriangleAlert,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
+import { StatCard } from "@/components/dashboard/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -18,6 +21,10 @@ import {
   type BudgetAction,
   type BudgetStatus,
 } from "@/lib/validations/budget";
+import {
+  BudgetUsageBar,
+  type SpendTone,
+} from "./cost-governance-panel-primitives";
 import {
   GovernanceDataRow,
   GovernanceDataTable,
@@ -48,13 +55,79 @@ function requestStateLabel(status: BudgetStatus): string {
   }
 }
 
-type SpendTone = "healthy" | "near" | "exceeded";
-
 function getSpendTone(status: BudgetStatus): SpendTone {
   const pct = status.usagePercent ?? 0;
   if (status.overBudget) return "exceeded";
   if (pct >= 80) return "near";
   return "healthy";
+}
+
+function StatusBanner({
+  status,
+  tone,
+  pct,
+  exceededBy,
+}: {
+  status: BudgetStatus;
+  tone: SpendTone;
+  pct: number;
+  exceededBy: number;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-3 rounded-lg border px-3.5 py-3",
+        tone === "exceeded" &&
+          "border-red-300/60 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20",
+        tone === "near" &&
+          "border-amber-300/60 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20",
+        tone === "healthy" &&
+          "border-emerald-300/60 bg-emerald-50/60 dark:border-emerald-900/40 dark:bg-emerald-950/20",
+      )}
+    >
+      {tone === "exceeded" ? (
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
+      ) : tone === "near" ? (
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      ) : (
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+      )}
+      <div className="min-w-0">
+        <p
+          className={cn(
+            "text-sm font-semibold",
+            tone === "exceeded"
+              ? "text-red-700 dark:text-red-300"
+              : tone === "near"
+                ? "text-amber-700 dark:text-amber-300"
+                : "text-emerald-700 dark:text-emerald-300",
+          )}
+        >
+          {tone === "exceeded"
+            ? "Budget exceeded"
+            : tone === "near"
+              ? "Near budget limit"
+              : "Healthy"}
+        </p>
+        <p
+          className={cn(
+            "mt-0.5 text-xs leading-relaxed",
+            tone === "exceeded"
+              ? "text-red-600/80 dark:text-red-400/80"
+              : tone === "near"
+                ? "text-amber-600/80 dark:text-amber-400/80"
+                : "text-emerald-600/80 dark:text-emerald-400/80",
+          )}
+        >
+          {tone === "exceeded"
+            ? `Over by ${usd(exceededBy)}. Enforcement: ${ENFORCEMENT_POLICY_LABELS[status.policy]}. Requests: ${requestStateLabel(status)}.`
+            : tone === "near"
+              ? `${pct}% of the monthly budget used — approaching the limit.`
+              : `${pct}% of the monthly budget used this period.`}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export function BudgetStatusPanel({
@@ -66,130 +139,85 @@ export function BudgetStatusPanel({
 }) {
   const pct = status.usagePercent ?? 0;
   const tone = getSpendTone(status);
+  const statStatus =
+    tone === "exceeded" ? "critical" : tone === "near" ? "warning" : "ok";
   const exceededBy =
     status.limitUsd != null ? Math.max(status.spendUsd - status.limitUsd, 0) : 0;
 
   const body = (
-    <>
-      {!embedded ? (
-        <>
-          <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-brand-subtle/40 via-transparent to-transparent dark:from-primary/[0.07]" />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand-strong/40 to-transparent dark:via-primary/50" />
-        </>
-      ) : null}
+    <div className="flex flex-col gap-4">
+      <StatusBanner
+        status={status}
+        tone={tone}
+        pct={pct}
+        exceededBy={exceededBy}
+      />
 
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div
-              className={cn(
-                "flex items-start gap-3 rounded-lg border px-3.5 py-3",
-                tone === "exceeded" &&
-                  "border-red-300/60 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20",
-                tone === "near" &&
-                  "border-amber-300/60 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20",
-                tone === "healthy" &&
-                  "border-emerald-300/60 bg-emerald-50/60 dark:border-emerald-900/40 dark:bg-emerald-950/20",
-              )}
-            >
-              {tone === "exceeded" ? (
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
-              ) : tone === "near" ? (
-                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              ) : (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              )}
-              <div className="min-w-0">
-                <p
-                  className={cn(
-                    "text-sm font-semibold",
-                    tone === "exceeded"
-                      ? "text-red-700 dark:text-red-300"
-                      : tone === "near"
-                        ? "text-amber-700 dark:text-amber-300"
-                        : "text-emerald-700 dark:text-emerald-300",
-                  )}
-                >
-                  {tone === "exceeded"
-                    ? "Budget exceeded"
-                    : tone === "near"
-                      ? "Near budget limit"
-                      : "Healthy"}
-                </p>
-                <p
-                  className={cn(
-                    "mt-0.5 text-xs leading-relaxed",
-                    tone === "exceeded"
-                      ? "text-red-600/80 dark:text-red-400/80"
-                      : tone === "near"
-                        ? "text-amber-600/80 dark:text-amber-400/80"
-                        : "text-emerald-600/80 dark:text-emerald-400/80",
-                  )}
-                >
-                  {tone === "exceeded"
-                    ? `Over by ${usd(exceededBy)}. Enforcement: ${ENFORCEMENT_POLICY_LABELS[status.policy]}. Requests: ${requestStateLabel(status)}.`
-                    : tone === "near"
-                      ? `${pct}% of the monthly budget used — approaching the limit.`
-                      : `${pct}% of the monthly budget used this period.`}
-                </p>
-              </div>
-            </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard
+          size="compact"
+          accent="amber"
+          label="Current spend"
+          value={usd(status.spendUsd)}
+          icon={Wallet}
+          hint={
+            status.limitUsd != null
+              ? `of ${usd(status.limitUsd)} monthly limit`
+              : "No monthly limit configured"
+          }
+          status={statStatus}
+          delta={{
+            label: `${Math.round(pct)}% used`,
+            tone:
+              tone === "exceeded"
+                ? "bad"
+                : tone === "near"
+                  ? "neutral"
+                  : "good",
+          }}
+        />
+        <StatCard
+          size="compact"
+          accent="emerald"
+          label="Monthly budget"
+          value={status.limitUsd != null ? usd(status.limitUsd) : "—"}
+          icon={CircleDollarSign}
+          hint="Configured cap for this calendar month"
+        />
+        <StatCard
+          size="compact"
+          accent="violet"
+          label={exceededBy > 0 ? "Over budget" : "Remaining"}
+          value={
+            status.remainingUsd != null
+              ? usd(Math.abs(status.remainingUsd))
+              : exceededBy > 0
+                ? usd(exceededBy)
+                : "—"
+          }
+          icon={TrendingUp}
+          hint={
+            exceededBy > 0
+              ? "Amount above the monthly limit"
+              : status.remainingUsd != null && status.remainingUsd > 0
+                ? "Headroom before the limit"
+                : "Limit reached"
+          }
+          status={exceededBy > 0 ? statStatus : "ok"}
+        />
+      </div>
 
-            <div className="flex flex-col gap-0.5">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-[#999999] dark:text-muted-foreground/70">
-                Current spend
-              </p>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[2rem] font-bold leading-none tabular-nums tracking-tight text-foreground">
-                  {usd(status.spendUsd)}
-                </span>
-                <span className="text-sm font-normal text-muted-foreground">
-                  / {status.limitUsd != null ? usd(status.limitUsd) : "—"}
-                </span>
-              </div>
-              {status.remainingUsd != null && (
-                <p className="mt-1 text-[11px] text-muted-foreground/70">
-                  {status.remainingUsd > 0
-                    ? `${usd(status.remainingUsd)} remaining`
-                    : "Limit reached"}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex shrink-0 flex-col items-start sm:items-end">
-            <span
-              className={cn(
-                "text-4xl font-bold leading-none tabular-nums tracking-tight",
-                tone === "exceeded"
-                  ? "text-red-600 dark:text-red-400"
-                  : tone === "near"
-                    ? "text-amber-600 dark:text-amber-400"
-                    : "text-emerald-600 dark:text-emerald-400",
-              )}
-            >
-              {Math.round(pct)}%
+      {status.limitUsd != null ? (
+        embedded ? (
+          <p className="text-xs text-muted-foreground">
+            Enforcement policy:{" "}
+            <span className="font-medium text-foreground">
+              {ENFORCEMENT_POLICY_LABELS[status.policy]}
             </span>
-            <span className="mt-1 text-[11px] text-muted-foreground">
-              of monthly budget
-            </span>
-          </div>
-        </div>
-
-        {status.limitUsd != null && (
-          <div className="relative mt-4 flex flex-col gap-2">
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-500",
-                  tone === "exceeded"
-                    ? "bg-linear-to-r from-brand-strong via-[#DC3545] to-[#C62F3E]"
-                    : tone === "near"
-                      ? "bg-linear-to-r from-[#1DBF73] via-brand-strong to-[#B45309]"
-                      : "bg-linear-to-r from-[#1DBF73] to-[#17A060]",
-                )}
-                style={{ width: `${Math.min(pct, 100)}%` }}
-              />
-            </div>
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <BudgetUsageBar label="Current budget usage" pct={pct} tone={tone} />
             <p className="text-xs text-muted-foreground">
               Enforcement policy:{" "}
               <span className="font-medium text-foreground">
@@ -197,16 +225,17 @@ export function BudgetStatusPanel({
               </span>
             </p>
           </div>
-        )}
-    </>
+        )
+      ) : null}
+    </div>
   );
 
   if (embedded) {
-    return <div className="relative">{body}</div>;
+    return body;
   }
 
   return (
-    <div className="group relative overflow-hidden rounded-lg border border-brand-border/50 bg-card p-5 transition-all duration-300 dark:border-border dark:bg-card">
+    <div className="rounded-lg border border-border/60 bg-card p-5 shadow-sm">
       {body}
     </div>
   );

@@ -1,19 +1,15 @@
 import { SiteHeader } from "@/components/site-header";
+import { LandingAnalyticsShowcase } from "@/components/landing/landing-analytics-showcase";
 import { LandingCta } from "@/components/landing/landing-cta";
-import { LandingDashboardShowcase } from "@/components/landing/landing-dashboard-showcase";
-import { LandingDeveloper } from "@/components/landing/landing-developer";
-import { LandingFeaturesBento } from "@/components/landing/landing-features-bento";
 import { LandingFooter } from "@/components/landing/landing-footer";
+import { LandingGovernanceSafety } from "@/components/landing/landing-governance-safety";
 import { LandingHero } from "@/components/landing/landing-hero";
-import { LandingHowItWorks } from "@/components/landing/landing-how-it-works";
-import { LandingPillars } from "@/components/landing/landing-pillars";
+import { LandingMcpHub } from "@/components/landing/landing-mcp-hub";
 import { LandingPlatformVision } from "@/components/landing/landing-platform-vision";
-import { LandingProblems } from "@/components/landing/landing-problems";
+import { LandingPromptLab } from "@/components/landing/landing-prompt-lab";
 import { LandingProviders } from "@/components/landing/landing-providers";
-import { LandingReliability } from "@/components/landing/landing-reliability";
-import { LandingSecurity } from "@/components/landing/landing-security";
 import { LandingShell } from "@/components/landing/landing-shell";
-import { LandingSolution } from "@/components/landing/landing-solution";
+import { LandingSmartMemory } from "@/components/landing/landing-smart-memory";
 
 export default function Home() {
   return (
@@ -23,17 +19,13 @@ export default function Home() {
       <div className="h-(--site-header-height) shrink-0" aria-hidden />
       <main>
         <LandingHero />
-        <LandingProviders />
-        <LandingProblems />
-        <LandingSolution />
         <LandingPlatformVision />
-        <LandingHowItWorks />
-        <LandingPillars />
-        <LandingFeaturesBento />
-        <LandingDeveloper />
-        <LandingDashboardShowcase />
-        <LandingReliability />
-        <LandingSecurity />
+        <LandingSmartMemory />
+        <LandingMcpHub />
+        <LandingProviders />
+        <LandingAnalyticsShowcase />
+        <LandingGovernanceSafety />
+        <LandingPromptLab />
         <LandingCta />
       </main>
       <LandingFooter />

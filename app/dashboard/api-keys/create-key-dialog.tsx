@@ -9,6 +9,7 @@ import {
   Plus,
   TriangleAlert,
 } from "lucide-react";
+import { DASHBOARD_HEADER_ACTION_BUTTON_CLASS } from "@/components/dashboard/filter-toolbar-primitives";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,8 +73,8 @@ export function CreateKeyDialog() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" className="gap-1.5 shadow-sm">
-          <Plus className="size-4" />
+        <Button variant="outline" className={DASHBOARD_HEADER_ACTION_BUTTON_CLASS}>
+          <Plus className="size-3.5" />
           Create key
         </Button>
       </DialogTrigger>

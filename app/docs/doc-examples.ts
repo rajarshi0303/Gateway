@@ -39,7 +39,7 @@ await openai.chat.completions.create({
     usage: {
       title: "Usage",
       description:
-        "Open Dashboard, pick a date range (24h–90d), then filter by provider, model, env, or feature. The charts and KPI cards update to match your selection.",
+        "Open Analytics, pick a date range (24h–90d), then filter by provider, model, env, or feature. The charts and KPI cards update to match your selection.",
       code: `Dashboard → Date range: Last 7 days
        → Filter provider: openai
        → Filter feature: support-bot

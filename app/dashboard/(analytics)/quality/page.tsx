@@ -1,8 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Gauge } from "lucide-react";
 
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import {
   qualityScoresSchema,
@@ -39,21 +37,10 @@ export default async function QualityPage() {
 
   return (
     <main className="flex h-full min-h-0 flex-col">
-      <DashboardPageHeader
-        icon={Gauge}
-        title="AI Quality Score"
-        description="Organization-wide response quality, rolled up from every scored request"
-        badge={
-          scores.computedAt
-            ? { label: `Updated ${new Date(scores.computedAt).toLocaleString()}` }
-            : { label: "No data yet" }
-        }
-      />
-
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-6 py-8 sm:px-8">
           {error ? (
-            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               {error}
             </div>
           ) : (

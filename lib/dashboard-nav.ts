@@ -2,9 +2,8 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   Code,
-  Gauge,
   KeyRound,
-  LayoutDashboard,
+  BarChart3,
   PiggyBank,
   ScanSearch,
   ScrollText,
@@ -30,13 +29,13 @@ export type DashboardNavSection = {
 
 export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   {
-    label: "Workspace",
+    label: "Observability",
     items: [
       {
-        label: "Dashboard",
+        label: "Analytics",
         href: "/dashboard",
-        icon: LayoutDashboard,
-        description: "Workspace overview",
+        icon: BarChart3,
+        description: "Request, cost, and reliability metrics",
       },
       {
         label: "Request Logs",
@@ -44,6 +43,29 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: ScrollText,
         description: "Inspect every gateway request",
       },
+    ],
+  },
+  {
+    label: "Prompt Lab",
+    items: [
+      {
+        label: "Playground",
+        href: "/dashboard/playground",
+        icon: Sparkles,
+        description: "Test models and prompts in real time",
+      },
+      {
+        label: "Hallucination Detection",
+        href: "/dashboard/hallucination",
+        icon: ScanSearch,
+        adminOnly: true,
+        description: "Async confidence scoring for sampled responses",
+      },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
       {
         label: "Docs",
         href: "/docs",
@@ -55,12 +77,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
   {
     label: "Platform",
     items: [
-      {
-        label: "Playground",
-        href: "/dashboard/playground",
-        icon: Sparkles,
-        description: "Test models and prompts in real time",
-      },
       {
         label: "Intelligent Routing",
         href: "/dashboard/routing-policies",
@@ -81,20 +97,6 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
         icon: PiggyBank,
         adminOnly: true,
         description: "Budgets, forecasts, and spend controls",
-      },
-      {
-        label: "Hallucination Detection",
-        href: "/dashboard/hallucination",
-        icon: ScanSearch,
-        adminOnly: true,
-        description: "Async confidence scoring for sampled responses",
-      },
-      {
-        label: "AI Quality Score",
-        href: "/dashboard/quality",
-        icon: Gauge,
-        adminOnly: true,
-        description: "Organization-wide response quality, by model/provider/feature",
       },
     ],
   },
@@ -142,6 +144,8 @@ export const DASHBOARD_NAV_SECTIONS: DashboardNavSection[] = [
 const NESTED_ROUTE_LABELS: Record<string, string> = {
   "/dashboard/playground/compare": "Compare",
   "/dashboard/account": "Account",
+  "/dashboard/cost": "Cost Analytics",
+  "/dashboard/quality": "AI Quality Score",
 };
 
 function formatSegment(segment: string) {
@@ -177,7 +181,7 @@ export type DashboardBreadcrumb = {
 
 export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumb[] {
   if (!pathname.startsWith("/dashboard")) {
-    return [{ label: "Dashboard", href: "/dashboard" }];
+    return [{ label: "Analytics", href: "/dashboard" }];
   }
 
   const crumbs: DashboardBreadcrumb[] = [];
@@ -194,6 +198,16 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumb[]
       formatSegment(segment);
 
     crumbs.push({ label, href: path });
+  }
+
+  // Nested dashboard pages show their own title only (e.g. "Request Logs"), not
+  // "Analytics › Request Logs" — the sidebar already groups these under Observability.
+  if (
+    crumbs.length > 1 &&
+    crumbs[0]?.href === "/dashboard" &&
+    crumbs[0]?.label === "Analytics"
+  ) {
+    return crumbs.slice(1);
   }
 
   return crumbs;

@@ -91,7 +91,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   // ── Dashboard ───────────────────────────────────────────────────────────
   {
     id: "dashboard-overview",
-    label: "Dashboard & analytics",
+    label: "Analytics",
     section: "dashboard",
     group: "Overview",
   },

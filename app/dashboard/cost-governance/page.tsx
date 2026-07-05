@@ -4,51 +4,13 @@ import { CircleDollarSign } from "lucide-react";
 
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
+import { fetchBudgetResponse } from "../fetch-budget";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
-import {
-  budgetResponseSchema,
-  type BudgetResponse,
-} from "@/lib/validations/budget";
 import type { CatalogModel } from "../routing-policies/types";
 import { headerBadge } from "./cost-governance-overview";
 import { CostGovernanceShell } from "./cost-governance-shell";
 
 type ProviderKeysResponse = { data: Array<{ provider: string }> };
-
-const EMPTY: BudgetResponse = {
-  settings: {
-    enabled: false,
-    monthly_limit_usd: null,
-    enforcement_policy: "notify_only",
-    alert_thresholds: [80, 90, 100],
-    fallback_provider: null,
-    fallback_model: null,
-    anomaly_enabled: false,
-    anomaly_threshold_multiplier: 3,
-    anomaly_min_daily_spend_usd: 1,
-  },
-  status: {
-    periodStart: "",
-    spendUsd: 0,
-    limitUsd: null,
-    remainingUsd: null,
-    usagePercent: null,
-    overBudget: false,
-    policy: "notify_only",
-  },
-  recentActions: [],
-  recentAnomalies: [],
-};
-
-async function fetchBudget(): Promise<{ data: BudgetResponse; error: string | null }> {
-  try {
-    const res = (await backend.get("/budgets")) as { data?: unknown };
-    const parsed = budgetResponseSchema.safeParse(res?.data);
-    return { data: parsed.success ? parsed.data : EMPTY, error: null };
-  } catch {
-    return { data: EMPTY, error: "Failed to load budget settings." };
-  }
-}
 
 async function fetchCatalog(): Promise<CatalogModel[]> {
   try {
@@ -85,7 +47,7 @@ export default async function CostGovernancePage() {
   if (orgRole !== "org:admin") redirect("/dashboard");
 
   const [{ data, error }, catalog] = await Promise.all([
-    fetchBudget(),
+    fetchBudgetResponse(),
     fetchCatalog(),
   ]);
 
@@ -94,7 +56,7 @@ export default async function CostGovernancePage() {
       <DashboardPageHeader
         icon={CircleDollarSign}
         title="Cost governance"
-        description="Monthly caps, threshold alerts, and over-budget policies for your organization"
+        description="Monthly caps, threshold alerts, and over-budget policies for your organization. Live budget status and spend forecast live on Cost Analytics."
         badge={headerBadge(data.settings, data.status)}
       />
 
@@ -107,7 +69,6 @@ export default async function CostGovernancePage() {
           ) : (
             <CostGovernanceShell
               settings={data.settings}
-              status={data.status}
               recentActions={data.recentActions}
               recentAnomalies={data.recentAnomalies}
               catalog={catalog}

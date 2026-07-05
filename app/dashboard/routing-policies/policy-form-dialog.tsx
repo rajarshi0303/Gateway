@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { DASHBOARD_HEADER_ACTION_BUTTON_CLASS } from "@/components/dashboard/filter-toolbar-primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -638,8 +639,8 @@ export function PolicyFormDialog({
       {!isControlled ? (
         <SheetTrigger asChild>
           {trigger ?? (
-            <Button size="sm" className="gap-1.5 shadow-sm">
-              <Plus className="size-4" />
+            <Button variant="outline" className={DASHBOARD_HEADER_ACTION_BUTTON_CLASS}>
+              <Plus className="size-3.5" />
               {createAs === "default" ? "Set default policy" : "New feature policy"}
             </Button>
           )}

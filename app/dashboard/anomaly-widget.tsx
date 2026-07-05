@@ -53,11 +53,11 @@ export async function AnomalyWidget() {
   return (
     <Link
       href="/dashboard/cost-governance"
-      className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
       <Card
         className={cn(
-          "gap-0 py-0 shadow-sm transition-shadow group-hover:shadow-md",
+          "h-full gap-0 py-0 shadow-sm transition-shadow group-hover:shadow-md",
           severe
             ? "border-red-300/60 dark:border-red-900/50"
             : "border-amber-300/60 dark:border-amber-900/50",

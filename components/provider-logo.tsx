@@ -9,13 +9,30 @@ import {
   type ProviderName,
 } from "@/lib/validations/provider-keys";
 
-const PROVIDER_LOGOS: Record<ProviderName, string> = {
+const PROVIDER_LOGOS: Record<string, string> = {
   openai: "/providers/OpenAI logo.jpg",
   anthropic: "/providers/Claude logo.webp",
+  gemini: "/providers/Gemini logo.jpg",
+  mistral: "/providers/mistral logo.png",
+  groq: "/providers/grok_logo.png",
+  deepseek: "/providers/deep-seek-logo.png",
+  perplexity: "/providers/Perplexity-logo.png",
+  huggingface: "/providers/hugging-face-logo.png",
+};
+
+const PROVIDER_DISPLAY_LABELS: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  gemini: "Gemini",
+  mistral: "Mistral",
+  groq: "Groq",
+  deepseek: "DeepSeek",
+  perplexity: "Perplexity",
+  huggingface: "Hugging Face",
 };
 
 function isKnownProvider(provider: string): provider is ProviderName {
-  return provider in PROVIDER_LOGOS;
+  return provider in PROVIDER_LABELS;
 }
 
 type ProviderLogoProps = {
@@ -32,10 +49,10 @@ export function ProviderLogo({
   containerClassName,
 }: ProviderLogoProps) {
   const normalized = provider.toLowerCase();
-  const src = isKnownProvider(normalized) ? PROVIDER_LOGOS[normalized] : null;
+  const src = PROVIDER_LOGOS[normalized] ?? null;
   const label = isKnownProvider(normalized)
     ? PROVIDER_LABELS[normalized]
-    : provider;
+    : (PROVIDER_DISPLAY_LABELS[normalized] ?? provider);
 
   if (!src) {
     return (

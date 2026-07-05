@@ -752,7 +752,7 @@ export function DocsView() {
       {/* ------------------------------------------------------------------ */}
       <Section
         id="dashboard-overview"
-        title="Dashboard & analytics"
+        title="Analytics"
         description="Your home page shows spend, reliability, and performance at a glance — filterable by date range, provider, model, and the metadata tags you attach to requests."
       >
         <h3 className="text-sm font-semibold text-foreground">

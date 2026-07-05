@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 
 import {
   DASHBOARD_TOOLBAR_CLASS,
-  DASHBOARD_TOOLBAR_GLOW_CLASS,
   DASHBOARD_TOOLBAR_INNER_CLASS,
 } from "@/components/dashboard/filter-toolbar-primitives";
 import { cn } from "@/lib/utils";
@@ -29,7 +28,6 @@ export function DashboardPageHeader({
 }: DashboardPageHeaderProps) {
   return (
     <div className={cn(DASHBOARD_TOOLBAR_CLASS, "px-0 py-0")}>
-      <div className={DASHBOARD_TOOLBAR_GLOW_CLASS} />
       <div className={cn(DASHBOARD_TOOLBAR_INNER_CLASS, "flex items-center justify-between gap-3")}>
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-linear-to-br from-brand-subtle via-background to-brand-subtle/40 shadow-sm shadow-brand-glow/30 ring-1 ring-brand-border/20">

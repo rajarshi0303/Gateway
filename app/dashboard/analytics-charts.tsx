@@ -18,10 +18,13 @@ import {
   AlertTriangle,
   Clock,
   DollarSign,
+  Layers,
+  ListFilter,
   TrendingUp,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { ChartFilterSelect } from "@/components/dashboard/chart-filter-select";
 import {
   Card,
   CardContent,
@@ -29,13 +32,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { cn, formatCostUsd } from "@/lib/utils";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -468,7 +464,8 @@ function ChartCard({
             </div>
           </div>
           {summary || headerRight ? (
-            <div className="flex shrink-0 flex-col items-end gap-2">
+            <div className="flex shrink-0 flex-col items-end gap-2.5">
+              {headerRight}
               {summary ? (
                 <div className="flex flex-col items-end gap-0.5">
                   <span className="text-[11px] font-medium text-muted-foreground">
@@ -479,7 +476,6 @@ function ChartCard({
                   </span>
                 </div>
               ) : null}
-              {headerRight}
             </div>
           ) : null}
         </div>
@@ -807,6 +803,12 @@ const STATUS_CODE_COLORS: Record<string, string> = {
 
 type FailureMode = "type" | "status" | "model";
 
+const FAILURE_MODE_OPTIONS = [
+  { value: "type" as const, label: "Error type" },
+  { value: "status" as const, label: "Status code" },
+  { value: "model" as const, label: "Model" },
+];
+
 const FAILURE_DESCRIPTIONS: Record<FailureMode, string> = {
   type: "Failed requests grouped by failure class",
   status: "Throttling, client errors, and provider failures",
@@ -857,20 +859,14 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
   })();
 
   const modeSelect = (
-    <Select value={mode} onValueChange={(v) => setMode(v as FailureMode)}>
-      <SelectTrigger
-        size="sm"
-        className="h-7 w-36 border-border/60 bg-background text-xs"
-        aria-label="Break down by"
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="type">By type</SelectItem>
-        <SelectItem value="status">By status code</SelectItem>
-        <SelectItem value="model">By model</SelectItem>
-      </SelectContent>
-    </Select>
+    <ChartFilterSelect
+      label="Break down by"
+      ariaLabel="Break down failures by"
+      icon={ListFilter}
+      value={mode}
+      onValueChange={setMode}
+      options={FAILURE_MODE_OPTIONS}
+    />
   );
 
   return (
@@ -949,6 +945,13 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
 type CostDimension = "feature" | "env" | "model" | "provider";
 type Measure = "cost" | "requests";
 
+const DIMENSION_OPTIONS = [
+  { value: "feature" as const, label: "Feature" },
+  { value: "env" as const, label: "Environment" },
+  { value: "model" as const, label: "Model" },
+  { value: "provider" as const, label: "Provider" },
+];
+
 const DIMENSION_LABELS: Record<CostDimension, string> = {
   feature: "feature",
   env: "environment",
@@ -963,11 +966,12 @@ const MEASURE_LABELS: Record<Measure, string> = {
 
 export function DimensionBreakdownChart({
   data,
+  measure,
 }: {
   data: AnalyticsResponse;
+  measure: Measure;
 }) {
   const [dimension, setDimension] = useState<CostDimension>("feature");
-  const [measure, setMeasure] = useState<Measure>("cost");
 
   const source = (() => {
     switch (dimension) {
@@ -1014,42 +1018,14 @@ export function DimensionBreakdownChart({
   const barColor = isCost ? BREAKDOWN_COST_COLOR : BREAKDOWN_REQUESTS_COLOR;
 
   const filterControls = (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <Select
-        value={measure}
-        onValueChange={(v) => setMeasure(v as Measure)}
-      >
-        <SelectTrigger
-          size="sm"
-          className="h-7 w-24 border-border/60 bg-background text-xs"
-          aria-label="Measure"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="cost">Cost</SelectItem>
-          <SelectItem value="requests">Requests</SelectItem>
-        </SelectContent>
-      </Select>
-      <Select
-        value={dimension}
-        onValueChange={(v) => setDimension(v as CostDimension)}
-      >
-        <SelectTrigger
-          size="sm"
-          className="h-7 w-32 border-border/60 bg-background text-xs"
-          aria-label="Group by"
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="feature">Feature</SelectItem>
-          <SelectItem value="env">Environment</SelectItem>
-          <SelectItem value="model">Model</SelectItem>
-          <SelectItem value="provider">Provider</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+    <ChartFilterSelect
+      label="Group by"
+      ariaLabel="Group breakdown by"
+      icon={Layers}
+      value={dimension}
+      onValueChange={setDimension}
+      options={DIMENSION_OPTIONS}
+    />
   );
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
@@ -19,10 +19,8 @@ import {
   Info,
 } from "lucide-react";
 
-import { CodeBlock } from "@/components/code-block";
+import { RequestLogPayloadTabs, payloadSectionTitle } from "@/components/dashboard/request-log-payload-tabs";
 import { ProviderLogo } from "@/components/provider-logo";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
@@ -585,17 +583,6 @@ function ResponseScoreSection({
   );
 }
 
-// Payload display — either a code block or an empty-state message.
-function PayloadBody({ body }: { body: unknown }) {
-  if (body == null) {
-    return (
-      <div className="flex items-center justify-center rounded-lg border border-dashed border-border/60 py-8 text-xs text-muted-foreground/60">
-        Not captured
-      </div>
-    );
-  }
-  return <CodeBlock language="json" code={JSON.stringify(body, null, 2)} />;
-}
 
 // ── Main component ───────────────────────────────────────────────────────────
 
@@ -614,6 +601,12 @@ export function RequestLogDetailSheet({
     staleTime: Infinity,
     enabled: open && !!log,
   });
+
+  const [showRawPayload, setShowRawPayload] = useState(false);
+
+  useEffect(() => {
+    setShowRawPayload(false);
+  }, [log?.id]);
 
   const isOk = log?.status === "ok";
   const isRateLimited =
@@ -834,53 +827,17 @@ export function RequestLogDetailSheet({
                 <RateLimitSection snapshot={log.rate_limit} />
               )}
 
-              {/* Payload tabs */}
-              <Section title="Payload">
-                {isPending ? (
-                  <div className="flex flex-col gap-3">
-                    <Skeleton className="h-8 w-40 rounded-md" />
-                    <Skeleton className="h-40 w-full rounded-lg" />
-                  </div>
-                ) : isError ? (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                    {error instanceof Error
-                      ? error.message
-                      : "Failed to load request payload."}
-                  </div>
-                ) : data.request_body == null && data.response_body == null ? (
-                  <div className="rounded-lg border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center">
-                    <p className="text-sm text-muted-foreground">
-                      No payload captured for this request.
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground/60">
-                      Enable payload logging in Organization settings to capture
-                      request and response bodies for future calls.
-                    </p>
-                  </div>
-                ) : (
-                  <Tabs defaultValue="request" className="w-full">
-                    <TabsList className="mb-3 h-8 w-full justify-start gap-0 rounded-lg bg-muted/50 p-0.5">
-                      <TabsTrigger
-                        value="request"
-                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-                      >
-                        Request
-                      </TabsTrigger>
-                      <TabsTrigger
-                        value="response"
-                        className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-                      >
-                        Response
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="request" className="mt-0">
-                      <PayloadBody body={data.request_body} />
-                    </TabsContent>
-                    <TabsContent value="response" className="mt-0">
-                      <PayloadBody body={data.response_body} />
-                    </TabsContent>
-                  </Tabs>
-                )}
+              {/* Prompt / Response (+ raw JSON) */}
+              <Section title={payloadSectionTitle(showRawPayload)}>
+                <RequestLogPayloadTabs
+                  requestBody={data?.request_body ?? null}
+                  responseBody={data?.response_body ?? null}
+                  isPending={isPending}
+                  isError={isError}
+                  error={error}
+                  showRaw={showRawPayload}
+                  onShowRawChange={setShowRawPayload}
+                />
               </Section>
             </div>
           </>

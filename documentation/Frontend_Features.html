@@ -674,7 +674,7 @@
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
-        <a class="nav-link" href="#analytics">Dashboard Analytics</a>
+        <a class="nav-link" href="#analytics">Analytics</a>
         <a class="nav-link" href="#settings">Settings</a>
       </div>
 
@@ -743,7 +743,7 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Sidebar &amp; Nav</div>
             <ul class="feature-list">
-              <li>Dashboard sidebar — grouped sections: Workspace, Platform, Access, Organization</li>
+              <li>Dashboard sidebar — grouped sections: Observability, Prompt Lab, Workspace, Platform, Access, Organization</li>
               <li>Collapsible sidebar (icon-only mode, persisted in cookies)</li>
               <li>Active-route highlighting (left accent bar)</li>
               <li>Admin-only nav items hidden for members (routing, guardrails, cost governance, provider/api keys, team, settings)</li>
@@ -764,7 +764,7 @@
               <li>Toast notifications (sonner), global tooltips, page headers with action slots</li>
               <li>Mobile-responsive layout (use-mobile hook)</li>
               <li>Custom 404 page (branded not-found with link back to home)</li>
-              <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Governance; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
+              <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Analytics; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
             </ul>
           </div>
           <div class="card">
@@ -788,17 +788,15 @@
             <p class="section-subtitle">Public-facing product entry point</p>
           </div>
         </div>
-        <p class="feature-description">The homepage visitors see before signing in. A full marketing narrative that positions Axion as AI infrastructure — gateway today, memory and MCP on the roadmap — covering problems, platform vision, core capabilities, developer integration, reliability, and security, with clear paths to sign up, open the dashboard, or read the docs.</p>
+        <p class="feature-description">The homepage visitors see before signing in. A full marketing narrative that positions Axion as AI infrastructure — gateway today, memory and MCP on the roadmap — covering platform vision, core capabilities, developer integration, and clear paths to sign up, open the dashboard, or read the docs.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>Sticky marketing header with anchor nav (Platform, Features, How it works, Developers, Security), Docs, auth CTAs, and system theme toggle</li>
+            <li>Sticky marketing header with anchor nav (Platform, Features, Developers), Docs, auth CTAs, and system theme toggle</li>
             <li>Hero with "Launching soon" badge, AI infrastructure positioning, gradient wordmark, routing diagram (gateway · memory · MCP), quickstart code block, and early-access CTAs</li>
-            <li>Provider strip (OpenAI + Anthropic), problem/solution narrative, and platform vision section (API Gateway live; Memory Layer, MCP Hub, and hallucination detection on roadmap)</li>
-            <li>How-it-works 3-step flow (BYOK → gateway keys → OpenAI SDK)</li>
-            <li>Core pillars: Route, Govern, Observe — with platform features bento grid (live + roadmap badges)</li>
+            <li>Multi Model routing section — interactive routing flow (SDK → Axion gateway → provider strip), synced hover between provider tiles and hub logos, compact BYOK provider grid (OpenAI, Anthropic, Gemini, Mistral, Groq, DeepSeek, Perplexity, Hugging Face), TypeScript model-switch code block with endpoint pills and compatibility checklist; platform vision section (API Gateway live; Memory Layer, MCP Hub, and hallucination detection on roadmap)</li>
+            <li>Platform features bento grid (live + roadmap badges)</li>
             <li>Developer section with tabbed TypeScript / Python / curl examples</li>
             <li>Static dashboard showcase mock (analytics, cost-by-feature, routing decision)</li>
-            <li>Reliability &amp; intelligent routing, security &amp; trust cards</li>
             <li>Final CTA band and expanded footer with product links</li>
             <li>Scroll-reveal animations (respects prefers-reduced-motion); ambient Axion grid/glow shell</li>
           </ul>
@@ -1018,11 +1016,29 @@
           </div>
         </div>
         <p class="feature-description">Set policies that run on every API request — detect or block PII, flag prompt injection, filter keywords, match your own custom regex patterns, cap tokens, and moderate unsafe content. Blocked or flagged requests appear in the violations log. A built-in simulator lets you test a prompt against your saved policy without sending a live request.</p>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Sidebar Shell</span>
+            <div class="tag-row" style="margin:0">
+              <span class="tag">Configuration</span>
+              <span class="tag">Policy Simulator</span>
+              <span class="tag">Violations</span>
+            </div>
+          </div>
+          <ul class="feature-list">
+            <li>Four overview KPI cards (active guardrails, violations today, this week, blocked requests) using the same MetricOverviewCard layout as Request Analytics</li>
+            <li>Desktop sidebar navigation with icon, title, and description per section; horizontal scroll tabs on mobile</li>
+            <li>Configuration tab: compact guardrail engine toggle, safety-layer grid with icon segmented controls, chip toggles, and premium card layout</li>
+            <li>Simulator tab: unified workspace with policy status bar, sample prompt chips, split input/results panels, verdict summary, and staggered per-guardrail results</li>
+            <li>Violations tab: paginated audit table with type icons, status pills, and request-logs link</li>
+            <li>Save/Reset in section header with status badge; mobile sticky save bar when configuration has unsaved changes</li>
+          </ul>
+        </div>
         <div class="card-grid">
           <div class="card">
             <div class="card-title"><span class="dot"></span>Engine &amp; PII</div>
             <ul class="feature-list">
-              <li>Master engine toggle (active guardrail count)</li>
+              <li>Master engine toggle with master-switch helper text</li>
               <li>PII card (action Disabled/Detect/Mask/Block + type checkboxes: email, phone, SSN, credit card, IP)</li>
             </ul>
           </div>
@@ -1032,7 +1048,7 @@
               <li>Prompt injection card (Disabled/Warn/Block)</li>
               <li>Keyword blocking card (Disabled/Warn/Block + add/remove keyword list)</li>
               <li>Content moderation card (Disabled/Detect/Block + category checkboxes + sensitivity threshold slider; OpenAI moderation classifier)</li>
-              <li>Custom regex rules card (per-rule label, pattern, flags, and Detect/Mask/Block action; enable toggle, live compile check + match tester, mask placeholder preview; up to 50 rules)</li>
+              <li>Custom regex section: collapsible rule rows, quick-start templates, flag toggle chips (g/i/m/s/u), inline match highlighting, duplicate/remove actions, and collapsible pattern tester (up to 50 rules)</li>
             </ul>
           </div>
           <div class="card">
@@ -1044,15 +1060,17 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Audit &amp; Save</div>
             <ul class="feature-list">
-              <li>Violations table (timestamp, type, reason, action taken, count)</li>
-              <li>Best-practices panel; sticky save footer (unsaved-changes indicator, Save/Reset)</li>
+              <li>Violations table (timestamp, type, reason, action taken, model)</li>
+              <li>Section-header Save/Reset with unsaved-changes indicator</li>
             </ul>
           </div>
           <div class="card">
             <div class="card-title"><span class="dot"></span>Policy Simulator</div>
             <ul class="feature-list">
-              <li>Paste a prompt and see the verdict of every active guardrail (Passed/Detected/Masked/Warning/Blocked) plus the overall decision</li>
-              <li>Per-guardrail redacted reason; dry run only — nothing is sent to a provider, logged, or recorded as a violation</li>
+              <li>Unified workspace card with policy dry-run header, active-guardrail count, and Private / No logging badges</li>
+              <li>Sample prompt chips (PII, injection, clean) plus monospace textarea with character count and ⌘/Ctrl+Enter shortcut</li>
+              <li>Verdict hero with Allow/Block decision, pass/action summary, and per-guardrail rows with tone-accent borders and status pills</li>
+              <li>Contextual empty states when the engine is off or no rules are active; dry run only — nothing hits a provider or records a violation</li>
             </ul>
           </div>
         </div>
@@ -1075,7 +1093,6 @@
             <span class="panel-title">Tabbed Shell</span>
             <div class="tag-row" style="margin:0">
               <span class="tag">Configuration</span>
-              <span class="tag">Budget &amp; Forecast</span>
               <span class="tag">Alerts &amp; Billing</span>
               <span class="tag">Anomaly Detection</span>
               <span class="tag">What-if Calculator</span>
@@ -1085,9 +1102,9 @@
             <li>Budget enforcement master toggle</li>
             <li>Monthly budget input + alert threshold chips (add/remove %)</li>
             <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
-            <li>Budget overview panel (live spend, usage % with color tone, projected month-end, period total)</li>
+            <li>Live budget status and spend forecast moved to <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>)</li>
             <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
-            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
+            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings in MetricOverviewCard KPIs. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
             <li>Sticky save footer; best-practices panel</li>
           </ul>
         </div>
@@ -1104,10 +1121,10 @@
             <p class="section-subtitle">Spend projection and overage visibility <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">Estimates your end-of-month bill from current usage trends. Shows projected spend vs budget, which providers drive cost, and when you are likely to hit alert thresholds — before the month ends.</p>
+        <p class="feature-description">Estimates your end-of-month bill from current usage trends. The forecast panel lives on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) when budget enforcement is enabled. <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> redirects there.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>Dedicated forecast page + panel (projected month-end spend, run-rate vs trend, confidence)</li>
+            <li>Spend forecast panel (projected month-end spend, run-rate vs trend, confidence)</li>
             <li>Provider/model breakdown of projection</li>
             <li>Projected % of budget + overage + threshold crossing dates</li>
           </ul>
@@ -1127,19 +1144,26 @@
         <p class="feature-description">A dedicated page to configure and review hallucination detection. An LLM-as-a-Judge scores a sampled share of successful responses for how factually grounded they are — a Confidence Score (0–100, higher is more trustworthy), a Risk Level, and a short explanation. Evaluation runs asynchronously after the response is returned, so it never adds latency and always uses the platform&#39;s own model (never your provider quota).</p>
         <div class="card-grid">
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Configuration</div>
+            <div class="card-title"><span class="dot"></span>Overview &amp; navigation</div>
             <ul class="feature-list">
-              <li>Master enable/disable toggle (active/inactive status badge)</li>
-              <li>Sampling-rate input — any whole 1–100% of responses, with 1/5/10/25/50/100 preset quick-picks</li>
-              <li>Sticky save footer (unsaved-changes indicator, Save/Reset); header badge shows current sampling rate</li>
+              <li>Overview KPI row (sampling rate, total evaluated, average confidence, high-risk count) using the same MetricOverviewCard layout as Request Analytics</li>
+              <li>Header tabs — Configuration and Evaluations — in the page header (same pattern as Playground)</li>
             </ul>
           </div>
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Evaluations &amp; Stats</div>
+            <div class="card-title"><span class="dot"></span>Configuration</div>
             <ul class="feature-list">
-              <li>Summary cards: total evaluated, average confidence, high-risk count, low/medium breakdown</li>
-              <li>Recent-evaluations table (time, model, confidence, risk pill, judge explanation) with pagination</li>
-              <li>Click a row → detail drawer with the verdict plus the captured Request &amp; Response bodies (shown when payload logging is enabled)</li>
+              <li>Master enable/disable toggle (active/inactive status badge)</li>
+              <li>Sampling-rate field card — any whole 1–100% of responses, with 1/5/10/25/50/100 preset quick-picks</li>
+              <li>Section-header Save/Reset; header badge shows current sampling rate when active</li>
+              <li>How-evaluation-works note (async, zero latency, platform model only)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Evaluations</div>
+            <ul class="feature-list">
+              <li>Evaluations table (type icon, time, model, confidence, explanation, risk pill) with row-size selector, numbered pagination, and request-logs link — click a row for the detail drawer</li>
+              <li>Click a row → detail drawer with the verdict plus extracted Prompt &amp; Response (full JSON via View in Request Logs)</li>
               <li>Risk pills (Low/Medium/High) and confidence tinted green→amber→red by trustworthiness</li>
             </ul>
           </div>
@@ -1156,21 +1180,22 @@
             <p class="section-subtitle">Org-wide response quality KPI <span class="badge badge-admin">Admin only</span></p>
           </div>
         </div>
-        <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response.</p>
+        <p class="feature-description">A dedicated page rolling up every scored request's Response Score into a single 0–100 Organization AI Quality Score — the platform's primary AI-quality KPI. Computed daily by the backend from data it already records; nothing here adds latency or re-evaluates a response. Admins open it from the Analytics views toolbar (not in the sidebar).</p>
         <div class="card-grid">
           <div class="card">
-            <div class="card-title"><span class="dot"></span>Score Cards &amp; Trend</div>
+            <div class="card-title"><span class="dot"></span>Overview &amp; windows</div>
             <ul class="feature-list">
-              <li>Today / Last 7 Days / Last 30 Days tab toggle — switches the headline score without a refetch</li>
-              <li>Hero stat card: score, trend delta vs. the immediately preceding equal-length period, and a coverage hint (e.g. &quot;340 of 512 requests scored&quot;)</li>
-              <li>&quot;Not enough data yet&quot; state for a brand-new org or a low-volume window, instead of a misleadingly confident number</li>
+              <li>Analytics-style section layout matching Request/Cost views (shared spacing, typography, and MetricOverviewCard KPIs)</li>
+              <li>Window picker card at the top (Today / 7d / 30d) with inline score preview and last-computed timestamp — same card shell as Cost Analytics widgets</li>
+              <li>KPI row: quality score (color-toned + progress bar), trend vs prior period, scoring coverage %</li>
+              <li>Subtle fade transition when switching windows</li>
             </ul>
           </div>
           <div class="card">
             <div class="card-title"><span class="dot"></span>Breakdowns</div>
             <ul class="feature-list">
-              <li>Drilldown tables by Model, Provider, and Feature-tag, each with score, trend, and coverage for the selected window</li>
-              <li>Rows sorted best-to-worst score; a &quot;Low volume&quot;/&quot;No data&quot; badge replaces the score once a dimension's sample size is too small to trust</li>
+              <li>Single full-width breakdown card with Model / Provider / Feature dimension pills; scannable card rows (not tables) with column headers, provider logos, score bars, trend pills, and coverage — matching Cost Analytics spend-forecast breakdown styling</li>
+              <li>Rows sorted best-to-worst; &quot;Low volume&quot;/&quot;No data&quot; status pill when sample size is too small</li>
             </ul>
           </div>
         </div>
@@ -1213,7 +1238,7 @@
               <li>Stat cards (tokens/cost/latency/status), token breakdown bar</li>
               <li>Response Score section (headline number + per-component sub-scores/weights, note when trustworthiness wasn't sampled)</li>
               <li>Routing decision, metadata (env/feature/customer user id), error details, retry-events timeline, rate-limit windows</li>
-              <li>Request/Response payload tabs (JSON, "Not captured" state)</li>
+              <li>Section title and tabs switch between Prompt &amp; Response and Request &amp; Response when the Raw toggle is on; full JSON when Raw is enabled</li>
             </ul>
           </div>
         </div>
@@ -1226,47 +1251,49 @@
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
           </div>
           <div>
-            <h3 class="section-title">Dashboard Overview &amp; Analytics</h3>
+            <h3 class="section-title">Analytics</h3>
             <p class="section-subtitle">Real-time metrics, charts, and spend insights</p>
           </div>
         </div>
-        <p class="feature-description">The dashboard home page — a single view of how your organization uses AI. See total cost and requests, error rates, latency trends, and breakdowns by provider, model, environment, and feature tags over 24h to 90d.</p>
+        <p class="feature-description">Analytics is split into dedicated views — Request Analytics at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard</code>, Cost Analytics at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>, and AI Quality Score (admin) at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/quality</code>. All metric views share the same filter toolbar (range 24h–90d + provider/model/env/feature facets) and one <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /api/analytics</code> payload.</p>
         <div class="analytics-grid">
           <div class="analytics-item">
-            <h4>Overview Metrics</h4>
+            <h4>Request Analytics</h4>
             <ul>
-              <li>Total cost, total requests, error rate w/ bar</li>
-              <li>Avg latency, total tokens w/ cache-hit rate</li>
+              <li>KPIs: total requests, error rate, avg latency (p95/p99), total tokens + cache hit %</li>
+              <li>Requests over time, failures chart, request-only dimension breakdown, rate-limited-by-provider, rate-limit headroom</li>
+              <li>Latency trend over time</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Time Series</h4>
+            <h4>Cost Analytics</h4>
             <ul>
-              <li>Cost over time (area chart)</li>
-              <li>Requests over time (stacked bar success/errors/rate-limited)</li>
-              <li>Latency trend (area)</li>
+              <li>KPIs: total cost, wasted spend (failed requests), avg cost per request</li>
+              <li>Compact monthly budget widget at the top (spend, usage %, enforcement hint) when enforcement is enabled — links to Cost Governance</li>
+              <li>Cost over time and cost-only dimension breakdown (feature/env/model/provider)</li>
+              <li>Spend forecast section (projected month-end spend) when enforcement is enabled</li>
+              <li>Most expensive requests table (top 10 single calls by cost) at the bottom of the page</li>
+              <li>Cost anomaly alert banner (when Cost Governance anomaly detection fires)</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Failures &amp; Dimensions</h4>
+            <h4>Shared chrome</h4>
             <ul>
-              <li>Failures chart (by error type / status code / model)</li>
-              <li>Dimension breakdown (Cost/Requests × Feature/Env/Model/Provider, top 10)</li>
+              <li>Views toolbar: Request Analytics · Cost Analytics · AI Quality Score (admin)</li>
+              <li>Filter toolbar persists when switching between Request and Cost views</li>
             </ul>
           </div>
           <div class="analytics-item">
-            <h4>Rate Limits &amp; Budget</h4>
+            <h4>AI Quality Score</h4>
             <ul>
-              <li>Rate-limit headroom panel (per-model tokens/min + requests/min bars)</li>
-              <li>Rate-limited-by-provider chart (429 counts)</li>
-              <li>Monthly budget widget (spend vs limit, %, remaining, policy)</li>
+              <li>Separate admin view — org/model/provider/feature quality rollups in Cost Analytics–aligned layout (window card, MetricOverviewCard KPIs, card-row breakdowns)</li>
+              <li>Not filter-scoped by the analytics toolbar (own time windows)</li>
             </ul>
           </div>
         </div>
         <div class="panel" style="margin-top:20px">
           <ul class="feature-list">
-            <li>Spend insights table (top 10 most expensive requests)</li>
-            <li>Analytics filter toolbar (range 24h/7d/30d/90d + provider/model/env/feature facets)</li>
+            <li>Analytics filter toolbar (range 24h/7d/30d/90d + provider/model/env/feature facets) on Request and Cost views</li>
           </ul>
         </div>
       </section>

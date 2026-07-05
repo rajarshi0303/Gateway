@@ -1,17 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { Activity, Gauge, ShieldAlert, ChevronLeft, ChevronRight, ChevronRight as ChevronRightIcon } from "lucide-react";
-
-import { ProviderLogo } from "@/components/provider-logo";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import * as React from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  ScanSearch,
+} from "lucide-react";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   RISK_LABELS,
@@ -20,184 +27,254 @@ import {
   type RiskLevel,
 } from "@/lib/validations/hallucination";
 import { HallucinationDetailSheet } from "./hallucination-detail-sheet";
-import { TableRow } from "@/components/ui/table";
 import {
+  GovernanceDataRow,
   GovernanceDataTable,
   GovernanceStatusPill,
   GovernanceTimeCell,
+  GovernanceTypeIcon,
   TableCell,
   TableHead,
   governanceTableCellClass,
   governanceTableHeadClass,
 } from "../cost-governance/governance-table-primitives";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZES = [10, 25, 50, 100] as const;
+const DEFAULT_PAGE_SIZE = 25;
 
-// Risk → pill tone. CONFIDENCE SEMANTICS: high confidence = trustworthy, so
-// LOW risk is the good (emerald) end and HIGH risk is the bad (red) end.
+const PROVIDER_LABEL: Record<string, string> = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+};
+
 const RISK_TONE: Record<RiskLevel, "success" | "warning" | "danger"> = {
   low: "success",
   medium: "warning",
   high: "danger",
 };
 
-// Confidence text tone — high confidence is trustworthy (emerald), low is a
-// concern (red). Independent polarity from risk, applied to the score itself.
 function confidenceTone(confidence: number): string {
   if (confidence >= 70) return "text-emerald-600 dark:text-emerald-400";
   if (confidence >= 40) return "text-amber-600 dark:text-amber-400";
   return "text-red-600 dark:text-red-400";
 }
 
-async function fetchEvaluations(page: number): Promise<HallucinationEvaluationsPage> {
-  const res = await fetch(`/api/hallucination?page=${page}&pageSize=${PAGE_SIZE}`, {
+async function fetchEvaluationsPage(
+  page: number,
+  pageSize: number,
+): Promise<HallucinationEvaluationsPage> {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  const res = await fetch(`/api/hallucination?${params.toString()}`, {
     cache: "no-store",
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
     throw new Error(body?.error ?? "Failed to load hallucination evaluations.");
   }
-  return (await res.json()) as HallucinationEvaluationsPage;
+  return res.json() as Promise<HallucinationEvaluationsPage>;
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  tone = "default",
+function getPageNumbers(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i);
+  const pages = new Set([0, total - 1, current]);
+  for (let d = -2; d <= 2; d++) {
+    const p = current + d;
+    if (p >= 0 && p < total) pages.add(p);
+  }
+  const sorted = [...pages].sort((a, b) => a - b);
+  const result: (number | "…")[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) result.push("…");
+    result.push(sorted[i]);
+  }
+  return result;
+}
+
+function PageNumbers({
+  pageIndex,
+  pageCount,
+  onPageChange,
+  disabled,
 }: {
-  icon: React.ElementType;
-  label: string;
-  value: React.ReactNode;
-  tone?: "default" | "success" | "warning" | "danger";
+  pageIndex: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+  disabled?: boolean;
 }) {
-  const iconTone =
-    tone === "success"
-      ? "text-emerald-500"
-      : tone === "warning"
-        ? "text-amber-500"
-        : tone === "danger"
-          ? "text-red-500"
-          : "text-muted-foreground";
-  const accent =
-    tone === "success"
-      ? "border-t-emerald-500"
-      : tone === "warning"
-        ? "border-t-amber-500"
-        : tone === "danger"
-          ? "border-t-destructive"
-          : "border-t-brand/70";
+  return (
+    <>
+      {getPageNumbers(pageIndex, pageCount).map((item, i) =>
+        item === "…" ? (
+          <span
+            key={`ellipsis-${i}`}
+            className="w-7 text-center text-muted-foreground"
+          >
+            …
+          </span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPageChange(item)}
+            className={cn(
+              "inline-flex size-7 items-center justify-center rounded-md text-xs font-medium transition-colors",
+              item === pageIndex
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+              disabled && "pointer-events-none opacity-50",
+            )}
+          >
+            {item + 1}
+          </button>
+        ),
+      )}
+    </>
+  );
+}
+
+function ModelCell({ row }: { row: HallucinationEvaluation }) {
+  const providerLabel = row.provider ? PROVIDER_LABEL[row.provider] : null;
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-1 rounded-lg border border-t-2 border-border/60 bg-muted/30 px-3.5 py-3",
-        accent,
-      )}
-    >
-      <div className="flex items-center gap-1.5">
-        <Icon className={cn("size-3.5 shrink-0", iconTone)} />
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-          {label}
-        </span>
+    <div className="min-w-0">
+      <p className="truncate font-mono text-sm font-medium text-foreground">
+        {row.model}
+      </p>
+      {providerLabel ? (
+        <p className="mt-0.5 text-xs text-muted-foreground">{providerLabel}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="h-10 border-b border-border/60 bg-muted/40" />
+      <div className="divide-y divide-border/50">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+            {[32, 20, 44, 16, 24].map((w, j) => (
+              <div
+                key={j}
+                className="h-3 animate-pulse rounded-md bg-muted"
+                style={{ width: `${w * 4}px` }}
+              />
+            ))}
+          </div>
+        ))}
       </div>
-      <div className="font-mono text-lg font-semibold tabular-nums text-foreground">
-        {value}
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+        <div className="flex size-14 items-center justify-center rounded-2xl border border-border/60 bg-linear-to-br from-muted/40 to-background shadow-sm">
+          <ScanSearch className="size-6 text-muted-foreground" />
+        </div>
+        <div>
+          <p className="text-sm font-semibold tracking-tight text-foreground">
+            No evaluations yet
+          </p>
+          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            When hallucination detection is enabled, sampled responses will be
+            judged asynchronously and appear here with confidence scores and risk
+            levels.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3.5">
+        <Link
+          href="/dashboard/request-logs"
+          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground"
+        >
+          Inspect full request history
+          <ExternalLink className="size-3" />
+        </Link>
       </div>
     </div>
   );
 }
 
 export function HallucinationEvaluations() {
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<HallucinationEvaluation | null>(null);
+  const [pageIndex, setPageIndex] = React.useState(0);
+  const [pageSize, setPageSize] = React.useState(DEFAULT_PAGE_SIZE);
+  const [selected, setSelected] = React.useState<HallucinationEvaluation | null>(
+    null,
+  );
 
-  const { data, isPending, isError, error } = useQuery({
-    queryKey: ["hallucination-evaluations", page],
-    queryFn: () => fetchEvaluations(page),
+  const { data, isPending, isError, error, isFetching } = useQuery({
+    queryKey: ["hallucination-evaluations", pageIndex, pageSize],
+    queryFn: () => fetchEvaluationsPage(pageIndex + 1, pageSize),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
 
-  const stats = data?.stats;
+  if (isPending) return <TableSkeleton />;
+
+  if (isError) {
+    return (
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-8 text-center text-sm text-destructive">
+        {error instanceof Error ? error.message : "Failed to load evaluations."}
+      </div>
+    );
+  }
+
+  const rows = data?.data ?? [];
+  const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
-  return (
-    <div className="flex flex-col gap-5">
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <StatCard
-          icon={Activity}
-          label="Evaluated"
-          value={isPending ? "—" : (stats?.evaluated ?? 0).toLocaleString()}
-        />
-        <StatCard
-          icon={Gauge}
-          label="Avg confidence"
-          value={
-            isPending
-              ? "—"
-              : stats?.avgConfidence == null
-                ? "—"
-                : `${Math.round(stats.avgConfidence)}%`
-          }
-          tone={
-            stats?.avgConfidence == null
-              ? "default"
-              : stats.avgConfidence >= 70
-                ? "success"
-                : stats.avgConfidence >= 40
-                  ? "warning"
-                  : "danger"
-          }
-        />
-        <StatCard
-          icon={ShieldAlert}
-          label="High risk"
-          value={isPending ? "—" : (stats?.high ?? 0).toLocaleString()}
-          tone={stats && stats.high > 0 ? "danger" : "default"}
-        />
-        <StatCard
-          icon={ShieldAlert}
-          label="Low / Medium"
-          value={
-            isPending
-              ? "—"
-              : `${(stats?.low ?? 0).toLocaleString()} / ${(stats?.medium ?? 0).toLocaleString()}`
-          }
-        />
-      </div>
+  if (total === 0) return <EmptyState />;
 
-      {/* Evaluations table */}
-      {isError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error instanceof Error ? error.message : "Failed to load evaluations."}
-        </div>
-      ) : isPending ? (
-        <div className="flex flex-col gap-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-lg" />
-          ))}
-        </div>
-      ) : (
-        <>
+  const rangeStart = pageIndex * pageSize + 1;
+  const rangeEnd = Math.min((pageIndex + 1) * pageSize, total);
+
+  return (
+    <>
+      <div className="flex flex-col gap-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+        <div
+          className={cn(
+            "relative",
+            isFetching && "opacity-70 transition-opacity duration-200",
+          )}
+        >
+          {isFetching ? (
+            <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm animate-in fade-in-0 duration-200">
+              <Loader2 className="size-3 animate-spin" />
+              Updating
+            </div>
+          ) : null}
+
           <GovernanceDataTable
-            isEmpty={data.data.length === 0}
-            emptyMessage="No evaluations yet. When hallucination detection is enabled, sampled responses will be judged and appear here."
+            embedded
+            isEmpty={rows.length === 0}
+            emptyMessage="No evaluations on this page."
             head={
               <>
+                <TableHead className={governanceTableHeadClass}>Type</TableHead>
                 <TableHead className={governanceTableHeadClass}>Time</TableHead>
                 <TableHead className={governanceTableHeadClass}>Model</TableHead>
-                <TableHead className={governanceTableHeadClass}>Confidence</TableHead>
+                <TableHead className={governanceTableHeadClass}>
+                  Confidence
+                </TableHead>
+                <TableHead className={governanceTableHeadClass}>
+                  Explanation
+                </TableHead>
                 <TableHead className={governanceTableHeadClass}>Risk</TableHead>
-                <TableHead className={governanceTableHeadClass}>Explanation</TableHead>
-                <TableHead className={governanceTableHeadClass} />
               </>
             }
           >
-            {data.data.map((row) => (
-              <TableRow
+            {rows.map((row) => (
+              <GovernanceDataRow
                 key={row.id}
+                className="cursor-pointer focus-visible:bg-muted/30 focus-visible:outline-none"
                 onClick={() => setSelected(row)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -207,19 +284,16 @@ export function HallucinationEvaluations() {
                 }}
                 tabIndex={0}
                 role="button"
-                aria-label={`View request and response for ${row.model}`}
-                className="group cursor-pointer border-border/50 transition-colors hover:bg-muted/20 focus-visible:bg-muted/30 focus-visible:outline-none"
+                aria-label={`View evaluation for ${row.model}`}
               >
+                <TableCell className={governanceTableCellClass}>
+                  <GovernanceTypeIcon icon={ScanSearch} />
+                </TableCell>
                 <TableCell className={governanceTableCellClass}>
                   <GovernanceTimeCell iso={row.hallucination_evaluated_at} />
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
-                  <div className="flex items-center gap-2">
-                    <ProviderLogo provider={row.provider} size={20} />
-                    <span className="max-w-[200px] truncate font-mono text-sm text-foreground">
-                      {row.model}
-                    </span>
-                  </div>
+                  <ModelCell row={row} />
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
                   <span
@@ -232,66 +306,98 @@ export function HallucinationEvaluations() {
                   </span>
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
+                  {row.hallucination_explanation ? (
+                    <span
+                      className="block max-w-xs truncate text-sm text-foreground"
+                      title={row.hallucination_explanation}
+                    >
+                      {row.hallucination_explanation}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className={governanceTableCellClass}>
                   <GovernanceStatusPill
                     label={RISK_LABELS[row.hallucination_risk]}
                     tone={RISK_TONE[row.hallucination_risk]}
                   />
                 </TableCell>
-                <TableCell className={governanceTableCellClass}>
-                  {row.hallucination_explanation ? (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="block max-w-[360px] truncate text-sm text-muted-foreground">
-                          {row.hallucination_explanation}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-sm">
-                        {row.hallucination_explanation}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <span className="text-xs text-muted-foreground/50">—</span>
-                  )}
-                </TableCell>
-                <TableCell className={governanceTableCellClass}>
-                  <ChevronRightIcon className="size-3.5 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground group-focus-visible:text-muted-foreground" />
-                </TableCell>
-              </TableRow>
+              </GovernanceDataRow>
             ))}
           </GovernanceDataTable>
+        </div>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs text-muted-foreground">
-                Page {data.page} of {totalPages} · {data.total.toLocaleString()} evaluated
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="size-4" />
-                  Previous
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+        <div className="grid grid-cols-1 items-center gap-3 border-t border-border/60 bg-muted/15 px-4 py-3 text-xs text-muted-foreground sm:grid-cols-3">
+          <div className="flex items-center gap-2">
+            <span>Rows</span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={(value) => {
+                setPageSize(Number(value));
+                setPageIndex(0);
+              }}
+            >
+              <SelectTrigger size="sm" className="h-7 w-18">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZES.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPageIndex((p) => Math.max(p - 1, 0))}
+              disabled={pageIndex === 0 || isFetching}
+            >
+              <ChevronLeft className="size-3.5" /> Previous
+            </Button>
+            <PageNumbers
+              pageIndex={pageIndex}
+              pageCount={totalPages}
+              onPageChange={setPageIndex}
+              disabled={isFetching}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                setPageIndex((p) => Math.min(p + 1, totalPages - 1))
+              }
+              disabled={pageIndex >= totalPages - 1 || isFetching}
+            >
+              Next <ChevronRight className="size-3.5" />
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 sm:justify-end">
+            <span className="tabular-nums">
+              Showing{" "}
+              <span className="font-medium text-foreground">
+                {rangeStart}–{rangeEnd}
+              </span>{" "}
+              of{" "}
+              <span className="font-medium text-foreground">{total}</span>{" "}
+              evaluations
+            </span>
+            <Link
+              href="/dashboard/request-logs"
+              className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-brand-strong"
+            >
+              Request logs
+              <ExternalLink className="size-3" />
+            </Link>
+          </div>
+        </div>
+      </div>
 
       <HallucinationDetailSheet
         evaluation={selected}
@@ -300,6 +406,6 @@ export function HallucinationEvaluations() {
           if (!open) setSelected(null);
         }}
       />
-    </div>
+    </>
   );
 }
