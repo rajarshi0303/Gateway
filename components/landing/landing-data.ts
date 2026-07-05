@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight,
+  Activity,
   BarChart3,
   Brain,
   Cable,
@@ -81,7 +82,6 @@ export type PlatformLayer = {
   title: string;
   headline: string;
   description: string;
-  status: "live" | "roadmap";
   bullets: readonly string[];
   icon: LucideIcon;
 };
@@ -89,39 +89,36 @@ export type PlatformLayer = {
 export const PLATFORM_LAYERS: PlatformLayer[] = [
   {
     id: "gateway",
-    title: "API Gateway",
+    title: "Gateway Engine",
     headline: "Route, govern, and observe every model call",
     description:
-      "The production control plane that ships today — multi-provider routing, guardrails, budgets, and full request visibility through one OpenAI-compatible surface.",
-    status: "live",
+      "OpenAI-compatible control plane — multi-model routing, reliability, guardrails, cost governance, and full request observability through one surface.",
     bullets: [
-      "OpenAI & Anthropic via one SDK",
-      "Feature Routing Policies and model: \"auto\"",
-      "Guardrails, budgets, and request logs",
+      "BYOK with OpenAI & Anthropic via one SDK",
+      "Retry, fallback, timeout, circuit breaker & rate limits",
+      "Request logs, analytics, and USD cost per request",
     ],
     icon: Route,
   },
   {
     id: "memory",
-    title: "Memory Layer",
-    headline: "Persistent context across sessions and agents",
+    title: "Smart Memory",
+    headline: "Context that stays current — automatically",
     description:
-      "Org-scoped memory that travels with your applications — recall user context, conversation history, and knowledge without rebuilding retrieval in every service.",
-    status: "roadmap",
+      "Org-scoped memory with auto update, delete, and manage. Connect Gmail, Outlook, Google Drive, and more — data and memory stats sync without building ingestion pipelines.",
     bullets: [
-      "Cross-session recall at the edge",
-      "Scoped stores per app or customer",
-      "Injected into completions automatically",
+      "Auto-updated from connected apps",
+      "Memory stats stay in sync — no pipeline work",
+      "Scoped per org, app, or customer",
     ],
     icon: Brain,
   },
   {
     id: "mcp",
     title: "MCP Hub",
-    headline: "Tools and data through Model Context Protocol",
+    headline: "Governed tools through Model Context Protocol",
     description:
-      "Connect databases, APIs, and internal systems to your models through a governed MCP layer — one place to register, authorize, and audit tool access.",
-    status: "roadmap",
+      "Register MCP servers, authorize tool access, and connect databases and internal systems to your models — one audited layer for agent tooling.",
     bullets: [
       "Centralized MCP server registry",
       "Policy-gated tool invocation",
@@ -228,6 +225,106 @@ export const SHOWCASE_BARS = [
   { label: "onboarding", value: 28 },
   { label: "search", value: 18 },
   { label: "other", value: 12 },
+] as const;
+
+export type AnalyticsShowcaseTabId =
+  | "observability"
+  | "request-analytics"
+  | "cost-analytics"
+  | "quality-score"
+  | "request-logs";
+
+export type AnalyticsShowcaseTab = {
+  id: AnalyticsShowcaseTabId;
+  label: string;
+  description: string;
+  icon: LucideIcon;
+};
+
+export const ANALYTICS_SHOWCASE_TABS: AnalyticsShowcaseTab[] = [
+  {
+    id: "observability",
+    label: "Observability",
+    description: "Spend, reliability, and traffic in one unified view.",
+    icon: BarChart3,
+  },
+  {
+    id: "request-analytics",
+    label: "Request Analytics",
+    description: "Latency, failures, and rate-limit events over time.",
+    icon: Activity,
+  },
+  {
+    id: "cost-analytics",
+    label: "Cost Analytics",
+    description: "Per-request USD cost with metadata breakdowns.",
+    icon: DollarSign,
+  },
+  {
+    id: "quality-score",
+    label: "AI Quality Score",
+    description: "Org-level reliability, latency, and trust signals.",
+    icon: ScanSearch,
+  },
+  {
+    id: "request-logs",
+    label: "Request Logs",
+    description: "Inspect every gateway call with full context.",
+    icon: ScrollText,
+  },
+];
+
+export const SHOWCASE_LOG_ROWS = [
+  {
+    time: "14:32:08",
+    model: "gpt-4o-mini",
+    feature: "support-bot",
+    env: "production",
+    cost: "$0.0024",
+    latency: "612ms",
+    status: "ok" as const,
+  },
+  {
+    time: "14:31:54",
+    model: "claude-sonnet-4",
+    feature: "onboarding",
+    env: "production",
+    cost: "$0.0081",
+    latency: "1.2s",
+    status: "ok" as const,
+  },
+  {
+    time: "14:31:41",
+    model: "gpt-4o-mini",
+    feature: "search",
+    env: "staging",
+    cost: "$0.0000",
+    latency: "—",
+    status: "error" as const,
+  },
+  {
+    time: "14:31:22",
+    model: "gpt-4o-mini",
+    feature: "support-bot",
+    env: "production",
+    cost: "$0.0019",
+    latency: "488ms",
+    status: "rate_limited" as const,
+  },
+] as const;
+
+export const SHOWCASE_QUALITY_BREAKDOWN = [
+  { label: "support-bot", score: 91 },
+  { label: "onboarding", score: 84 },
+  { label: "search", score: 78 },
+  { label: "gpt-4o-mini", score: 88 },
+  { label: "claude-sonnet-4", score: 86 },
+] as const;
+
+export const SHOWCASE_METADATA_TAGS = [
+  { key: "env", value: "production" },
+  { key: "feature", value: "support-bot" },
+  { key: "customer_user_id", value: "usr_8f2k…" },
 ] as const;
 
 export type ProviderShowcaseId =

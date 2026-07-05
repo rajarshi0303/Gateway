@@ -1,6 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { LandingCta } from "@/components/landing/landing-cta";
-import { LandingDashboardShowcase } from "@/components/landing/landing-dashboard-showcase";
+import { LandingAnalyticsShowcase } from "@/components/landing/landing-analytics-showcase";
 import { LandingDeveloper } from "@/components/landing/landing-developer";
 import { LandingFeaturesBento } from "@/components/landing/landing-features-bento";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -18,10 +18,10 @@ export default function Home() {
       <main>
         <LandingHero />
         <LandingProviders />
+        <LandingAnalyticsShowcase />
         <LandingPlatformVision />
         <LandingFeaturesBento />
         <LandingDeveloper />
-        <LandingDashboardShowcase />
         <LandingCta />
       </main>
       <LandingFooter />
