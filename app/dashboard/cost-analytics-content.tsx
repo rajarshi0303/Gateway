@@ -13,7 +13,6 @@ import {
 } from "./analytics-charts";
 import type { BudgetStatus } from "@/lib/validations/budget";
 import { SpendInsights } from "./spend-insights";
-import { CostBudgetForecastSection } from "./cost-budget-forecast-section";
 import { CostSpendForecastSection } from "./cost-spend-forecast-section";
 
 const numberFormatter = new Intl.NumberFormat();
@@ -66,13 +65,6 @@ export function CostAnalyticsContent({
           />
         </div>
       </AnalyticsSection>
-
-      {budgetStatus ? (
-        <CostBudgetForecastSection
-          status={budgetStatus}
-          enabled={budgetEnabled}
-        />
-      ) : null}
 
       <AnalyticsSection
         id="cost"

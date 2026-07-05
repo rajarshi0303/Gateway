@@ -1,5 +1,5 @@
 export const DASHBOARD_TOOLBAR_CLASS =
-  "axion-shimmer-top relative shrink-0 border-b border-border/60 bg-linear-to-br from-brand-subtle/60 via-background to-background";
+  "relative shrink-0 border-b border-border/60 bg-linear-to-br from-brand-subtle/60 via-background to-background";
 
 export const DASHBOARD_TOOLBAR_GLOW_CLASS =
   "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.97_0.045_210/40%),transparent_55%)] dark:bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.18_0.07_210/32%),transparent_55%)]";

@@ -21,8 +21,12 @@ export default async function CostAnalyticsPage() {
         </div>
       ) : null}
       <CostAnalyticsView
-        budgetSlot={<BudgetWidget />}
-        anomalySlot={<AnomalyWidget />}
+        budgetSlot={
+          budgetData.settings.enabled ? <BudgetWidget /> : null
+        }
+        anomalySlot={
+          budgetData.recentAnomalies.length > 0 ? <AnomalyWidget /> : null
+        }
         budgetStatus={budgetData.status}
         budgetEnabled={budgetData.settings.enabled}
       />

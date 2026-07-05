@@ -19,10 +19,18 @@ export function CostAnalyticsView({
     <AnalyticsViewBody
       kpiCount={3}
       topSlot={
-        <>
-          {budgetSlot}
-          {anomalySlot}
-        </>
+        budgetSlot || anomalySlot ? (
+          <div
+            className={
+              budgetSlot && anomalySlot
+                ? "grid gap-4 sm:grid-cols-2"
+                : "grid grid-cols-1 gap-4"
+            }
+          >
+            {budgetSlot ? <div className="min-w-0">{budgetSlot}</div> : null}
+            {anomalySlot ? <div className="min-w-0">{anomalySlot}</div> : null}
+          </div>
+        ) : null
       }
     >
       {(data, bucket) => (
