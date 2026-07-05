@@ -46,8 +46,14 @@ export function AnalyticsNavToolbar({
     (item) => !("adminOnly" in item && item.adminOnly) || showQualityLink,
   );
 
+  const stackedWithFilters =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/cost");
+
   return (
-    <DashboardFilterToolbarShell>
+    <DashboardFilterToolbarShell
+      variant={stackedWithFilters ? "group-top" : "standalone"}
+    >
       <div className="mr-1 flex items-center gap-2 pr-1">
         <LayoutGrid className="size-3.5 text-muted-foreground" />
         <span className="text-xs font-medium text-muted-foreground">

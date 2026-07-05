@@ -1,8 +1,23 @@
-export const DASHBOARD_TOOLBAR_CLASS =
-  "relative shrink-0 border-b border-border/60 bg-linear-to-br from-brand-subtle/60 via-background to-background";
+export type DashboardToolbarVariant = "standalone" | "group-top" | "group-bottom";
 
-export const DASHBOARD_TOOLBAR_GLOW_CLASS =
-  "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.97_0.045_210/40%),transparent_55%)] dark:bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,oklch(0.18_0.07_210/32%),transparent_55%)]";
+/** Shared flat toolbar surface — no gradient so stacked rows read as one block. */
+export const DASHBOARD_TOOLBAR_SURFACE_CLASS =
+  "bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/85";
+
+const TOOLBAR_VARIANT_CLASS: Record<DashboardToolbarVariant, string> = {
+  standalone: "relative shrink-0 border-b border-border/60",
+  "group-top": "relative shrink-0",
+  "group-bottom": "relative shrink-0 border-t border-border/50 border-b border-border/60",
+};
+
+export function dashboardToolbarShellClass(
+  variant: DashboardToolbarVariant = "standalone",
+) {
+  return `${TOOLBAR_VARIANT_CLASS[variant]} ${DASHBOARD_TOOLBAR_SURFACE_CLASS}`;
+}
+
+/** @deprecated Use dashboardToolbarShellClass — kept for page-header import name. */
+export const DASHBOARD_TOOLBAR_CLASS = dashboardToolbarShellClass("standalone");
 
 export const DASHBOARD_TOOLBAR_INNER_CLASS = "relative px-6 py-2 sm:px-8";
 

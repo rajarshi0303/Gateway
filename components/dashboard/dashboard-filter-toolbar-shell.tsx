@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
 import {
-  DASHBOARD_TOOLBAR_CLASS,
-  DASHBOARD_TOOLBAR_GLOW_CLASS,
   DASHBOARD_FILTER_TOOLBAR_INNER_CLASS,
+  type DashboardToolbarVariant,
+  dashboardToolbarShellClass,
 } from "./filter-toolbar-primitives";
 
 type DashboardFilterToolbarShellProps = {
@@ -12,6 +12,7 @@ type DashboardFilterToolbarShellProps = {
   innerClassName?: string;
   footer?: React.ReactNode;
   footerClassName?: string;
+  variant?: DashboardToolbarVariant;
 };
 
 export function DashboardFilterToolbarShell({
@@ -20,10 +21,12 @@ export function DashboardFilterToolbarShell({
   innerClassName,
   footer,
   footerClassName,
+  variant = "standalone",
 }: DashboardFilterToolbarShellProps) {
   return (
-    <div className={cn(DASHBOARD_TOOLBAR_CLASS, "z-30", className)}>
-      <div className={DASHBOARD_TOOLBAR_GLOW_CLASS} />
+    <div
+      className={cn(dashboardToolbarShellClass(variant), "z-30", className)}
+    >
       <div
         className={cn(
           DASHBOARD_FILTER_TOOLBAR_INNER_CLASS,

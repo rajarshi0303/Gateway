@@ -200,5 +200,15 @@ export function getDashboardBreadcrumbs(pathname: string): DashboardBreadcrumb[]
     crumbs.push({ label, href: path });
   }
 
+  // Nested dashboard pages show their own title only (e.g. "Request Logs"), not
+  // "Analytics › Request Logs" — the sidebar already groups these under Observability.
+  if (
+    crumbs.length > 1 &&
+    crumbs[0]?.href === "/dashboard" &&
+    crumbs[0]?.label === "Analytics"
+  ) {
+    return crumbs.slice(1);
+  }
+
   return crumbs;
 }
