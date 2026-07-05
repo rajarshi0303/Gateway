@@ -1028,7 +1028,7 @@
             </div>
           </div>
           <ul class="feature-list">
-            <li>Four compact stat cards (active guardrails, violations today, this week, blocked requests)</li>
+            <li>Four overview KPI cards (active guardrails, violations today, this week, blocked requests) using the same MetricOverviewCard layout as Request Analytics</li>
             <li>Desktop sidebar navigation with icon, title, and description per section; horizontal scroll tabs on mobile</li>
             <li>Configuration tab: compact guardrail engine toggle, safety-layer grid with icon segmented controls, chip toggles, and premium card layout</li>
             <li>Simulator tab: unified workspace with policy status bar, sample prompt chips, split input/results panels, verdict summary, and staggered per-guardrail results</li>
@@ -1106,7 +1106,7 @@
             <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
             <li>Live budget status and spend forecast moved to <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>)</li>
             <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
-            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
+            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings in MetricOverviewCard KPIs. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
             <li>Sticky save footer; best-practices panel</li>
           </ul>
         </div>
@@ -1148,7 +1148,7 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Overview &amp; navigation</div>
             <ul class="feature-list">
-              <li>Overview stat row: sampling rate, total evaluated, average confidence, high-risk count</li>
+              <li>Overview KPI row (sampling rate, total evaluated, average confidence, high-risk count) using the same MetricOverviewCard layout as Request Analytics</li>
               <li>Header tabs — Configuration and Evaluations — in the page header (same pattern as Playground)</li>
             </ul>
           </div>

@@ -1,11 +1,11 @@
 import {
-  Activity,
+  AlertTriangle,
   Ban,
   Shield,
   ShieldCheck,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type {
   GuardrailSettings,
   GuardrailViolationStats,
@@ -51,60 +51,81 @@ export function GuardrailsOverview({
   const active = countActiveGuardrails(settings);
   const { today, week, blocked } = stats;
   const engineOn = settings.enabled;
+  const activePct = (active / MAX_GUARDRAIL_TYPES) * 100;
+  const todayPctOfWeek = week > 0 ? (today / week) * 100 : 0;
+  const violationsElevated = today > 10;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricOverviewCard
         label="Active guardrails"
         value={String(active)}
         icon={ShieldCheck}
-        size="compact"
-        accent={engineOn && active > 0 ? "emerald" : engineOn ? "amber" : "indigo"}
-        status={engineOn && active === 0 ? "warning" : "ok"}
-        hint="Safety, privacy, and usage rules currently enforced"
-        delta={
-          engineOn
-            ? {
-                label: `${active}/${MAX_GUARDRAIL_TYPES}`,
-                tone: active > 0 ? "good" : "neutral",
-              }
+        iconClassName={
+          !engineOn
+            ? "bg-muted/60 text-muted-foreground"
+            : active > 0
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+        }
+        valueClassName={
+          engineOn && active === 0
+            ? "text-amber-600 dark:text-amber-500"
             : undefined
         }
-      />
-      <StatCard
-        label="Violations today"
-        value={String(today)}
-        icon={Activity}
-        size="compact"
-        accent="emerald"
-        status={today > 10 ? "warning" : "ok"}
-        hint="Actions logged in the last 24 hours"
-        delta={
-          today === 0
-            ? { label: "Clear", tone: "good" }
-            : week > 0
-              ? {
-                  label: `${Math.round((today / week) * 100)}% of week`,
-                  tone: "neutral",
-                }
-              : undefined
+        progress={engineOn ? activePct : undefined}
+        progressClassName={
+          active > 0 ? "bg-emerald-500" : engineOn ? "bg-amber-500" : undefined
+        }
+        hint={
+          engineOn
+            ? `${active}/${MAX_GUARDRAIL_TYPES} rule types · Safety, privacy, and usage rules enforced`
+            : "Engine inactive — enable to enforce rules"
         }
       />
-      <StatCard
+      <MetricOverviewCard
+        label="Violations today"
+        value={String(today)}
+        icon={AlertTriangle}
+        iconClassName={
+          violationsElevated
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : today > 0
+              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        }
+        valueClassName={
+          violationsElevated ? "text-amber-600 dark:text-amber-500" : undefined
+        }
+        progress={week > 0 && today > 0 ? todayPctOfWeek : undefined}
+        progressClassName={violationsElevated ? "bg-amber-500" : "bg-brand"}
+        hint={
+          today === 0
+            ? "Clear · Actions logged in the last 24 hours"
+            : week > 0
+              ? `${Math.round(todayPctOfWeek)}% of week · Last 24 hours`
+              : "Actions logged in the last 24 hours"
+        }
+      />
+      <MetricOverviewCard
         label="This week"
         value={String(week)}
         icon={Shield}
-        size="compact"
-        accent="violet"
+        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
         hint="Rolling 7-day violation count across all API traffic"
       />
-      <StatCard
+      <MetricOverviewCard
         label="Blocked requests"
         value={String(blocked)}
         icon={Ban}
-        size="compact"
-        accent={blocked > 0 ? "amber" : "sky"}
-        status={blocked > 0 ? "warning" : "ok"}
+        iconClassName={
+          blocked > 0
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+        }
+        valueClassName={
+          blocked > 0 ? "text-amber-600 dark:text-amber-500" : undefined
+        }
         hint="Total hard blocks recorded for this organization"
       />
     </div>

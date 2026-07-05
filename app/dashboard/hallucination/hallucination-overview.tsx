@@ -9,7 +9,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type {
   HallucinationEvaluationsPage,
   HallucinationSettings,
@@ -24,13 +24,33 @@ async function fetchStats(): Promise<HallucinationEvaluationsPage["stats"]> {
   return body.stats;
 }
 
-function confidenceStatus(
-  avg: number | null | undefined,
-): "ok" | "warning" | "critical" {
-  if (avg == null) return "ok";
-  if (avg >= 70) return "ok";
-  if (avg >= 40) return "warning";
-  return "critical";
+function confidenceStyles(avg: number | null | undefined) {
+  if (avg == null) {
+    return {
+      iconClassName: "bg-muted/60 text-muted-foreground",
+      valueClassName: "text-muted-foreground",
+      progressClassName: undefined,
+    };
+  }
+  if (avg >= 70) {
+    return {
+      iconClassName: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      valueClassName: undefined,
+      progressClassName: "bg-emerald-500",
+    };
+  }
+  if (avg >= 40) {
+    return {
+      iconClassName: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      valueClassName: "text-amber-600 dark:text-amber-500",
+      progressClassName: "bg-amber-500",
+    };
+  }
+  return {
+    iconClassName: "bg-red-500/10 text-red-600 dark:text-red-400",
+    valueClassName: "text-red-600 dark:text-red-400",
+    progressClassName: "bg-red-500",
+  };
 }
 
 export function HallucinationOverview({
@@ -47,60 +67,73 @@ export function HallucinationOverview({
   const enabled = settings.enabled;
   const avg = stats?.avgConfidence;
   const high = stats?.high ?? 0;
+  const evaluated = stats?.evaluated ?? 0;
+  const highRiskPct = evaluated > 0 ? (high / evaluated) * 100 : 0;
+  const confidence = confidenceStyles(enabled ? avg : null);
+
+  const evaluatedValue = isPending ? "—" : evaluated.toLocaleString();
+  const avgValue = isPending
+    ? "—"
+    : avg == null
+      ? "—"
+      : `${Math.round(avg)}%`;
+  const highValue = isPending ? "—" : high.toLocaleString();
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard
-        size="compact"
-        accent={enabled ? "emerald" : "indigo"}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <MetricOverviewCard
         label="Sampling rate"
         value={enabled ? `${settings.sampleRate}%` : "Off"}
         icon={Percent}
-        hint="Share of successful responses evaluated by the judge"
-        delta={
+        iconClassName={
           enabled
-            ? { label: "Active", tone: "good" }
-            : { label: "Inactive", tone: "neutral" }
+            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            : "bg-muted/60 text-muted-foreground"
+        }
+        valueClassName={enabled ? undefined : "text-muted-foreground"}
+        progress={enabled ? settings.sampleRate : undefined}
+        progressClassName="bg-emerald-500"
+        hint={
+          enabled
+            ? `Active · Share of successful responses evaluated by the judge`
+            : "Inactive · Enable to start sampling responses"
         }
       />
-      <StatCard
-        size="compact"
-        accent="sky"
+      <MetricOverviewCard
         label="Evaluated"
-        value={isPending ? "—" : (stats?.evaluated ?? 0).toLocaleString()}
+        value={evaluatedValue}
         icon={Activity}
+        iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
         hint="Total responses scored by hallucination detection"
       />
-      <StatCard
-        size="compact"
-        accent="violet"
+      <MetricOverviewCard
         label="Avg confidence"
-        value={
-          isPending
-            ? "—"
-            : avg == null
-              ? "—"
-              : `${Math.round(avg)}%`
-        }
+        value={avgValue}
         icon={Gauge}
+        iconClassName={confidence.iconClassName}
+        valueClassName={confidence.valueClassName}
+        progress={enabled && avg != null ? avg : undefined}
+        progressClassName={confidence.progressClassName}
         hint="Higher scores mean more trustworthy responses"
-        status={enabled ? confidenceStatus(avg) : "ok"}
       />
-      <StatCard
-        size="compact"
-        accent={high > 0 ? "amber" : "emerald"}
+      <MetricOverviewCard
         label="High risk"
-        value={isPending ? "—" : high.toLocaleString()}
+        value={highValue}
         icon={ShieldAlert}
-        hint="Evaluations flagged as potentially hallucinated"
-        status={high > 0 ? "warning" : "ok"}
-        delta={
+        iconClassName={
+          high > 0
+            ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        }
+        valueClassName={
+          high > 0 ? "text-amber-600 dark:text-amber-500" : undefined
+        }
+        progress={evaluated > 0 && high > 0 ? highRiskPct : undefined}
+        progressClassName="bg-amber-500"
+        hint={
           stats && !isPending
-            ? {
-                label: `${stats.low} low · ${stats.medium} med`,
-                tone: high > 0 ? "neutral" : "good",
-              }
-            : undefined
+            ? `${stats.low} low · ${stats.medium} med · Evaluations flagged as potentially hallucinated`
+            : "Evaluations flagged as potentially hallucinated"
         }
       />
     </div>

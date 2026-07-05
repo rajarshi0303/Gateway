@@ -2,18 +2,24 @@
 
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Calculator, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Box,
+  Calculator,
+  Calendar,
+  Tag,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
 
-import { StatCard } from "@/components/dashboard/stat-card";
+import { LabeledFilterSelect } from "@/components/dashboard/labeled-filter-select";
+import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import type { CatalogModel } from "../routing-policies/types";
 import {
@@ -121,69 +127,94 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
   const result = resultQuery.data;
   const savings = result?.savings ?? 0;
   const isSaving = savings >= 0;
+  const deltaPct =
+    result && result.baseline > 0
+      ? (Math.abs(savings) / result.baseline) * 100
+      : undefined;
+  const projectedRatio =
+    result && result.baseline > 0
+      ? Math.min((result.counterfactual / result.baseline) * 100, 100)
+      : undefined;
+  const projectedHigher =
+    result != null && result.counterfactual > result.baseline;
+
+  const timeRangeOptions = useMemo(
+    () =>
+      WHATIF_RANGES.map((r) => ({
+        value: r,
+        label: WHATIF_RANGE_LABELS[r],
+      })),
+    [],
+  );
+
+  const featureOptions = useMemo(
+    () => facets.map((f) => ({ value: f.feature, label: f.feature })),
+    [facets],
+  );
+
+  const currentModelSelectOptions = useMemo(
+    () =>
+      currentModelOptions.map((m) => ({
+        value: m,
+        label: m,
+        itemClassName: "font-mono text-xs",
+      })),
+    [currentModelOptions],
+  );
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Controls */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <LabeledSelect
-          label="Time range"
-          value={range}
-          onValueChange={(v) => setRange(v as WhatIfRange)}
-        >
-          {WHATIF_RANGES.map((r) => (
-            <SelectItem key={r} value={r}>
-              {WHATIF_RANGE_LABELS[r]}
-            </SelectItem>
-          ))}
-        </LabeledSelect>
+      <div className="rounded-lg border border-border/60 bg-muted/10 p-4 shadow-sm">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <LabeledFilterSelect
+            label="Time range"
+            icon={Calendar}
+            value={range}
+            onValueChange={(v) => setRange(v as WhatIfRange)}
+            options={timeRangeOptions}
+          />
 
-        <LabeledSelect
-          label="Feature"
-          value={feature}
-          onValueChange={setPickedFeature}
-          placeholder="Select feature"
-          disabled={facets.length === 0}
-        >
-          {facets.map((f) => (
-            <SelectItem key={f.feature} value={f.feature}>
-              {f.feature}
-            </SelectItem>
-          ))}
-        </LabeledSelect>
+          <LabeledFilterSelect
+            label="Feature"
+            icon={Tag}
+            value={feature}
+            onValueChange={setPickedFeature}
+            placeholder="Select feature"
+            disabled={facets.length === 0}
+            options={featureOptions}
+          />
 
-        <LabeledSelect
-          label="Current model"
-          value={currentModel}
-          onValueChange={setPickedCurrentModel}
-          placeholder="Select model"
-          disabled={currentModelOptions.length === 0}
-        >
-          {currentModelOptions.map((m) => (
-            <SelectItem key={m} value={m} className="font-mono text-xs">
-              {m}
-            </SelectItem>
-          ))}
-        </LabeledSelect>
+          <LabeledFilterSelect
+            label="Current model"
+            icon={Box}
+            value={currentModel}
+            onValueChange={setPickedCurrentModel}
+            placeholder="Select model"
+            disabled={currentModelOptions.length === 0}
+            options={currentModelSelectOptions}
+          />
 
-        <LabeledSelect
-          label="Switch to"
-          value={targetModel}
-          onValueChange={setTargetModel}
-          placeholder="Select target"
-          disabled={catalog.length === 0}
-        >
-          {catalogByProvider.map(([provider, models]) => (
-            <SelectGroup key={provider}>
-              <SelectLabel>{PROVIDER_LABELS[provider] ?? provider}</SelectLabel>
-              {models.map((m) => (
-                <SelectItem key={m} value={m} className="font-mono text-xs">
-                  {m}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          ))}
-        </LabeledSelect>
+          <LabeledFilterSelect
+            label="Switch to"
+            icon={ArrowRightLeft}
+            value={targetModel}
+            onValueChange={setTargetModel}
+            placeholder="Select target"
+            disabled={catalog.length === 0}
+            groupedDropdown
+          >
+            {catalogByProvider.map(([provider, models]) => (
+              <SelectGroup key={provider}>
+                <SelectLabel>{PROVIDER_LABELS[provider] ?? provider}</SelectLabel>
+                {models.map((m) => (
+                  <SelectItem key={m} value={m} className="font-mono text-xs">
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+          </LabeledFilterSelect>
+        </div>
       </div>
 
       {/* Result */}
@@ -215,30 +246,48 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
             request{result.requestCount === 1 ? "" : "s"}.
           </p>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatCard
-              size="compact"
-              accent={isSaving ? "emerald" : "amber"}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <MetricOverviewCard
               label={isSaving ? "Estimated savings" : "Estimated extra cost"}
               value={usd(savings)}
               icon={isSaving ? TrendingDown : TrendingUp}
-              hint={isSaving ? "Lower spend on the target model" : "Target model costs more here"}
-              status={isSaving ? "ok" : "warning"}
+              iconClassName={
+                isSaving
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              }
+              valueClassName={
+                isSaving
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-amber-600 dark:text-amber-500"
+              }
+              progress={deltaPct}
+              progressClassName={isSaving ? "bg-emerald-500" : "bg-amber-500"}
+              hint={
+                isSaving
+                  ? "Lower spend on the target model"
+                  : "Target model costs more here"
+              }
             />
-            <StatCard
-              size="compact"
-              accent="default"
+            <MetricOverviewCard
               label="Actual (baseline)"
               value={usd(result.baseline)}
               icon={Calculator}
+              iconClassName="bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40"
               hint="What you actually paid for this slice"
             />
-            <StatCard
-              size="compact"
-              accent="violet"
+            <MetricOverviewCard
               label="Projected on target"
               value={usd(result.counterfactual)}
               icon={Calculator}
+              iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+              valueClassName={
+                projectedHigher ? "text-amber-600 dark:text-amber-500" : undefined
+              }
+              progress={projectedRatio}
+              progressClassName={
+                projectedHigher ? "bg-amber-500" : "bg-violet-500"
+              }
               hint="Re-priced at the target model's rates"
             />
           </div>
@@ -251,36 +300,6 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
           </p>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function LabeledSelect({
-  label,
-  value,
-  onValueChange,
-  placeholder,
-  disabled,
-  children,
-}: {
-  label: string;
-  value: string;
-  onValueChange: (value: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </label>
-      <Select value={value || undefined} onValueChange={onValueChange} disabled={disabled}>
-        <SelectTrigger className="w-full">
-          <SelectValue placeholder={placeholder ?? "Select"} />
-        </SelectTrigger>
-        <SelectContent>{children}</SelectContent>
-      </Select>
     </div>
   );
 }
@@ -309,9 +328,9 @@ function ResultSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <Skeleton className="h-4 w-2/3" />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-24 rounded-lg" />
+          <Skeleton key={i} className="h-32 rounded-lg" />
         ))}
       </div>
     </div>
