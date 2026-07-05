@@ -26,10 +26,10 @@ export function LandingPlatformVision() {
   return (
     <section
       id={LANDING_ANCHORS.platform}
-      className="axion-shimmer-top landing-section scroll-mt-20 border-y border-border/50 bg-linear-to-b from-background via-brand-subtle/15 to-background px-6 py-20 dark:via-brand-subtle/5 sm:px-10 sm:py-28"
+      className="axion-shimmer-top landing-section scroll-mt-20 border-y border-border/50 bg-linear-to-b from-background via-brand-subtle/15 to-background py-14 dark:via-brand-subtle/5 sm:py-20"
       aria-labelledby="platform-vision-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -52,7 +52,7 @@ export function LandingPlatformVision() {
           </div>
         </LandingReveal>
 
-        <div className="mt-14 lg:grid lg:grid-cols-2 lg:items-center lg:gap-16">
+        <div className="mt-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-12">
           <LandingReveal delay={80}>
             <div className="relative mx-auto max-w-md lg:mx-0">
               <div

@@ -31,10 +31,10 @@ function FlowDiagram() {
 export function LandingReliability() {
   return (
     <section
-      className="landing-section border-y border-border/50 bg-card/20 px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section border-y border-border/50 bg-card/20 py-14 sm:py-20"
       aria-labelledby="reliability-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -49,7 +49,7 @@ export function LandingReliability() {
           </div>
         </LandingReveal>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-2">
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
           <LandingReveal>
             <Card className="axion-card h-full border-border/60 bg-card/80 py-0">
               <CardContent className="p-6">

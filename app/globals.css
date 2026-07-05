@@ -57,6 +57,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --max-width-8xl: 96rem;
 }
 
 :root {
@@ -391,4 +392,10 @@
 /* Landing page — anchor scroll offset for fixed header */
 .landing-section {
   scroll-margin-top: var(--site-header-height);
+}
+
+/* Landing page — full-width content rail */
+.landing-container {
+  @apply mx-auto w-full max-w-8xl;
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }

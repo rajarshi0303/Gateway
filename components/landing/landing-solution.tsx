@@ -2,8 +2,8 @@ import { LandingReveal } from "@/components/landing/landing-reveal";
 
 export function LandingSolution() {
   return (
-    <section className="axion-shimmer-top relative border-y border-border/50 bg-linear-to-b from-brand-subtle/30 via-card/40 to-background py-20 dark:from-brand-subtle/10 sm:py-28">
-      <div className="mx-auto max-w-3xl px-6 text-center sm:px-10">
+    <section className="axion-shimmer-top relative border-y border-border/50 bg-linear-to-b from-brand-subtle/30 via-card/40 to-background py-14 dark:from-brand-subtle/10 sm:py-20">
+      <div className="landing-container max-w-4xl text-center">
         <LandingReveal>
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
             The solution

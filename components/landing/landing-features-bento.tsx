@@ -14,10 +14,10 @@ function FeatureStatusBadge({ status }: { status?: "live" | "roadmap" }) {
 export function LandingFeaturesBento() {
   return (
     <section
-      className="landing-section px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section py-14 sm:py-20"
       aria-labelledby="platform-features-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -37,7 +37,7 @@ export function LandingFeaturesBento() {
           </div>
         </LandingReveal>
 
-        <div className="mt-14 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {BENTO_FEATURES.map((feature, index) => (
             <LandingReveal
               key={feature.title}

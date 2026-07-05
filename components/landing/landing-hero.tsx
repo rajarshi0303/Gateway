@@ -44,8 +44,8 @@ function RoutingDiagram() {
 
 export function LandingHero() {
   return (
-    <section className="landing-section px-6 pb-16 pt-10 sm:px-10 sm:pb-24 sm:pt-16">
-      <div className="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+    <section className="landing-section pb-12 pt-8 sm:pb-20 sm:pt-12">
+      <div className="landing-container grid items-center gap-10 lg:grid-cols-2 lg:gap-12">
         <LandingReveal>
           <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
             <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-border/70 bg-card/80 px-4 py-1.5 text-xs font-medium text-brand-strong shadow-sm shadow-brand-glow/20 backdrop-blur-md">

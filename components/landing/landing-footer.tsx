@@ -15,8 +15,8 @@ const FOOTER_LINKS = [
 
 export function LandingFooter() {
   return (
-    <footer className="relative border-t border-border/60 bg-card/30 px-6 py-12 backdrop-blur-sm sm:px-10">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
+    <footer className="relative border-t border-border/60 bg-card/30 py-10 backdrop-blur-sm sm:py-12">
+      <div className="landing-container flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />
           <p className="max-w-xs text-sm text-muted-foreground">
@@ -49,7 +49,7 @@ export function LandingFooter() {
           )}
         </nav>
       </div>
-      <div className="mx-auto mt-10 max-w-7xl border-t border-border/50 pt-6 text-center text-xs text-muted-foreground sm:text-left">
+      <div className="landing-container mt-8 border-t border-border/50 pt-6 text-center text-xs text-muted-foreground sm:text-left">
         &copy; {new Date().getFullYear()}{" "}
         <AxionFooterBrand className="font-medium" />. All rights reserved.
       </div>

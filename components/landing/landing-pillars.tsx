@@ -12,10 +12,10 @@ export function LandingPillars() {
   return (
     <section
       id={LANDING_ANCHORS.features}
-      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 py-14 sm:py-20"
       aria-labelledby="pillars-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -34,7 +34,7 @@ export function LandingPillars() {
           </div>
         </LandingReveal>
 
-        <div className="mt-14 grid gap-6 lg:grid-cols-3">
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
           {PILLARS.map((pillar, index) => (
             <LandingReveal key={pillar.id} delay={index * 100}>
               <Card className="group axion-card h-full overflow-hidden border-border/60 bg-card/80 py-0">

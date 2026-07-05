@@ -390,11 +390,29 @@ export const SHOWCASE_BARS = [
   { label: "other", value: 12 },
 ] as const;
 
+export type ProviderShowcaseId =
+  | "openai"
+  | "anthropic"
+  | "gemini"
+  | "mistral"
+  | "groq"
+  | "deepseek"
+  | "perplexity"
+  | "huggingface";
+
 export type ProviderShowcase = {
-  id: "openai" | "anthropic";
+  id: ProviderShowcaseId;
   name: string;
   models: readonly string[];
 };
+
+export const MODEL_SWITCH_EXAMPLE = `await openai.chat.completions.create({
+  model: "gpt-4o-mini",        // OpenAI
+  // model: "claude-sonnet-4",  // Anthropic
+  // model: "gemini-2.0-flash",  // Gemini
+  // model: "auto",              // Routing policy
+  messages: [{ role: "user", content: "Hello!" }],
+});`;
 
 export const PROVIDER_SHOWCASE: ProviderShowcase[] = [
   {
@@ -406,5 +424,35 @@ export const PROVIDER_SHOWCASE: ProviderShowcase[] = [
     id: "anthropic",
     name: "Anthropic",
     models: ["Claude Sonnet", "Claude Opus", "Claude Haiku"],
+  },
+  {
+    id: "gemini",
+    name: "Gemini",
+    models: ["Gemini 2.0 Flash", "Gemini Pro"],
+  },
+  {
+    id: "mistral",
+    name: "Mistral",
+    models: ["Mistral Large", "Codestral"],
+  },
+  {
+    id: "groq",
+    name: "Groq",
+    models: ["Llama 3.3", "Mixtral"],
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    models: ["DeepSeek V3", "DeepSeek R1"],
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    models: ["Sonar", "Sonar Pro"],
+  },
+  {
+    id: "huggingface",
+    name: "Hugging Face",
+    models: ["Llama 3.1", "Mixtral"],
   },
 ];

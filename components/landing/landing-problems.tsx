@@ -4,8 +4,8 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export function LandingProblems() {
   return (
-    <section className="landing-section px-6 py-20 sm:px-10 sm:py-28">
-      <div className="mx-auto max-w-7xl">
+    <section className="landing-section py-14 sm:py-20">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -22,7 +22,7 @@ export function LandingProblems() {
           </div>
         </LandingReveal>
 
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {PROBLEMS.map((problem, index) => (
             <LandingReveal key={problem.title} delay={index * 80}>
               <Card className="axion-card h-full border-border/60 bg-card/70 py-0 backdrop-blur-sm">

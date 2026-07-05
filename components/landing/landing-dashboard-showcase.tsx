@@ -22,10 +22,10 @@ const ICONS = {
 export function LandingDashboardShowcase() {
   return (
     <section
-      className="landing-section px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section py-14 sm:py-20"
       aria-labelledby="dashboard-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -44,7 +44,7 @@ export function LandingDashboardShowcase() {
           </div>
         </LandingReveal>
 
-        <LandingReveal delay={100} className="mt-14">
+        <LandingReveal delay={100} className="mt-10">
           <div className="axion-shimmer-top overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-2xl shadow-brand-glow/10">
             <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-3">
               <div className="flex gap-1.5">

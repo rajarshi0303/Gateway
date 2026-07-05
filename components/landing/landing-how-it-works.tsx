@@ -8,10 +8,10 @@ export function LandingHowItWorks() {
   return (
     <section
       id={LANDING_ANCHORS.howItWorks}
-      className="landing-section scroll-mt-20 px-6 py-20 sm:px-10 sm:py-28"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="how-it-works-heading"
     >
-      <div className="mx-auto max-w-7xl">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -30,7 +30,7 @@ export function LandingHowItWorks() {
           </div>
         </LandingReveal>
 
-        <div className="relative mt-16 grid gap-8 lg:grid-cols-3 lg:gap-6">
+        <div className="relative mt-10 grid gap-6 lg:grid-cols-3 lg:gap-5">
           <div
             className="pointer-events-none absolute top-12 right-[16.67%] left-[16.67%] hidden h-px bg-linear-to-r from-brand/20 via-brand to-brand/20 lg:block"
             aria-hidden
