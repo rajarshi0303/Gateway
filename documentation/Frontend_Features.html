@@ -1188,17 +1188,16 @@
             <div class="card-title"><span class="dot"></span>Overview &amp; windows</div>
             <ul class="feature-list">
               <li>Analytics-style section layout matching Request/Cost views (shared spacing, typography, and MetricOverviewCard KPIs)</li>
-              <li>Window picker pills (Today / 7d / 30d) with inline score preview — same interaction pattern as the Views toolbar</li>
+              <li>Window picker card at the top (Today / 7d / 30d) with inline score preview and last-computed timestamp — same card shell as Cost Analytics widgets</li>
               <li>KPI row: quality score (color-toned + progress bar), trend vs prior period, scoring coverage %</li>
-              <li>Subtle fade transition when switching windows; last-computed timestamp above content</li>
+              <li>Subtle fade transition when switching windows</li>
             </ul>
           </div>
           <div class="card">
             <div class="card-title"><span class="dot"></span>Breakdowns</div>
             <ul class="feature-list">
-              <li>Single full-width breakdown card with Model / Provider / Feature dimension pills (same pattern as analytics dimension charts)</li>
-              <li>Per-row score bar, trend pill, and coverage fraction; empty-state illustration when no data</li>
-              <li>Rows sorted best-to-worst; &quot;Low volume&quot;/&quot;No data&quot; badge when sample size is too small</li>
+              <li>Single full-width breakdown card with Model / Provider / Feature dimension pills; scannable card rows (not tables) with column headers, provider logos, score bars, trend pills, and coverage — matching Cost Analytics spend-forecast breakdown styling</li>
+              <li>Rows sorted best-to-worst; &quot;Low volume&quot;/&quot;No data&quot; status pill when sample size is too small</li>
             </ul>
           </div>
         </div>
@@ -1289,7 +1288,7 @@
           <div class="analytics-item">
             <h4>AI Quality Score</h4>
             <ul>
-              <li>Separate admin view — org/model/provider/feature quality rollups</li>
+              <li>Separate admin view — org/model/provider/feature quality rollups in Cost Analytics–aligned layout (window card, MetricOverviewCard KPIs, card-row breakdowns)</li>
               <li>Not filter-scoped by the analytics toolbar (own time windows)</li>
             </ul>
           </div>
