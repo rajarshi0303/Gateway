@@ -1,7 +1,6 @@
 import { SiteHeader } from "@/components/site-header";
 import { LandingAnalyticsShowcase } from "@/components/landing/landing-analytics-showcase";
 import { LandingCta } from "@/components/landing/landing-cta";
-import { LandingFeaturesBento } from "@/components/landing/landing-features-bento";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingGovernanceSafety } from "@/components/landing/landing-governance-safety";
 import { LandingHero } from "@/components/landing/landing-hero";
@@ -27,7 +26,6 @@ export default function Home() {
         <LandingAnalyticsShowcase />
         <LandingGovernanceSafety />
         <LandingPromptLab />
-        <LandingFeaturesBento />
         <LandingCta />
       </main>
       <LandingFooter />

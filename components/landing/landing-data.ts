@@ -1,6 +1,5 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeftRight,
   Activity,
   BarChart3,
   Brain,
@@ -16,13 +15,11 @@ import {
   ShieldAlert,
   Timer,
   TrendingUp,
-  Users,
   Zap,
 } from "lucide-react";
 
 export const LANDING_ANCHORS = {
   platform: "platform",
-  features: "features",
   developers: "hero",
   governance: "governance",
   promptLab: "prompt-lab",
@@ -187,31 +184,6 @@ export const MCP_HUB_TOOLS = [
   "Slack",
   "Internal APIs",
 ] as const;
-
-export type BentoFeature = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-  large?: boolean;
-  status?: "live" | "roadmap";
-};
-
-export const BENTO_FEATURES: BentoFeature[] = [
-  {
-    title: "Multi-provider",
-    description:
-      "Anthropic via OpenAI-shaped API — one SDK for every provider.",
-    icon: ArrowLeftRight,
-    status: "live",
-  },
-  {
-    title: "Team workspace",
-    description:
-      "Org tenancy with admin and member roles, invites, and scoped access.",
-    icon: Users,
-    status: "live",
-  },
-];
 
 export type ReliabilityFeature = {
   label: string;
