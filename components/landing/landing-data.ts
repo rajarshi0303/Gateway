@@ -1,31 +1,23 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  Activity,
   ArrowLeftRight,
   BarChart3,
   Brain,
-  Building2,
   Cable,
   DollarSign,
   FlaskConical,
   GitBranch,
-  Key,
-  Layers,
-  Lock,
   Route,
   ScrollText,
   ScanSearch,
   Shield,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 
 export const LANDING_ANCHORS = {
   platform: "platform",
   features: "features",
-  howItWorks: "how-it-works",
   developers: "developers",
-  security: "security",
 } as const;
 
 export const HERO_QUICKSTART = `import OpenAI from "openai";
@@ -84,67 +76,6 @@ completion = client.chat.completions.create(
   }'`,
 } as const;
 
-export type ProblemCard = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
-
-export const PROBLEMS: ProblemCard[] = [
-  {
-    title: "Fragmented AI stack",
-    description:
-      "Models, memory, tools, and observability live in different systems — every new capability means more glue code and another vendor.",
-    icon: Layers,
-  },
-  {
-    title: "Invisible spend",
-    description:
-      "No per-feature cost attribution until the invoice arrives. Finance and engineering see different numbers.",
-    icon: DollarSign,
-  },
-  {
-    title: "No guardrails at the edge",
-    description:
-      "PII leaks and prompt injection handled inconsistently in application code — policy varies by team.",
-    icon: Shield,
-  },
-  {
-    title: "Key sprawl",
-    description:
-      "Raw provider keys copied into env vars, CI secrets, and local machines — rotation is a nightmare.",
-    icon: Key,
-  },
-];
-
-export type HowItWorksStep = {
-  step: number;
-  title: string;
-  description: string;
-  outcome: string;
-};
-
-export const HOW_IT_WORKS: HowItWorksStep[] = [
-  {
-    step: 1,
-    title: "Connect provider keys",
-    description: "Paste your OpenAI and Anthropic credentials once in the dashboard.",
-    outcome: "Encrypted, org-scoped BYOK storage",
-  },
-  {
-    step: 2,
-    title: "Issue gateway keys",
-    description: "Create revocable ag_live_… keys per app, environment, or service.",
-    outcome: "Disposable keys — never expose provider secrets",
-  },
-  {
-    step: 3,
-    title: "Call via OpenAI SDK",
-    description: "Point baseURL and apiKey at Axion. Same API your team already uses.",
-    outcome: "Route, govern, and observe every request",
-  },
-];
-
 export type PlatformLayer = {
   id: string;
   title: string;
@@ -197,54 +128,6 @@ export const PLATFORM_LAYERS: PlatformLayer[] = [
       "Works with your existing gateway keys",
     ],
     icon: Cable,
-  },
-];
-
-export type Pillar = {
-  id: string;
-  title: string;
-  headline: string;
-  bullets: string[];
-  href: string;
-  icon: LucideIcon;
-};
-
-export const PILLARS: Pillar[] = [
-  {
-    id: "route",
-    title: "Route",
-    headline: "Intelligent multi-provider routing",
-    bullets: [
-      "model: \"auto\" with Feature Routing Policies per metadata.feature",
-      "Per-policy goals, capabilities, preferences, and input-token rules",
-      "Retries, fallbacks, and circuit breaker on unhealthy providers",
-    ],
-    href: "/docs",
-    icon: Route,
-  },
-  {
-    id: "govern",
-    title: "Govern",
-    headline: "Policy and spend control at the edge",
-    bullets: [
-      "Guardrails for PII, prompt injection, and keyword filters",
-      "Monthly budgets with alerts, hard stops, and fallback models",
-      "Max input token limits before providers are called",
-    ],
-    href: "/docs",
-    icon: ShieldCheck,
-  },
-  {
-    id: "observe",
-    title: "Observe",
-    headline: "Full visibility into every AI call",
-    bullets: [
-      "Dashboard analytics: cost, latency, errors, tokens — 24h to 90d",
-      "Metadata breakdowns by env, feature, and customer_user_id",
-      "Request logs with routing decisions, retries, and payloads",
-    ],
-    href: "/docs",
-    icon: Activity,
   },
 ];
 
@@ -332,49 +215,6 @@ export const DEV_STATS = [
   { label: "API surface", value: "OpenAI-compatible" },
   { label: "Key exposure", value: "Server-side only" },
 ] as const;
-
-export const RELIABILITY_ITEMS = [
-  "Automatic retries with configurable backoff",
-  "Fallback targets when primary provider fails",
-  "Request timeouts and rate-limit forwarding",
-  "x-gateway-request-id on every response",
-] as const;
-
-export const ROUTING_ITEMS = [
-  "Per-feature policies: goal, capabilities, preferences, input-token rules",
-  "metadata.feature selects the policy; default policy when none matches",
-  "Circuit breaker skips unhealthy providers for 5 minutes",
-  "model: \"auto\" lets the gateway decide per request",
-] as const;
-
-export type TrustCard = {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-};
-
-export const TRUST_CARDS: TrustCard[] = [
-  {
-    title: "Encrypted provider keys",
-    description: "AES-256-GCM at rest. Your OpenAI and Anthropic credentials never leave your org boundary.",
-    icon: Lock,
-  },
-  {
-    title: "Hashed gateway keys",
-    description: "SHA-256 hashed ag_live_… keys with one-time reveal at creation — same pattern as production API keys.",
-    icon: Key,
-  },
-  {
-    title: "Organization isolation",
-    description: "Every key, log, policy, and budget is scoped to your Clerk organization — strict multi-tenancy.",
-    icon: Building2,
-  },
-  {
-    title: "Role-based access",
-    description: "Admin and member roles control who can mutate keys, policies, and team settings.",
-    icon: Users,
-  },
-];
 
 export const SHOWCASE_STATS = [
   { label: "Total cost", value: "$1,284", hint: "Last 7 days", accent: "amber" as const },

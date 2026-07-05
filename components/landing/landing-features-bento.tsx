@@ -1,4 +1,4 @@
-import { BENTO_FEATURES } from "@/components/landing/landing-data";
+import { BENTO_FEATURES, LANDING_ANCHORS } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,8 @@ function FeatureStatusBadge({ status }: { status?: "live" | "roadmap" }) {
 export function LandingFeaturesBento() {
   return (
     <section
-      className="landing-section py-14 sm:py-20"
+      id={LANDING_ANCHORS.features}
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="platform-features-heading"
     >
       <div className="landing-container">

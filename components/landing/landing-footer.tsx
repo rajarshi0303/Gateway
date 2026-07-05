@@ -6,9 +6,7 @@ import { LANDING_ANCHORS } from "@/components/landing/landing-data";
 const FOOTER_LINKS = [
   { label: "Platform", href: `#${LANDING_ANCHORS.platform}` },
   { label: "Features", href: `#${LANDING_ANCHORS.features}` },
-  { label: "How it works", href: `#${LANDING_ANCHORS.howItWorks}` },
   { label: "Developers", href: `#${LANDING_ANCHORS.developers}` },
-  { label: "Security", href: `#${LANDING_ANCHORS.security}` },
   { label: "Docs", href: "/docs" },
   { label: "Analytics", href: "/dashboard" },
 ] as const;
