@@ -7,6 +7,7 @@ import {
   GitBranch,
   Lock,
   Route,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 
@@ -14,7 +15,10 @@ import { AxionLogoImage } from "@/components/axion-logo";
 import { CodeBlock } from "@/components/code-block";
 import {
   MODEL_SWITCH_EXAMPLE,
+  INTELLIGENT_ROUTING_EXAMPLE,
+  INTELLIGENT_ROUTING_RULES,
   PROVIDER_SHOWCASE,
+  RELIABILITY_FEATURES,
   type ProviderShowcase,
 } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
@@ -359,7 +363,7 @@ export function LandingProviders() {
         </div>
 
         <LandingReveal delay={180}>
-          <div className="mt-6 flex justify-center lg:justify-start">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 lg:justify-start">
             <a
               href="/docs"
               className="group inline-flex items-center gap-2 text-sm font-medium text-brand-strong transition-colors hover:text-brand dark:text-brand"
@@ -367,6 +371,111 @@ export function LandingProviders() {
               Explore routing policies
               <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
             </a>
+            <a
+              href="#governance"
+              className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Full governance details
+              <ArrowRight className="size-3.5" />
+            </a>
+          </div>
+        </LandingReveal>
+
+        <LandingReveal delay={200} className="mt-10">
+          <div className="rounded-2xl border border-brand-border/40 bg-brand-subtle/15 p-5 backdrop-blur-sm sm:p-6">
+            <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
+                  <GitBranch className="size-3.5" aria-hidden />
+                  Intelligent Routing
+                </p>
+                <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+                  Let Axion pick the model for you
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Set{" "}
+                  <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[11px] text-foreground/90">
+                    model: &quot;auto&quot;
+                  </code>{" "}
+                  and tag requests with{" "}
+                  <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[11px] text-foreground/90">
+                    metadata.feature
+                  </code>{" "}
+                  — Feature Routing Policies in the dashboard choose the best
+                  provider and model per request.
+                </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {INTELLIGENT_ROUTING_RULES.map((rule) => (
+                    <div
+                      key={rule.label}
+                      className="rounded-lg border border-border/50 bg-background/60 px-3 py-2.5"
+                    >
+                      <p className="text-xs font-semibold text-foreground">
+                        {rule.label}
+                      </p>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                        {rule.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card/60">
+                <div className="border-b border-border/50 bg-muted/25 px-3 py-2">
+                  <p className="font-mono text-[10px] text-muted-foreground">
+                    auto routing · metadata.feature
+                  </p>
+                </div>
+                <div className="p-1">
+                  <CodeBlock
+                    code={INTELLIGENT_ROUTING_EXAMPLE}
+                    language="typescript"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </LandingReveal>
+
+        <LandingReveal delay={220} className="mt-10">
+          <div className="rounded-2xl border border-border/60 bg-card/50 p-5 backdrop-blur-sm sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="max-w-md">
+                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
+                  <ShieldCheck className="size-3.5" aria-hidden />
+                  Reliability
+                </p>
+                <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+                  Routes that survive production failures
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  Every routed request gets retry, fallback, timeout, circuit
+                  breaker, and rate-limit protection — built into the gateway,
+                  not your application code.
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+              {RELIABILITY_FEATURES.map((feature) => {
+                const Icon = feature.icon;
+                return (
+                  <div
+                    key={feature.label}
+                    className="group axion-card rounded-xl border border-border/50 bg-background/60 p-4 transition-all hover:border-brand-border/45"
+                  >
+                    <span className="flex size-8 items-center justify-center rounded-lg bg-brand-subtle/60 text-brand-strong ring-1 ring-brand-border/30 transition-transform duration-300 group-hover:scale-105 dark:text-brand">
+                      <Icon className="size-3.5" aria-hidden />
+                    </span>
+                    <p className="mt-3 text-sm font-semibold tracking-tight text-foreground">
+                      {feature.label}
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </LandingReveal>
       </div>

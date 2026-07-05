@@ -8,17 +8,24 @@ import {
   DollarSign,
   FlaskConical,
   GitBranch,
+  PiggyBank,
   Route,
-  ScrollText,
   ScanSearch,
+  ScrollText,
   Shield,
+  ShieldAlert,
+  Timer,
+  TrendingUp,
   Users,
+  Zap,
 } from "lucide-react";
 
 export const LANDING_ANCHORS = {
   platform: "platform",
   features: "features",
   developers: "developers",
+  governance: "governance",
+  promptLab: "prompt-lab",
 } as const;
 
 export const HERO_QUICKSTART = `import OpenAI from "openai";
@@ -138,77 +145,185 @@ export type BentoFeature = {
 
 export const BENTO_FEATURES: BentoFeature[] = [
   {
-    title: "Intelligent routing",
-    description: "model: \"auto\" — dashboard Feature Routing Policies pick the model from metadata.feature.",
-    icon: GitBranch,
-    large: true,
-    status: "live",
-  },
-  {
-    title: "Observability",
-    description: "Cost, latency, and error charts with metadata breakdowns across 24h–90d windows.",
-    icon: BarChart3,
-    large: true,
-    status: "live",
-  },
-  {
-    title: "Memory Layer",
-    description: "Persistent, org-scoped context injected at the edge — so agents remember without custom RAG plumbing.",
-    icon: Brain,
-    status: "roadmap",
-  },
-  {
-    title: "MCP Hub",
-    description: "Register and govern Model Context Protocol servers — connect tools and data through one audited layer.",
-    icon: Cable,
-    status: "roadmap",
-  },
-  {
-    title: "Hallucination detection",
-    description: "Catch unsupported claims and factual drift at the edge — score confidence, block or flag responses, and log every decision.",
-    icon: ScanSearch,
-    status: "roadmap",
-  },
-  {
-    title: "Cost governance",
-    description: "Monthly budgets, alert thresholds, hard stops, and fallback models.",
-    icon: DollarSign,
-    status: "live",
-  },
-  {
-    title: "Guardrails",
-    description: "PII, injection, and keyword filters with a full violation audit log.",
-    icon: Shield,
-    status: "live",
-  },
-  {
-    title: "Request logs",
-    description: "Every gateway call — routing reason, retries, rate limits, and optional payloads.",
-    icon: ScrollText,
-    status: "live",
-  },
-  {
-    title: "Playground & Compare",
-    description: "Test prompts in real time and compare 2–6 models side-by-side.",
-    icon: FlaskConical,
-    status: "live",
-  },
-  {
     title: "Multi-provider",
-    description: "Anthropic via OpenAI-shaped API — one SDK for every provider.",
+    description:
+      "Anthropic via OpenAI-shaped API — one SDK for every provider.",
     icon: ArrowLeftRight,
     status: "live",
   },
   {
     title: "Team workspace",
-    description: "Org tenancy with admin and member roles, invites, and scoped access.",
+    description:
+      "Org tenancy with admin and member roles, invites, and scoped access.",
     icon: Users,
+    status: "live",
+  },
+  {
+    title: "Smart Memory",
+    description:
+      "Org-scoped context from connected apps — auto-updated without custom pipelines.",
+    icon: Brain,
+    status: "live",
+  },
+  {
+    title: "MCP Hub",
+    description:
+      "Register and govern Model Context Protocol servers — connect tools through one audited layer.",
+    icon: Cable,
     status: "live",
   },
 ];
 
+export type ReliabilityFeature = {
+  label: string;
+  description: string;
+  icon: LucideIcon;
+};
+
+export const RELIABILITY_FEATURES: ReliabilityFeature[] = [
+  {
+    label: "Retry",
+    description: "Automatic retries on transient provider errors.",
+    icon: Zap,
+  },
+  {
+    label: "Fallback",
+    description: "Fail over to alternate models when primary fails.",
+    icon: GitBranch,
+  },
+  {
+    label: "Timeout",
+    description: "Configurable per-request timeouts at the edge.",
+    icon: Timer,
+  },
+  {
+    label: "Circuit breaker",
+    description: "Stop hammering unhealthy providers automatically.",
+    icon: ShieldAlert,
+  },
+  {
+    label: "Rate limits",
+    description: "Protect upstream quotas and enforce fair usage.",
+    icon: Activity,
+  },
+];
+
+export const INTELLIGENT_ROUTING_EXAMPLE = `await openai.chat.completions.create({
+  model: "auto",  // Axion picks the model
+  messages: [{ role: "user", content: "Summarize this ticket." }],
+  metadata: {
+    feature: "support-bot",  // matches your routing policy
+    env: "production",
+  },
+});`;
+
+export const INTELLIGENT_ROUTING_RULES = [
+  {
+    label: "Pinned model & goal",
+    description: "Lock a model or optimize for cost, latency, or quality.",
+  },
+  {
+    label: "Required capabilities",
+    description: "Route only to models that support vision, tools, etc.",
+  },
+  {
+    label: "Preferred providers",
+    description: "Set provider and model preferences per feature.",
+  },
+  {
+    label: "Input token routing",
+    description: "Pick models based on prompt size and token limits.",
+  },
+] as const;
+
+export type GovernanceFeature = {
+  id: string;
+  title: string;
+  headline: string;
+  description: string;
+  bullets: readonly string[];
+  icon: LucideIcon;
+};
+
+export const GOVERNANCE_FEATURES: GovernanceFeature[] = [
+  {
+    id: "routing",
+    title: "Intelligent Routing",
+    headline: "Feature-based routing rules",
+    description:
+      "Route with model: \"auto\" — policies pick the best model from metadata and request context.",
+    bullets: [
+      "Pinned model, goal, and required capabilities",
+      "Preferred providers and models",
+      "Input token routing",
+    ],
+    icon: GitBranch,
+  },
+  {
+    id: "guardrails",
+    title: "Guardrails",
+    headline: "Safety policies at the edge",
+    description:
+      "Block unsafe input and output before it reaches your users — with a full violation audit log.",
+    bullets: [
+      "PII detection, prompt injection, keyword blocking",
+      "Content moderation and custom regex rules",
+      "Policy simulator and max input tokens",
+    ],
+    icon: Shield,
+  },
+  {
+    id: "hallucination",
+    title: "Hallucination Detection",
+    headline: "Catch unsupported claims",
+    description:
+      "Score response confidence, flag factual drift, and log every decision for review.",
+    bullets: [
+      "Async confidence scoring on sampled responses",
+      "Block or flag low-trust outputs",
+      "Enriches AI Quality Score over time",
+    ],
+    icon: ScanSearch,
+  },
+];
+
+export type PromptLabFeature = {
+  id: string;
+  title: string;
+  description: string;
+  bullets: readonly string[];
+  icon: LucideIcon;
+};
+
+export const PROMPT_LAB_FEATURES: PromptLabFeature[] = [
+  {
+    id: "playground",
+    title: "Playground",
+    description:
+      "Test prompts and models in real time — tune temperature, system prompts, and streaming without writing code.",
+    bullets: [
+      "Live completions with your gateway keys",
+      "All routed models and providers",
+      "Metadata tags on every test run",
+    ],
+    icon: FlaskConical,
+  },
+  {
+    id: "compare",
+    title: "Compare Models",
+    description:
+      "Run the same prompt against 2–6 models side-by-side — compare latency, cost, and output quality instantly.",
+    bullets: [
+      "Side-by-side response panels",
+      "Cost and latency per model",
+      "Pick the best model for each use case",
+    ],
+    icon: BarChart3,
+  },
+];
+
 export const DEV_STATS = [
-  { label: "Minutes to integrate", value: "< 10" },
+  { label: "Seconds", value: "< 30" },
   { label: "API surface", value: "OpenAI-compatible" },
   { label: "Key exposure", value: "Server-side only" },
 ] as const;
@@ -232,7 +347,10 @@ export type AnalyticsShowcaseTabId =
   | "request-analytics"
   | "cost-analytics"
   | "quality-score"
-  | "request-logs";
+  | "request-logs"
+  | "cost-governance"
+  | "cost-forecasting"
+  | "cost-anomaly";
 
 export type AnalyticsShowcaseTab = {
   id: AnalyticsShowcaseTabId;
@@ -271,6 +389,24 @@ export const ANALYTICS_SHOWCASE_TABS: AnalyticsShowcaseTab[] = [
     label: "Request Logs",
     description: "Inspect every gateway call with full context.",
     icon: ScrollText,
+  },
+  {
+    id: "cost-governance",
+    label: "Cost Governance",
+    description: "Monthly budgets, alerts, and over-budget behavior.",
+    icon: PiggyBank,
+  },
+  {
+    id: "cost-forecasting",
+    label: "Cost Forecasting",
+    description: "Project end-of-month spend from current run rate.",
+    icon: TrendingUp,
+  },
+  {
+    id: "cost-anomaly",
+    label: "Anomaly Detection",
+    description: "Spot unusual spend spikes automatically.",
+    icon: ShieldAlert,
   },
 ];
 

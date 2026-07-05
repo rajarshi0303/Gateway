@@ -7,6 +7,7 @@ import {
   BarChart3,
   DollarSign,
   Gauge,
+  PiggyBank,
   ScrollText,
   TrendingUp,
 } from "lucide-react";
@@ -29,6 +30,10 @@ const STAT_ICONS = {
   emerald: TrendingUp,
   indigo: BarChart3,
 } as const;
+
+const SPARKLINE_BAR_HEIGHTS = Array.from({ length: 28 }, (_, i) =>
+  Math.round(10 + Math.sin(i * 0.45) * 7 + 6),
+);
 
 function BrowserChrome({ children }: { children: React.ReactNode }) {
   return (
@@ -65,7 +70,7 @@ function Sparkline({
             i === highlightIndex && "bg-chart-error/80",
             i > 20 && i !== highlightIndex && "bg-brand/40",
           )}
-          style={{ height: `${10 + Math.sin(i * 0.45) * 7 + 6}px` }}
+          style={{ height: `${SPARKLINE_BAR_HEIGHTS[i]}px` }}
         />
       ))}
     </div>
@@ -312,6 +317,162 @@ function QualityScorePanel() {
   );
 }
 
+function CostGovernancePanel() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: "Monthly budget", value: "$2,500", hint: "March 2026" },
+          { label: "Spend to date", value: "$1,842", hint: "73.7% used" },
+          { label: "Alert threshold", value: "80%", hint: "Email at 90%" },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl border border-border/60 bg-background/60 px-4 py-3"
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {item.label}
+            </p>
+            <p className="mt-1 text-xl font-semibold tabular-nums text-foreground">
+              {item.value}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {item.hint}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-border/60 bg-background/60 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-foreground">
+            Budget utilization
+          </p>
+          <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+            Approaching limit
+          </span>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted/60">
+          <div className="h-full w-[73.7%] rounded-full bg-linear-to-r from-brand to-amber-500" />
+        </div>
+        <p className="mt-3 text-[11px] text-muted-foreground">
+          Over-budget behavior: hard stop with fallback model when limit is
+          reached.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function CostForecastingPanel() {
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
+          <p className="text-xs font-semibold text-foreground">
+            Projected end-of-month
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+            $2,418
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Based on 14-day run rate
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/60 bg-background/60 p-4">
+          <p className="text-xs font-semibold text-foreground">
+            vs. budget
+          </p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+            −$82 over
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            Trend-adjusted forecast
+          </p>
+        </div>
+      </div>
+      <div className="rounded-xl border border-border/60 bg-background/60 p-4">
+        <p className="text-xs font-semibold text-foreground">Spend forecast</p>
+        <Sparkline className="mt-4 h-24" />
+        <div className="mt-3 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-brand" />
+            Actual
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-chart-line/60" />
+            Projected
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CostAnomalyPanel() {
+  return (
+    <div className="space-y-3">
+      {[
+        {
+          feature: "support-bot",
+          delta: "+340%",
+          amount: "$186",
+          severity: "critical" as const,
+        },
+        {
+          feature: "onboarding",
+          delta: "+42%",
+          amount: "$28",
+          severity: "warning" as const,
+        },
+      ].map((anomaly) => (
+        <div
+          key={anomaly.feature}
+          className={cn(
+            "rounded-xl border bg-background/60 p-4 transition-colors hover:bg-background/80",
+            anomaly.severity === "critical"
+              ? "border-red-500/25"
+              : "border-amber-500/25",
+          )}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-mono text-xs font-medium text-foreground">
+                {anomaly.feature}
+              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Unusual spend vs. 7-day baseline
+              </p>
+            </div>
+            <div className="text-right">
+              <p
+                className={cn(
+                  "text-sm font-semibold tabular-nums",
+                  anomaly.severity === "critical"
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-amber-600 dark:text-amber-400",
+                )}
+              >
+                {anomaly.delta}
+              </p>
+              <p className="text-[11px] tabular-nums text-muted-foreground">
+                {anomaly.amount} today
+              </p>
+            </div>
+          </div>
+        </div>
+      ))}
+      <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
+          <p className="text-[11px] text-muted-foreground">
+            Daily job detects spend spikes by feature, provider, and model.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RequestLogsPanel() {
   const statusStyles = {
     ok: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -383,7 +544,31 @@ const PANELS: Record<AnalyticsShowcaseTabId, React.ComponentType> = {
   "cost-analytics": CostAnalyticsPanel,
   "quality-score": QualityScorePanel,
   "request-logs": RequestLogsPanel,
+  "cost-governance": CostGovernancePanel,
+  "cost-forecasting": CostForecastingPanel,
+  "cost-anomaly": CostAnomalyPanel,
 };
+
+const ANALYTICS_NAV_GROUPS = [
+  {
+    label: "Observability",
+    tabIds: [
+      "observability",
+      "request-analytics",
+      "cost-analytics",
+      "quality-score",
+      "request-logs",
+    ] as const satisfies readonly AnalyticsShowcaseTabId[],
+  },
+  {
+    label: "Cost control",
+    tabIds: [
+      "cost-governance",
+      "cost-forecasting",
+      "cost-anomaly",
+    ] as const satisfies readonly AnalyticsShowcaseTabId[],
+  },
+] as const;
 
 export function LandingAnalyticsShowcase() {
   const [activeTab, setActiveTab] = useState<AnalyticsShowcaseTabId>(
@@ -413,8 +598,8 @@ export function LandingAnalyticsShowcase() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
               Request logs, latency and failure analytics, metadata tagging, and
-              per-request cost in USD — filter by env, feature, and
-              customer_user_id so your team can operate AI with confidence.
+              per-request cost in USD — plus budgets, forecasting, and anomaly
+              detection to keep spend under control.
             </p>
           </div>
         </LandingReveal>
@@ -422,60 +607,71 @@ export function LandingAnalyticsShowcase() {
         <div className="mt-12 lg:grid lg:grid-cols-[minmax(0,17rem)_1fr] lg:items-start lg:gap-8 xl:gap-10">
           <LandingReveal delay={80}>
             <nav
-              className="flex flex-col gap-1.5"
+              className="flex flex-col gap-4"
               aria-label="Analytics capabilities"
             >
-              {ANALYTICS_SHOWCASE_TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      "group axion-card relative overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-all duration-200",
-                      isActive
-                        ? "border-brand-border/60 bg-brand-subtle/30 shadow-[0_0_24px_-12px_var(--brand-glow)]"
-                        : "border-border/50 bg-card/50 hover:border-brand-border/40 hover:bg-card/70",
-                    )}
-                  >
-                    {isActive ? (
-                      <div
-                        className="pointer-events-none absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand"
-                        aria-hidden
-                      />
-                    ) : null}
-                    <div className="flex items-start gap-3">
-                      <span
+              {ANALYTICS_NAV_GROUPS.map((group) => (
+                <div key={group.label} className="flex flex-col gap-1.5">
+                  <p className="px-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80">
+                    {group.label}
+                  </p>
+                  {group.tabIds.map((tabId) => {
+                    const tab = ANALYTICS_SHOWCASE_TABS.find(
+                      (item) => item.id === tabId,
+                    );
+                    if (!tab) return null;
+                    const isActive = activeTab === tab.id;
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
                         className={cn(
-                          "flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 transition-colors",
+                          "group axion-card relative overflow-hidden rounded-xl border px-4 py-3.5 text-left transition-all duration-200",
                           isActive
-                            ? "bg-brand-subtle text-brand-strong ring-brand-border/40 dark:text-brand"
-                            : "bg-muted/40 text-muted-foreground ring-border/50 group-hover:text-foreground",
+                            ? "border-brand-border/60 bg-brand-subtle/30 shadow-[0_0_24px_-12px_var(--brand-glow)]"
+                            : "border-border/50 bg-card/50 hover:border-brand-border/40 hover:bg-card/70",
                         )}
                       >
-                        <Icon className="size-4" aria-hidden />
-                      </span>
-                      <div className="min-w-0">
-                        <p
-                          className={cn(
-                            "text-sm font-semibold tracking-tight transition-colors",
-                            isActive
-                              ? "text-foreground"
-                              : "text-foreground/90",
-                          )}
-                        >
-                          {tab.label}
-                        </p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                          {tab.description}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+                        {isActive ? (
+                          <div
+                            className="pointer-events-none absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand"
+                            aria-hidden
+                          />
+                        ) : null}
+                        <div className="flex items-start gap-3">
+                          <span
+                            className={cn(
+                              "flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 transition-colors",
+                              isActive
+                                ? "bg-brand-subtle text-brand-strong ring-brand-border/40 dark:text-brand"
+                                : "bg-muted/40 text-muted-foreground ring-border/50 group-hover:text-foreground",
+                            )}
+                          >
+                            <Icon className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0">
+                            <p
+                              className={cn(
+                                "text-sm font-semibold tracking-tight transition-colors",
+                                isActive
+                                  ? "text-foreground"
+                                  : "text-foreground/90",
+                              )}
+                            >
+                              {tab.label}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                              {tab.description}
+                            </p>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
           </LandingReveal>
 
@@ -504,8 +700,8 @@ export function LandingAnalyticsShowcase() {
             </span>
             <span className="hidden h-3 w-px bg-border/60 sm:block" aria-hidden />
             <span className="inline-flex items-center gap-1.5">
-              <DollarSign className="size-3.5 text-brand-strong dark:text-brand" />
-              USD cost per request
+              <PiggyBank className="size-3.5 text-brand-strong dark:text-brand" />
+              Budgets &amp; anomaly alerts
             </span>
           </div>
         </LandingReveal>

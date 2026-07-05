@@ -65,16 +65,12 @@ export function LandingHero() {
             <AxionLogo size="hero" className="max-w-2xl" />
 
             <p className="mt-4 max-w-xl text-xl font-medium tracking-tight text-foreground/90 sm:text-2xl">
-              The control plane for{" "}
-              <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                production AI
-              </span>
+              Build Production AI Application without building AI Infrastructure.
             </p>
 
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              Start with an OpenAI-compatible gateway that routes, governs, and
-              observes every model call — then grow into memory, MCP tooling, and
-              agent infrastructure on the same platform.
+              One platform for model routing, memory, MCP, Security,
+              Observability, and Cost Optimization
             </p>
 
             <LandingCtaGroup className="mt-10 lg:justify-start" />

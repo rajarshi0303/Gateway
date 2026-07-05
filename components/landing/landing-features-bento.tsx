@@ -22,23 +22,22 @@ export function LandingFeaturesBento() {
         <LandingReveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
-              Platform
+              More
             </p>
             <h2
               id="platform-features-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
-              Ship today. Scale into the full stack.
+              Built for teams at scale
             </h2>
             <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              Gateway capabilities live now — memory, MCP, and hallucination
-              detection on the roadmap. Everything in one control plane, not
-              another patchwork of vendors.
+              Multi-provider access, org workspaces, Smart Memory, and MCP Hub —
+              the supporting layer that grows with your AI stack.
             </p>
           </div>
         </LandingReveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {BENTO_FEATURES.map((feature, index) => (
             <LandingReveal
               key={feature.title}
