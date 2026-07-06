@@ -672,6 +672,7 @@
         <a class="nav-link" href="#cost-governance">Cost Governance</a>
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
         <a class="nav-link" href="#cost-insights">AI Cost Insights</a>
+        <a class="nav-link" href="#failure-intelligence">AI Failure Intelligence</a>
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
@@ -1151,6 +1152,26 @@
           </ul>
         </div>
       </section>
+      <!-- AI Failure Intelligence -->
+      <section class="section" id="failure-intelligence">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">AI Failure Intelligence</h3>
+            <p class="section-subtitle">Failures grouped into actionable clusters</p>
+          </div>
+        </div>
+        <p class="feature-description">Instead of raw failed-request counts, groups AI failures into named clusters on <strong>Request Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard</code>) — Rate Limit, Authentication, Timeouts, Token Limit, Hallucinations, Prompt Injection, Content Moderation, and more. Each cluster shows count, affected model/provider, root cause, suggested fix, severity, and trend. <strong>Deterministic and rule-based (no LLM)</strong>; available to all org members.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>Severity-toned cluster cards (info / warning / critical) from <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">request_logs</code> error types + guardrail blocks + high-risk hallucinations</li>
+            <li>Reacts to the analytics range (24h / 7d / 30d / 90d) and provider/model/env/feature filters via TanStack Query</li>
+            <li>Fetches the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/failures</code> BFF route, which proxies the backend <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /failures</code></li>
+          </ul>
+        </div>
+      </section>
       <!-- Hallucination Detection -->
       <section class="section" id="hallucination">
         <div class="section-header">
@@ -1580,6 +1601,7 @@
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/forecast</code></td><td>Latest forecast snapshot <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/periods</code></td><td>Billing history, up to 10 periods <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/insights</code></td><td>AI Cost Insights — proxies backend <code>GET /insights</code> (range + provider/model/env/feature filters)</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/failures</code></td><td>AI Failure Intelligence — proxies backend <code>GET /failures</code> (range + provider/model/env/feature filters)</td></tr>
               <tr><td><span class="method method-post">POST</span></td><td><code>/api/guardrails/simulate</code></td><td>Policy Simulator — run a pasted prompt against the saved guardrail config <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/models</code></td><td>Available models grouped by connected provider + default model</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/organization-settings</code></td><td>Read log_payloads flag</td></tr>

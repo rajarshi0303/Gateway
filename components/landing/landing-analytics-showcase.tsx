@@ -5,27 +5,39 @@ import {
   Activity,
   AlertTriangle,
   ArrowDownRight,
+  ArrowLeftRight,
+  ArrowRight,
   ArrowUpRight,
   BarChart3,
   ChevronRight,
   DollarSign,
   Gauge,
+  Lightbulb,
+  Minus,
   PiggyBank,
   ScrollText,
   Search,
   ShieldAlert,
+  Sparkles,
+  TrendingDown,
   TrendingUp,
+  Trophy,
+  TriangleAlert,
 } from "lucide-react";
 
 import {
   ANALYTICS_SHOWCASE_TABS,
   LANDING_ANCHORS,
   SHOWCASE_BARS,
+  SHOWCASE_COST_INSIGHTS,
+  SHOWCASE_FAILURE_CLUSTERS,
   SHOWCASE_LOG_ROWS,
   SHOWCASE_METADATA_TAGS,
   SHOWCASE_QUALITY_BREAKDOWN,
   SHOWCASE_STATS,
   type AnalyticsShowcaseTabId,
+  type ShowcaseCostInsight,
+  type ShowcaseFailureCluster,
 } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
@@ -68,7 +80,7 @@ function BrowserChrome({
           {description}
         </p>
       </div>
-      <div className="flex min-h-88 flex-col p-4 sm:min-h-96 sm:p-5">
+      <div className="flex min-h-88 flex-col overflow-y-auto p-4 sm:min-h-96 sm:p-5">
         {children}
       </div>
     </div>
@@ -251,6 +263,187 @@ function FilterToolbar() {
   );
 }
 
+const INSIGHT_KIND_ICON = {
+  trend: TrendingUp,
+  comparison: ArrowLeftRight,
+  top_spender: Trophy,
+  anomaly: TriangleAlert,
+  optimization: Lightbulb,
+} as const;
+
+const INSIGHT_SEVERITY_CARD = {
+  info: "border-border/60",
+  warning: "border-amber-300/60 dark:border-amber-900/50",
+  critical: "border-red-300/60 dark:border-red-900/50",
+} as const;
+
+const INSIGHT_SEVERITY_ICON = {
+  info: "bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40",
+  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+  critical: "bg-red-500/10 text-red-600 dark:text-red-400",
+} as const;
+
+const CLUSTER_SEVERITY_CARD = INSIGHT_SEVERITY_CARD;
+const CLUSTER_SEVERITY_ICON = INSIGHT_SEVERITY_ICON;
+
+const CLUSTER_SEVERITY_PILL = {
+  info: "bg-muted text-muted-foreground",
+  warning:
+    "bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-1 ring-amber-300/40",
+  critical: "bg-red-500/10 text-red-700 dark:text-red-400 ring-1 ring-red-300/40",
+} as const;
+
+function ShowcaseInsightCard({ insight }: { insight: ShowcaseCostInsight }) {
+  const Icon = INSIGHT_KIND_ICON[insight.kind];
+  return (
+    <PanelCard
+      className={cn("p-3.5", INSIGHT_SEVERITY_CARD[insight.severity])}
+    >
+      <div className="flex items-start gap-2.5">
+        <span
+          className={cn(
+            "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md",
+            INSIGHT_SEVERITY_ICON[insight.severity],
+          )}
+        >
+          <Icon className="size-3" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold leading-snug text-foreground">
+            {insight.title}
+          </p>
+          <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+            {insight.body}
+          </p>
+        </div>
+      </div>
+    </PanelCard>
+  );
+}
+
+function ShowcaseClusterTrend({
+  cluster,
+}: {
+  cluster: ShowcaseFailureCluster;
+}) {
+  if (cluster.trend === "flat" || cluster.delta_pct == null) {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+        <Minus className="size-2.5" aria-hidden />
+        flat
+      </span>
+    );
+  }
+  const up = cluster.trend === "up";
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 text-[10px] font-medium",
+        up
+          ? "text-red-600 dark:text-red-400"
+          : "text-emerald-600 dark:text-emerald-400",
+      )}
+    >
+      <Icon className="size-2.5" aria-hidden />
+      {Math.abs(cluster.delta_pct)}%
+    </span>
+  );
+}
+
+function ShowcaseClusterCard({ cluster }: { cluster: ShowcaseFailureCluster }) {
+  const affected = cluster.top_model
+    ? `${cluster.top_provider ?? "—"} · ${cluster.top_model}`
+    : cluster.top_provider;
+  const extraModels =
+    cluster.models_affected > 1 ? cluster.models_affected - 1 : 0;
+
+  return (
+    <PanelCard
+      className={cn("p-3.5", CLUSTER_SEVERITY_CARD[cluster.severity])}
+    >
+      <div className="flex items-start gap-2.5">
+        <span
+          className={cn(
+            "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md",
+            CLUSTER_SEVERITY_ICON[cluster.severity],
+          )}
+        >
+          {cluster.severity === "critical" ? (
+            <ShieldAlert className="size-3" aria-hidden />
+          ) : (
+            <TriangleAlert className="size-3" aria-hidden />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-[11px] font-semibold text-foreground">
+              {cluster.title}
+            </p>
+            <span
+              className={cn(
+                "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide",
+                CLUSTER_SEVERITY_PILL[cluster.severity],
+              )}
+            >
+              {cluster.severity}
+            </span>
+          </div>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="text-lg font-semibold tabular-nums text-foreground">
+              {cluster.count}
+            </span>
+            <span className="text-[10px] text-muted-foreground">failures</span>
+            <ShowcaseClusterTrend cluster={cluster} />
+          </div>
+          {affected ? (
+            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+              {affected}
+              {extraModels > 0
+                ? ` (+${extraModels} model${extraModels === 1 ? "" : "s"})`
+                : ""}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-2.5 grid gap-1 border-t border-border/60 pt-2.5 text-[10px]">
+        <p>
+          <span className="font-medium text-foreground">Root cause: </span>
+          <span className="text-muted-foreground">{cluster.root_cause}</span>
+        </p>
+        <p className="flex items-start gap-1">
+          <ArrowRight
+            className="mt-0.5 size-2.5 shrink-0 text-brand-strong"
+            aria-hidden
+          />
+          <span>
+            <span className="font-medium text-foreground">Suggested fix: </span>
+            <span className="text-muted-foreground">{cluster.suggested_fix}</span>
+          </span>
+        </p>
+      </div>
+    </PanelCard>
+  );
+}
+
+function IntelligenceSectionHeader({
+  title,
+  hint,
+}: {
+  title: string;
+  hint: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <Sparkles className="size-3.5 text-brand-strong dark:text-brand" aria-hidden />
+      <div>
+        <p className="text-[11px] font-semibold text-foreground">{title}</p>
+        <p className="text-[10px] text-muted-foreground">{hint}</p>
+      </div>
+    </div>
+  );
+}
+
 function ObservabilityPanel() {
   return (
     <div className="flex h-full flex-col gap-4">
@@ -393,6 +586,17 @@ function RequestAnalyticsPanel() {
           </PanelCard>
         </div>
       </div>
+      <div className="space-y-2.5 border-t border-border/50 pt-3">
+        <IntelligenceSectionHeader
+          title="AI Failure Intelligence"
+          hint="Deterministic clusters with root cause and suggested fix"
+        />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {SHOWCASE_FAILURE_CLUSTERS.map((cluster) => (
+            <ShowcaseClusterCard key={cluster.id} cluster={cluster} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -453,6 +657,17 @@ function CostAnalyticsPanel() {
             </div>
           </PanelCard>
         ))}
+      </div>
+      <div className="space-y-2.5 border-t border-border/50 pt-3">
+        <IntelligenceSectionHeader
+          title="AI Cost Insights"
+          hint="Plain-language callouts from your usage and cost data"
+        />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {SHOWCASE_COST_INSIGHTS.map((insight) => (
+            <ShowcaseInsightCard key={insight.id} insight={insight} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -880,7 +1095,8 @@ export function LandingAnalyticsShowcase() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
               Request logs, latency and failure analytics, metadata tagging, and
-              per-request cost in USD — plus budgets, forecasting, and anomaly
+              per-request cost in USD — plus plain-language AI Cost Insights,
+              actionable failure clusters, budgets, forecasting, and anomaly
               detection to keep spend under control.
             </p>
           </div>
@@ -905,10 +1121,15 @@ export function LandingAnalyticsShowcase() {
         </LandingReveal>
 
         <LandingReveal delay={160} className="mt-8">
-          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center text-[11px] font-medium text-muted-foreground">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-[11px] font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Gauge className="size-3.5 text-brand-strong dark:text-brand" />
               Latency &amp; failure tracking
+            </span>
+            <span className="hidden h-3 w-px bg-border/60 sm:block" aria-hidden />
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="size-3.5 text-brand-strong dark:text-brand" />
+              AI cost insights &amp; failure clusters
             </span>
             <span className="hidden h-3 w-px bg-border/60 sm:block" aria-hidden />
             <span className="inline-flex items-center gap-1.5">

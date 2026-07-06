@@ -353,6 +353,76 @@ export const SHOWCASE_BARS = [
   { label: "other", value: 12 },
 ] as const;
 
+export type ShowcaseCostInsight = {
+  id: string;
+  kind: "trend" | "comparison" | "top_spender" | "anomaly" | "optimization";
+  severity: "info" | "warning" | "critical";
+  title: string;
+  body: string;
+};
+
+/** Static samples for the landing Cost Analytics tab (mirrors CostInsightsPanel). */
+export const SHOWCASE_COST_INSIGHTS: ShowcaseCostInsight[] = [
+  {
+    id: "comparison:search",
+    kind: "comparison",
+    severity: "warning",
+    title: "search requests cost 3.0× more than chat",
+    body: "$486 on search vs $162 on chat this week — review routing or prompt size.",
+  },
+  {
+    id: "top_spender:support-bot",
+    kind: "top_spender",
+    severity: "info",
+    title: "Most expensive feature: support-bot",
+    body: "$540 this week (42% of spend) across gpt-4o-mini and claude-sonnet-4.",
+  },
+];
+
+export type ShowcaseFailureCluster = {
+  id: string;
+  title: string;
+  severity: "info" | "warning" | "critical";
+  count: number;
+  trend: "up" | "down" | "flat";
+  delta_pct: number | null;
+  top_provider: string | null;
+  top_model: string | null;
+  models_affected: number;
+  root_cause: string;
+  suggested_fix: string;
+};
+
+/** Static samples for the landing Request Analytics tab (mirrors FailureIntelligencePanel). */
+export const SHOWCASE_FAILURE_CLUSTERS: ShowcaseFailureCluster[] = [
+  {
+    id: "cluster:rate_limit",
+    title: "Rate Limit Errors",
+    severity: "warning",
+    count: 12,
+    trend: "up",
+    delta_pct: 40,
+    top_provider: "openai",
+    top_model: "gpt-4o-mini",
+    models_affected: 2,
+    root_cause: "Provider request/token-per-minute limit was hit.",
+    suggested_fix: "Raise your TPM/RPM tier or enable fallback routing.",
+  },
+  {
+    id: "cluster:timeout",
+    title: "Upstream Timeouts",
+    severity: "info",
+    count: 8,
+    trend: "down",
+    delta_pct: 15,
+    top_provider: "anthropic",
+    top_model: "claude-sonnet-4",
+    models_affected: 1,
+    root_cause: "The provider did not respond within the configured timeout.",
+    suggested_fix: "Increase the per-request timeout or add a faster fallback model.",
+  },
+];
+
 export type AnalyticsShowcaseTabId =
   | "observability"
   | "request-analytics"
@@ -380,13 +450,15 @@ export const ANALYTICS_SHOWCASE_TABS: AnalyticsShowcaseTab[] = [
   {
     id: "request-analytics",
     label: "Request Analytics",
-    description: "Latency, failures, and rate-limit events over time.",
+    description:
+      "Latency, failures, and rate-limit events — plus AI Failure Intelligence clusters with root cause and suggested fixes.",
     icon: Activity,
   },
   {
     id: "cost-analytics",
     label: "Cost Analytics",
-    description: "Per-request USD cost with metadata breakdowns.",
+    description:
+      "Per-request USD cost with metadata breakdowns and plain-language AI Cost Insights.",
     icon: DollarSign,
   },
   {
