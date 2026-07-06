@@ -19,6 +19,7 @@ import {
 } from "./analytics-charts";
 import { RateLimitPanel } from "./rate-limit-panel";
 import { RateLimitedByProvider } from "./rate-limited-by-provider";
+import { FailureIntelligencePanel } from "./failure-intelligence-panel";
 
 const numberFormatter = new Intl.NumberFormat();
 const compactFormatter = new Intl.NumberFormat(undefined, {
@@ -121,6 +122,8 @@ export function RequestAnalyticsContent({
         <RateLimitedByProvider data={data} />
         <RateLimitPanel data={data} />
       </AnalyticsSection>
+
+      <FailureIntelligencePanel />
 
       <AnalyticsSection
         id="performance"
