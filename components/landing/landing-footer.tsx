@@ -14,7 +14,7 @@ const FOOTER_LINKS = [
 
 export function LandingFooter() {
   return (
-    <footer className="relative border-t border-border/60 bg-card/30 py-10 backdrop-blur-sm sm:py-12">
+    <footer className="landing-footer relative border-t border-border/40 py-10 sm:py-12">
       <div className="landing-container flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />

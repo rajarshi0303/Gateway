@@ -511,7 +511,7 @@ export function LandingGovernanceSafety() {
   return (
     <section
       id={LANDING_ANCHORS.governance}
-      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 py-14 sm:py-20"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="governance-heading"
     >
       <div className="landing-container">

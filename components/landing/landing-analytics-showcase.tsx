@@ -1075,7 +1075,7 @@ export function LandingAnalyticsShowcase() {
   return (
     <section
       id={LANDING_ANCHORS.analytics}
-      className="landing-section border-y border-border/50 bg-linear-to-b from-background via-brand-subtle/10 to-background py-14 dark:via-brand-subtle/5 sm:py-20"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="analytics-heading"
     >
       <div className="landing-container">

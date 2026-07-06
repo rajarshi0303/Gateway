@@ -201,19 +201,10 @@ export function LandingPlatformVision() {
   return (
     <section
       id={LANDING_ANCHORS.platform}
-      className="landing-section relative scroll-mt-20 overflow-hidden py-16 sm:py-24"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="platform-vision-heading"
     >
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_-20%,var(--brand-subtle),transparent)] opacity-60 dark:opacity-40"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-size-[4rem_4rem] mask-[radial-gradient(ellipse_60%_50%_at_50%_50%,black_20%,transparent_100%)] opacity-[0.35]"
-        aria-hidden
-      />
-
-      <div className="relative landing-container">
+      <div className="landing-container">
         <LandingReveal>
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -221,7 +212,7 @@ export function LandingPlatformVision() {
             </p>
             <h2
               id="platform-vision-heading"
-              className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl lg:text-[2.75rem] lg:leading-tight"
+              className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
               Three layers.{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
