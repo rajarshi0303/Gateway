@@ -47,7 +47,7 @@ export function LandingSmartMemory() {
   return (
     <section
       id={LANDING_ANCHORS.smartMemory}
-      className="landing-section scroll-mt-20 border-y border-border/50 bg-card/20 py-14 sm:py-20"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="smart-memory-heading"
     >
       <div className="landing-container">

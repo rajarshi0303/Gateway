@@ -288,19 +288,10 @@ export function LandingProviders() {
   return (
     <section
       id={LANDING_ANCHORS.routing}
-      className="axion-shimmer-top relative overflow-hidden border-y border-border/40 py-14 sm:py-20"
+      className="landing-section scroll-mt-20 py-14 sm:py-20"
       aria-labelledby="providers-heading"
     >
-      <div
-        className="pointer-events-none absolute inset-0 bg-linear-to-b from-background via-brand-subtle/10 to-background dark:via-brand-subtle/5"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-0 axion-grid opacity-35"
-        aria-hidden
-      />
-
-      <div className="relative landing-container">
+      <div className="landing-container">
         <LandingReveal>
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
@@ -309,14 +300,14 @@ export function LandingProviders() {
             </p>
             <h2
               id="providers-heading"
-              className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl lg:text-4xl"
+              className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
               Any model.{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
                 One endpoint.
               </span>
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base sm:leading-7">
+            <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
               Route frontier proprietary and open models through a single
               OpenAI-compatible surface — no SDK rewrite, no vendor lock-in.
             </p>

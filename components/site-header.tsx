@@ -31,7 +31,7 @@ export function SiteHeader({
       className={cn(
         "flex items-center justify-between",
         isLanding
-          ? "fixed inset-x-0 top-0 z-50 h-(--site-header-height) border-b border-border/60 bg-background/85 px-6 backdrop-blur-xl sm:px-10"
+          ? "fixed inset-x-0 top-0 z-50 h-(--site-header-height) border-b border-border/50 bg-background/72 px-6 shadow-[0_1px_0_oklch(1_0_0/40%)] backdrop-blur-2xl backdrop-saturate-150 sm:px-10 dark:bg-background/65 dark:shadow-[0_1px_0_oklch(0.58_0.045_258/12%)]"
           : isApp
             ? "sticky top-0 z-50 h-(--site-header-height) border-b border-border/60 bg-background/85 px-6 backdrop-blur-xl sm:px-10"
             : "relative z-30 px-8 py-6 sm:px-16",

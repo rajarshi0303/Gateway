@@ -3,12 +3,12 @@ import { LandingReveal } from "@/components/landing/landing-reveal";
 
 export function LandingCta() {
   return (
-    <section className="landing-section py-14 sm:py-20">
+    <section className="landing-section scroll-mt-20 py-14 sm:py-20">
       <div className="landing-container">
         <LandingReveal>
-          <div className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl border border-brand-border/40 bg-linear-to-br from-brand-subtle/50 via-card to-card p-8 text-center shadow-lg shadow-brand-glow/10 sm:p-12">
+          <div className="relative mx-auto max-w-3xl overflow-hidden rounded-2xl border border-brand-border/35 bg-card/75 p-8 text-center shadow-2xl shadow-brand-glow/15 backdrop-blur-md sm:p-12 dark:bg-card/55">
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-brand via-brand-strong to-brand/20"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-brand/50 to-transparent"
               aria-hidden
             />
             <h2 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">

@@ -389,6 +389,191 @@
     0 0 40px -10px var(--brand-glow);
 }
 
+/* Landing — premium marketing canvas */
+.landing-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(
+      ellipse 130% 95% at 50% -38%,
+      oklch(0.88 0.07 210 / 52%),
+      transparent 56%
+    ),
+    radial-gradient(
+      ellipse 48% 42% at 94% 6%,
+      oklch(0.92 0.05 230 / 26%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 42% 38% at 3% 68%,
+      oklch(0.93 0.04 200 / 18%),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      oklch(0.994 0.009 232) 0%,
+      var(--background) 38%,
+      oklch(0.984 0.012 252) 100%
+    );
+}
+
+.landing-shell::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    radial-gradient(circle at center, oklch(0.62 0.12 210 / 11%) 1px, transparent 1px),
+    linear-gradient(to right, oklch(0.62 0.12 210 / 3.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.62 0.12 210 / 3.5%) 1px, transparent 1px);
+  background-size:
+    32px 32px,
+    72px 72px,
+    72px 72px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 105% 85% at 50% 18%, black 8%, transparent 78%);
+  opacity: 0.85;
+}
+
+.landing-shell::after {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.028;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.dark .landing-shell {
+  background-color: var(--midnight);
+  background-image:
+    radial-gradient(
+      ellipse 125% 88% at 50% -32%,
+      oklch(0.24 0.095 210 / 42%),
+      transparent 54%
+    ),
+    radial-gradient(
+      ellipse 50% 44% at 96% 10%,
+      oklch(0.18 0.075 230 / 22%),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 2% 74%,
+      oklch(0.14 0.055 258 / 28%),
+      transparent
+    ),
+    linear-gradient(
+      168deg,
+      oklch(0.12 0.028 258) 0%,
+      var(--midnight) 36%,
+      oklch(0.088 0.022 258) 100%
+    );
+}
+
+.dark .landing-shell::before {
+  background-image:
+    radial-gradient(circle at center, oklch(0.74 0.13 195 / 14%) 1px, transparent 1px),
+    linear-gradient(to right, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 105% 85% at 50% 16%, black 6%, transparent 80%);
+  opacity: 0.65;
+}
+
+.dark .landing-shell::after {
+  opacity: 0.045;
+  mix-blend-mode: soft-light;
+}
+
+.landing-backdrop-vignette {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 45%, transparent 42%, oklch(0.14 0.025 258 / 5%) 100%),
+    linear-gradient(to bottom, transparent 88%, oklch(0.14 0.025 258 / 6%) 100%);
+}
+
+.dark .landing-backdrop-vignette {
+  background:
+    radial-gradient(ellipse 88% 58% at 50% 42%, transparent 38%, oklch(0.04 0.02 258 / 55%) 100%),
+    linear-gradient(to bottom, transparent 86%, oklch(0.04 0.018 258 / 70%) 100%);
+}
+
+.landing-backdrop-beam {
+  pointer-events: none;
+  position: fixed;
+  top: -12%;
+  left: 50%;
+  z-index: -1;
+  height: min(72vh, 44rem);
+  width: min(92vw, 52rem);
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 42% 38% at 50% 0%,
+    oklch(0.62 0.14 210 / 16%),
+    transparent 72%
+  );
+  filter: blur(1px);
+}
+
+.dark .landing-backdrop-beam {
+  background: radial-gradient(
+    ellipse 44% 40% at 50% 0%,
+    oklch(0.74 0.13 195 / 14%),
+    transparent 70%
+  );
+}
+
+.landing-backdrop-orb {
+  pointer-events: none;
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(80px);
+  z-index: -1;
+}
+
+.landing-hero-spotlight {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  top: -4rem;
+  height: 26rem;
+  background: radial-gradient(
+    ellipse 58% 52% at 50% 0%,
+    oklch(0.62 0.14 210 / 14%),
+    transparent 72%
+  );
+}
+
+.dark .landing-hero-spotlight {
+  background: radial-gradient(
+    ellipse 60% 54% at 50% 0%,
+    oklch(0.74 0.13 195 / 12%),
+    transparent 70%
+  );
+}
+
+.landing-footer {
+  background: linear-gradient(
+    to bottom,
+    oklch(0.14 0.025 258 / 2%),
+    transparent 28%
+  );
+}
+
+.dark .landing-footer {
+  background: linear-gradient(
+    to bottom,
+    oklch(0.05 0.02 258 / 35%),
+    transparent 32%
+  );
+}
+
 /* Landing page — anchor scroll offset for fixed header */
 .landing-section {
   scroll-margin-top: var(--site-header-height);

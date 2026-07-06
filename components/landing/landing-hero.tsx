@@ -6,10 +6,11 @@ export function LandingHero() {
   return (
     <section
       id="hero"
-      className="landing-section scroll-mt-20 pb-12 pt-8 sm:pb-20 sm:pt-12"
+      className="landing-section relative scroll-mt-20 overflow-hidden pb-12 pt-8 sm:pb-20 sm:pt-12"
       aria-labelledby="hero-heading"
     >
-      <div className="landing-container">
+      <div className="landing-hero-spotlight" aria-hidden />
+      <div className="landing-container relative">
         <LandingReveal>
           <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
             <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-border/70 bg-card/80 px-4 py-1.5 text-xs font-medium text-brand-strong shadow-sm shadow-brand-glow/20 backdrop-blur-md">
