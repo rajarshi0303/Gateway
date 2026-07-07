@@ -12,6 +12,7 @@ import {
   ChevronRight,
   DollarSign,
   Gauge,
+  Layers,
   Lightbulb,
   Minus,
   PiggyBank,
@@ -19,6 +20,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Tag,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -33,11 +35,14 @@ import {
   SHOWCASE_FAILURE_CLUSTERS,
   SHOWCASE_LOG_ROWS,
   SHOWCASE_METADATA_TAGS,
+  SHOWCASE_PROMPT_LEADERBOARDS,
+  SHOWCASE_PROMPT_ROWS,
   SHOWCASE_QUALITY_BREAKDOWN,
   SHOWCASE_STATS,
   type AnalyticsShowcaseTabId,
   type ShowcaseCostInsight,
   type ShowcaseFailureCluster,
+  type ShowcasePromptTrend,
 } from "@/components/landing/landing-data";
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
@@ -601,6 +606,45 @@ function RequestAnalyticsPanel() {
   );
 }
 
+function PromptUsageTrend({
+  trend,
+  trendPct,
+}: {
+  trend: ShowcasePromptTrend;
+  trendPct: number | null;
+}) {
+  if (trend === "new") {
+    return (
+      <span className="inline-flex items-center rounded-full bg-brand-subtle px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-strong ring-1 ring-brand-border/40">
+        new
+      </span>
+    );
+  }
+  if (trend === "flat" || trendPct == null) {
+    return (
+      <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+        <Minus className="size-2.5" aria-hidden />
+        flat
+      </span>
+    );
+  }
+  const up = trend === "up";
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 text-[10px] font-medium",
+        up
+          ? "text-emerald-600 dark:text-emerald-400"
+          : "text-red-600 dark:text-red-400",
+      )}
+    >
+      <Icon className="size-2.5" aria-hidden />
+      {trendPct}%
+    </span>
+  );
+}
+
 function CostAnalyticsPanel() {
   const total = SHOWCASE_BARS.reduce((sum, bar) => sum + bar.value, 0);
   return (
@@ -668,6 +712,126 @@ function CostAnalyticsPanel() {
             <ShowcaseInsightCard key={insight.id} insight={insight} />
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function PromptAnalyticsPanel() {
+  return (
+    <div className="flex h-full flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
+        <span className="inline-flex items-center gap-1.5 rounded-md bg-background/80 px-2 py-1 text-[10px] font-medium text-foreground">
+          Last 7 days
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+          <span className="text-foreground/70">env</span>
+          <span className="text-muted-foreground/50">=</span>
+          <span>production</span>
+        </span>
+        <span className="inline-flex items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] text-violet-700 dark:text-violet-300">
+          <span className="text-foreground/70">prompt_name</span>
+          <span className="text-muted-foreground/50">·</span>
+          <span>prompt_version</span>
+        </span>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { label: "Total requests", value: "48,214", hint: "▲ 12% vs previous period", icon: Activity, tone: "emerald" as const },
+          { label: "Prompt tag coverage", value: "76%", hint: "36,642 tagged · 11,572 untagged", icon: Tag, tone: "violet" as const },
+          { label: "Tracked prompts", value: "24", hint: "Distinct prompt_name tags", icon: Layers, tone: "sky" as const },
+        ].map((item) => (
+          <PanelCard key={item.label} className="flex items-center gap-3 px-4 py-3">
+            <span
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-lg ring-1",
+                item.tone === "emerald" && "bg-emerald-500/10 text-emerald-600 ring-emerald-500/20 dark:text-emerald-400",
+                item.tone === "violet" && "bg-violet-500/10 text-violet-600 ring-violet-500/20 dark:text-violet-400",
+                item.tone === "sky" && "bg-sky-500/10 text-sky-600 ring-sky-500/20 dark:text-sky-400",
+              )}
+            >
+              <item.icon className="size-3.5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {item.label}
+              </p>
+              <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
+                {item.value}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{item.hint}</p>
+            </div>
+          </PanelCard>
+        ))}
+      </div>
+
+      <PanelCard className="overflow-hidden p-0">
+        <div className="border-b border-border/60 bg-muted/15 px-3 py-2">
+          <PanelLabel
+            title="Prompt performance"
+            hint="Grouped by metadata.prompt_name · click a row for version drilldown"
+          />
+        </div>
+        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,0.5fr)_minmax(0,0.55fr)_minmax(0,0.55fr)_minmax(0,0.65fr)] gap-2 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
+          <span>Prompt</span>
+          <span className="text-right">Usage</span>
+          <span className="text-right">Avg cost</span>
+          <span className="text-right">Latency</span>
+          <span className="text-right">Quality</span>
+          <span className="text-right">Success</span>
+          <span className="text-right">Failure</span>
+          <span className="text-right">Hallucination</span>
+        </div>
+        <div className="divide-y divide-border/50">
+          {SHOWCASE_PROMPT_ROWS.map((row, index) => (
+            <div
+              key={row.name}
+              className={cn(
+                "group grid gap-2 px-3 py-2.5 text-[11px] transition-colors sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,0.7fr)_minmax(0,0.7fr)_minmax(0,0.5fr)_minmax(0,0.55fr)_minmax(0,0.55fr)_minmax(0,0.65fr)]",
+                index === 0 ? "bg-brand-subtle/20" : "hover:bg-muted/20",
+              )}
+            >
+              <span className="truncate font-medium text-foreground">{row.name}</span>
+              <span className="inline-flex items-center justify-end gap-1.5 tabular-nums text-foreground sm:justify-end">
+                {row.usage.toLocaleString()}
+                <PromptUsageTrend trend={row.trend} trendPct={row.trend_pct} />
+              </span>
+              <span className="text-right tabular-nums text-muted-foreground">{row.avg_cost}</span>
+              <span className="text-right tabular-nums text-muted-foreground">{row.avg_latency}</span>
+              <span className="text-right tabular-nums text-foreground">{row.quality}</span>
+              <span className="text-right tabular-nums text-emerald-600 dark:text-emerald-400">{row.success}</span>
+              <span className="text-right tabular-nums text-muted-foreground">{row.failure}</span>
+              <span className="text-right tabular-nums text-muted-foreground">{row.hallucination}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center justify-between border-t border-border/60 bg-muted/15 px-3 py-2 text-[10px] text-muted-foreground">
+          <span>4 prompts tracked in this window</span>
+          <span className="inline-flex items-center gap-1">
+            <ChevronRight className="size-3" aria-hidden />
+            Version drilldown on click
+          </span>
+        </div>
+      </PanelCard>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {SHOWCASE_PROMPT_LEADERBOARDS.map((board) => (
+          <PanelCard key={board.title}>
+            <PanelLabel title={board.title} />
+            <ol className="space-y-1.5">
+              {board.rows.map((row, index) => (
+                <li key={row.name} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-4 shrink-0 text-right tabular-nums text-muted-foreground/70">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-foreground">{row.name}</span>
+                  <span className="shrink-0 tabular-nums font-medium text-foreground">{row.value}</span>
+                </li>
+              ))}
+            </ol>
+          </PanelCard>
+        ))}
       </div>
     </div>
   );
@@ -1019,6 +1183,7 @@ const PANELS: Record<AnalyticsShowcaseTabId, React.ComponentType> = {
   observability: ObservabilityPanel,
   "request-analytics": RequestAnalyticsPanel,
   "cost-analytics": CostAnalyticsPanel,
+  "prompt-analytics": PromptAnalyticsPanel,
   "quality-score": QualityScorePanel,
   "request-logs": RequestLogsPanel,
   "cost-governance": CostGovernancePanel,
@@ -1095,9 +1260,10 @@ export function LandingAnalyticsShowcase() {
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
               Request logs, latency and failure analytics, metadata tagging, and
-              per-request cost in USD — plus plain-language AI Cost Insights,
-              actionable failure clusters, budgets, forecasting, and anomaly
-              detection to keep spend under control.
+              per-request cost in USD — plus Prompt Analytics by prompt_name /
+              prompt_version, plain-language AI Cost Insights, actionable failure
+              clusters, budgets, forecasting, and anomaly detection to keep spend
+              under control.
             </p>
           </div>
         </LandingReveal>
@@ -1130,6 +1296,11 @@ export function LandingAnalyticsShowcase() {
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-brand-strong dark:text-brand" />
               AI cost insights &amp; failure clusters
+            </span>
+            <span className="hidden h-3 w-px bg-border/60 sm:block" aria-hidden />
+            <span className="inline-flex items-center gap-1.5">
+              <Layers className="size-3.5 text-brand-strong dark:text-brand" />
+              Prompt-level analytics
             </span>
             <span className="hidden h-3 w-px bg-border/60 sm:block" aria-hidden />
             <span className="inline-flex items-center gap-1.5">

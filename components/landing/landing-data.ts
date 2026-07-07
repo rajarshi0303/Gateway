@@ -10,6 +10,7 @@ import {
   PiggyBank,
   Route,
   ScanSearch,
+  Layers,
   ScrollText,
   Shield,
   ShieldAlert,
@@ -427,6 +428,7 @@ export type AnalyticsShowcaseTabId =
   | "observability"
   | "request-analytics"
   | "cost-analytics"
+  | "prompt-analytics"
   | "quality-score"
   | "request-logs"
   | "cost-governance"
@@ -460,6 +462,13 @@ export const ANALYTICS_SHOWCASE_TABS: AnalyticsShowcaseTab[] = [
     description:
       "Per-request USD cost with metadata breakdowns and plain-language AI Cost Insights.",
     icon: DollarSign,
+  },
+  {
+    id: "prompt-analytics",
+    label: "Prompt Analytics",
+    description:
+      "Usage, cost, quality, and reliability grouped by prompt_name and prompt_version metadata tags.",
+    icon: Layers,
   },
   {
     id: "quality-score",
@@ -544,6 +553,86 @@ export const SHOWCASE_METADATA_TAGS = [
   { key: "env", value: "production" },
   { key: "feature", value: "support-bot" },
   { key: "customer_user_id", value: "usr_8f2k…" },
+] as const;
+
+export type ShowcasePromptTrend = "up" | "down" | "flat" | "new";
+
+export const SHOWCASE_PROMPT_ROWS = [
+  {
+    name: "Customer Support Bot",
+    usage: 18420,
+    trend: "up" as ShowcasePromptTrend,
+    trend_pct: 12,
+    avg_cost: "$0.0024",
+    avg_latency: "612ms",
+    quality: 91,
+    success: "99.2%",
+    failure: "0.8%",
+    hallucination: "0.3%",
+  },
+  {
+    name: "Onboarding Assistant",
+    usage: 9210,
+    trend: "down" as ShowcasePromptTrend,
+    trend_pct: 4,
+    avg_cost: "$0.0081",
+    avg_latency: "1.2s",
+    quality: 84,
+    success: "98.6%",
+    failure: "1.4%",
+    hallucination: "0.6%",
+  },
+  {
+    name: "Search Summarizer",
+    usage: 4380,
+    trend: "new" as ShowcasePromptTrend,
+    trend_pct: null,
+    avg_cost: "$0.0019",
+    avg_latency: "488ms",
+    quality: 78,
+    success: "97.1%",
+    failure: "2.9%",
+    hallucination: "1.1%",
+  },
+  {
+    name: "Ticket Classifier",
+    usage: 2150,
+    trend: "flat" as ShowcasePromptTrend,
+    trend_pct: null,
+    avg_cost: "$0.0008",
+    avg_latency: "320ms",
+    quality: 88,
+    success: "99.5%",
+    failure: "0.5%",
+    hallucination: "0.1%",
+  },
+] as const;
+
+export const SHOWCASE_PROMPT_LEADERBOARDS = [
+  {
+    title: "Most used",
+    rows: [
+      { name: "Customer Support Bot", value: "18,420" },
+      { name: "Onboarding Assistant", value: "9,210" },
+      { name: "Search Summarizer", value: "4,380" },
+    ],
+  },
+  {
+    title: "Slowest",
+    rows: [
+      { name: "Onboarding Assistant", value: "1.2s" },
+      { name: "Customer Support Bot", value: "612ms" },
+      { name: "Search Summarizer", value: "488ms" },
+    ],
+  },
+  {
+    title: "Highest failure rate",
+    rows: [
+      { name: "Search Summarizer", value: "2.9%" },
+      { name: "Onboarding Assistant", value: "1.4%" },
+      { name: "Customer Support Bot", value: "0.8%" },
+    ],
+  },
 ] as const;
 
 export type ProviderShowcaseId =
