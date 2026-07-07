@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, DollarSign, Gauge, LayoutGrid } from "lucide-react";
+import {
+  Activity,
+  DollarSign,
+  Gauge,
+  LayoutGrid,
+  MessageSquareText,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -19,6 +25,11 @@ const NAV_ITEMS = [
     href: "/dashboard/cost",
     label: "Cost Analytics",
     icon: DollarSign,
+  },
+  {
+    href: "/dashboard/prompt-analytics",
+    label: "Prompt Analytics",
+    icon: MessageSquareText,
   },
   {
     href: "/dashboard/quality",
@@ -48,7 +59,8 @@ export function AnalyticsNavToolbar({
 
   const stackedWithFilters =
     pathname === "/dashboard" ||
-    pathname.startsWith("/dashboard/cost");
+    pathname.startsWith("/dashboard/cost") ||
+    pathname.startsWith("/dashboard/prompt-analytics");
 
   return (
     <DashboardFilterToolbarShell

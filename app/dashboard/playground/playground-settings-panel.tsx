@@ -808,8 +808,10 @@ export function PlaygroundSettingsPanel({
               <p className="text-[11px] text-muted-foreground">
                 Tags stored on the request log for filtering and attribution. Choose{" "}
                 <span className="font-mono">env</span>,{" "}
-                <span className="font-mono">feature</span>, or{" "}
-                <span className="font-mono">customer_user_id</span>.
+                <span className="font-mono">feature</span>,{" "}
+                <span className="font-mono">customer_user_id</span>,{" "}
+                <span className="font-mono">prompt_name</span>, or{" "}
+                <span className="font-mono">prompt_version</span>.
               </p>
               {metadataTags.map((tag, i) => {
                 const usedKeys = new Set(

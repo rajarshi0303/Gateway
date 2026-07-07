@@ -223,15 +223,16 @@ export const FEATURE_GUIDES: Record<string, FeatureGuide> = {
     ],
   },
   metadata: {
-    what: "Send any OpenAI-style metadata object; the gateway persists three supported keys — env, feature, customer_user_id — on the log row (and forwards the original metadata to OpenAI when applicable) for filtering and cost attribution.",
+    what: "Send any OpenAI-style metadata object; the gateway persists five supported keys — env, feature, customer_user_id, prompt_name, prompt_version — on the log row for filtering, cost attribution, and Prompt Analytics.",
     does: [
-      "Persists only env, feature, and customer_user_id; any other keys are accepted but ignored for storage.",
+      "Persists only env, feature, customer_user_id, prompt_name, and prompt_version; any other keys are accepted but ignored for storage.",
       "Powers dashboard analytics filters (env, feature, customer_user_id).",
-      "Forwards your original metadata to OpenAI on OpenAI chat routes; stored on logs only for Anthropic unless using provider_options.anthropic.metadata.",
+      "Treats prompt_name and prompt_version as platform-only Prompt Analytics tags: stored on the log but stripped from the body before forwarding, so they never reach the provider.",
     ],
     how: [
-      "Add a metadata object to chat.completions.create (env, feature, customer_user_id).",
+      "Add a metadata object to chat.completions.create (env, feature, customer_user_id, prompt_name, prompt_version).",
       "Use a stable, unique value for customer_user_id (DB id, UUID, Clerk/Auth0/Firebase id) — not a name or email.",
+      "prompt_name is free text (may contain spaces, e.g. \"Customer Support Bot\") and prompt_version is a short string (e.g. \"v2\").",
       "Keep keys ≤ 64 characters and values ≤ 512 characters; filter by these tags on the Dashboard and Request Logs pages.",
     ],
   },
