@@ -5,25 +5,31 @@ import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   ChevronDown,
+  ChevronRight,
   ChevronsUpDown,
   ChevronUp,
   Clock,
   Coins,
   Layers,
+  MessageSquareText,
   Minus,
   ScanSearch,
+  Search,
   Sparkles,
   Tag,
   TrendingDown,
   TrendingUp,
   Trophy,
   TriangleAlert,
+  X,
 } from "lucide-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type { AnalyticsFilters } from "@/components/dashboard/analytics-filter-toolbar";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -71,6 +77,20 @@ async function fetchPromptAnalytics(
   return parsed.data.data;
 }
 
+// ── Table primitives (aligned with governance / spend-insights tables) ────────
+
+const promptTableHeadClass =
+  "h-11 px-4 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-5 last:pr-5";
+
+const promptTableCellClass =
+  "px-4 py-3.5 align-middle first:pl-5 last:pr-5";
+
+const dialogTableHeadClass =
+  "h-9 px-2.5 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground first:pl-3 last:pr-3";
+
+const dialogTableCellClass =
+  "px-2.5 py-2.5 align-middle text-xs first:pl-3 last:pr-3";
+
 // ── Formatting ─────────────────────────────────────────────────────────────
 
 const numberFormatter = new Intl.NumberFormat();
@@ -94,6 +114,53 @@ function formatAvgCost(value: number | null): string {
   return value == null ? "N/A" : formatCostUsd(value);
 }
 
+type RateTone = "success" | "warning" | "danger" | "neutral";
+
+function rateTone(
+  value: number | null,
+  kind: "success" | "failure" | "hallucination",
+): RateTone {
+  if (value == null) return "neutral";
+  if (kind === "success") {
+    if (value >= 95) return "success";
+    if (value >= 80) return "warning";
+    return "danger";
+  }
+  if (value >= 10) return "danger";
+  if (value >= 3) return "warning";
+  return "neutral";
+}
+
+const RATE_TONE_CLASS: Record<RateTone, string> = {
+  success:
+    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
+  warning:
+    "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
+  danger: "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400",
+  neutral: "bg-muted/60 text-muted-foreground ring-border/40",
+};
+
+function RatePill({
+  value,
+  kind,
+}: {
+  value: number | null;
+  kind: "success" | "failure" | "hallucination";
+}) {
+  const label = formatRate(value);
+  const tone = rateTone(value, kind);
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-[2.75rem] items-center justify-center rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums ring-1 ring-inset",
+        RATE_TONE_CLASS[tone],
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 // ── Usage trend badge ────────────────────────────────────────────────────────
 // Follows the house convention: up = green ↑, down = red ↓ (with |pct|%),
 // flat = neutral, new = "new" badge (no percentage).
@@ -106,14 +173,14 @@ function UsageTrend({
 }) {
   if (trend === "new") {
     return (
-      <span className="inline-flex items-center rounded-full bg-brand-subtle px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-strong ring-1 ring-brand-border/40">
+      <Badge className="h-5 rounded-md border-brand-border/50 bg-brand-subtle px-1.5 text-[10px] font-semibold uppercase tracking-wide text-brand-strong shadow-none">
         new
-      </span>
+      </Badge>
     );
   }
   if (trend === "flat" || trendPct == null) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+      <span className="inline-flex items-center gap-1 rounded-md bg-muted/50 px-1.5 py-0.5 text-[11px] text-muted-foreground ring-1 ring-border/40">
         <Minus className="size-3" /> flat
       </span>
     );
@@ -121,10 +188,15 @@ function UsageTrend({
   const up = trend === "up";
   const Icon = up ? TrendingUp : TrendingDown;
   const tone = up
-    ? "text-emerald-600 dark:text-emerald-400"
-    : "text-red-600 dark:text-red-400";
+    ? "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400"
+    : "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400";
   return (
-    <span className={cn("inline-flex items-center gap-1 text-xs font-medium", tone)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums ring-1 ring-inset",
+        tone,
+      )}
+    >
       <Icon className="size-3" />
       {Math.abs(trendPct)}%
     </span>
@@ -158,8 +230,14 @@ const COLUMNS: Column[] = [
     label: "Prompt",
     align: "left",
     render: (r) => (
-      <span className="font-medium text-foreground" title={r.name}>
-        {r.name}
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-brand-strong"
+          title={r.name}
+        >
+          {r.name}
+        </span>
+        <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-brand-strong/70" />
       </span>
     ),
   },
@@ -169,7 +247,7 @@ const COLUMNS: Column[] = [
     align: "right",
     render: (r) => (
       <span className="inline-flex items-center justify-end gap-2">
-        <span className="tabular-nums text-foreground">
+        <span className="text-sm font-medium tabular-nums text-foreground">
           {numberFormatter.format(r.usage)}
         </span>
         <UsageTrend trend={r.trend} trendPct={r.trend_pct} />
@@ -180,14 +258,20 @@ const COLUMNS: Column[] = [
     key: "avg_cost",
     label: "Avg Cost",
     align: "right",
-    render: (r) => <span className="tabular-nums">{formatAvgCost(r.avg_cost)}</span>,
+    render: (r) => (
+      <span className="text-sm tabular-nums text-foreground">
+        {formatAvgCost(r.avg_cost)}
+      </span>
+    ),
   },
   {
     key: "avg_latency_ms",
     label: "Avg Latency",
     align: "right",
     render: (r) => (
-      <span className="tabular-nums">{formatLatency(r.avg_latency_ms)}</span>
+      <span className="text-sm tabular-nums text-muted-foreground">
+        {formatLatency(r.avg_latency_ms)}
+      </span>
     ),
   },
   {
@@ -195,27 +279,29 @@ const COLUMNS: Column[] = [
     label: "Quality",
     align: "right",
     render: (r) => (
-      <span className="tabular-nums">{formatQuality(r.quality_score)}</span>
+      <span className="text-sm font-medium tabular-nums text-foreground">
+        {formatQuality(r.quality_score)}
+      </span>
     ),
   },
   {
     key: "success_rate",
     label: "Success",
     align: "right",
-    render: (r) => <span className="tabular-nums">{formatRate(r.success_rate)}</span>,
+    render: (r) => <RatePill value={r.success_rate} kind="success" />,
   },
   {
     key: "failure_rate",
     label: "Failure",
     align: "right",
-    render: (r) => <span className="tabular-nums">{formatRate(r.failure_rate)}</span>,
+    render: (r) => <RatePill value={r.failure_rate} kind="failure" />,
   },
   {
     key: "hallucination_rate",
     label: "Hallucination",
     align: "right",
     render: (r) => (
-      <span className="tabular-nums">{formatRate(r.hallucination_rate)}</span>
+      <RatePill value={r.hallucination_rate} kind="hallucination" />
     ),
   },
 ];
@@ -264,10 +350,17 @@ function PromptTable({
 }) {
   const [sortKey, setSortKey] = useState<SortKey>("usage");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return prompts;
+    return prompts.filter((p) => p.name.toLowerCase().includes(q));
+  }, [prompts, search]);
 
   const rows = useMemo(
-    () => sortRows(prompts, sortKey, sortDir),
-    [prompts, sortKey, sortDir],
+    () => sortRows(filtered, sortKey, sortDir),
+    [filtered, sortKey, sortDir],
   );
 
   function toggleSort(key: SortKey) {
@@ -275,76 +368,129 @@ function PromptTable({
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(key);
-      // Names default to A→Z; metrics default to highest-first.
       setSortDir(key === "name" ? "asc" : "desc");
     }
   }
 
   return (
-    <Card className="gap-0 overflow-hidden py-0 shadow-sm">
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              {COLUMNS.map((col) => {
-                const active = col.key === sortKey;
-                return (
-                  <TableHead
-                    key={col.key}
-                    className={cn(
-                      "h-9 text-[11px] uppercase tracking-wide text-muted-foreground",
-                      col.align === "right" && "text-right",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleSort(col.key)}
+    <Card className="axion-card gap-0 overflow-hidden border-border/60 py-0 shadow-sm">
+      <CardContent className="flex flex-col gap-0 p-0">
+        <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40">
+              <MessageSquareText className="size-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                All prompts
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {numberFormatter.format(prompts.length)} tracked · click a row to
+                compare versions
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filter prompts…"
+              className="h-8 bg-background/80 pl-8 pr-8 text-xs"
+              aria-label="Filter prompts"
+            />
+            {search ? (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                aria-label="Clear filter"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <Search className="size-4 text-muted-foreground/60" />
+            <p className="text-sm font-medium text-foreground">
+              No prompts match &ldquo;{search.trim()}&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="text-xs font-medium text-brand-strong transition-colors hover:text-brand-strong/80"
+            >
+              Clear filter
+            </button>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border/60 hover:bg-transparent">
+                {COLUMNS.map((col) => {
+                  const active = col.key === sortKey;
+                  return (
+                    <TableHead
+                      key={col.key}
                       className={cn(
-                        "inline-flex items-center gap-1 transition-colors hover:text-foreground",
-                        col.align === "right" && "flex-row-reverse",
-                        active && "text-foreground",
+                        promptTableHeadClass,
+                        col.align === "right" && "text-right",
                       )}
                     >
-                      {col.label}
-                      <SortIcon active={active} dir={sortDir} />
-                    </button>
-                  </TableHead>
-                );
-              })}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow
-                key={row.name}
-                role="button"
-                tabIndex={0}
-                onClick={() => onSelect(row.name)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelect(row.name);
-                  }
-                }}
-                className="cursor-pointer"
-                title="View version breakdown"
-              >
-                {COLUMNS.map((col) => (
-                  <TableCell
-                    key={col.key}
-                    className={cn(
-                      "text-xs",
-                      col.align === "right" && "text-right",
-                      col.key === "name" && "max-w-[16rem] truncate",
-                    )}
-                  >
-                    {col.render(row)}
-                  </TableCell>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => toggleSort(col.key)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:text-foreground",
+                          col.align === "right" && "flex-row-reverse",
+                          active && "text-foreground",
+                        )}
+                      >
+                        {col.label}
+                        <SortIcon active={active} dir={sortDir} />
+                      </button>
+                    </TableHead>
+                  );
+                })}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow
+                  key={row.name}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onSelect(row.name)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelect(row.name);
+                    }
+                  }}
+                  className="group cursor-pointer border-border/40 transition-colors hover:bg-brand-subtle/30 focus-visible:bg-brand-subtle/40 focus-visible:outline-none"
+                  title="View version breakdown"
+                >
+                  {COLUMNS.map((col) => (
+                    <TableCell
+                      key={col.key}
+                      className={cn(
+                        promptTableCellClass,
+                        col.align === "right" && "text-right",
+                        col.key === "name" && "max-w-[18rem]",
+                      )}
+                    >
+                      {col.render(row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </CardContent>
     </Card>
   );
@@ -354,6 +500,7 @@ function PromptTable({
 
 type Leaderboard = {
   title: string;
+  subtitle: string;
   icon: LucideIcon;
   iconClassName: string;
   rows: PromptMetrics[];
@@ -361,40 +508,93 @@ type Leaderboard = {
   metric: (row: PromptMetrics) => string;
 };
 
-function LeaderboardCard({ board }: { board: Leaderboard }) {
+const RANK_CLASS: Record<number, string> = {
+  0: "bg-brand-subtle/80 text-brand-strong font-semibold",
+  1: "bg-muted/80 text-foreground font-medium",
+  2: "bg-muted/50 text-muted-foreground font-medium",
+};
+
+function LeaderboardCard({
+  board,
+  onSelect,
+}: {
+  board: Leaderboard;
+  onSelect?: (name: string) => void;
+}) {
   const Icon = board.icon;
   return (
-    <Card className="gap-0 py-0 shadow-sm">
-      <CardContent className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-2">
-          <div
-            className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-md",
-              board.iconClassName,
-            )}
-          >
-            <Icon className="size-3.5" />
+    <Card className="axion-card group/card gap-0 border-border/60 py-0 shadow-sm transition-shadow hover:shadow-md">
+      <CardContent className="flex flex-col gap-0 p-0">
+        <div className="flex items-start justify-between gap-3 border-b border-border/60 px-4 py-3.5">
+          <div className="flex min-w-0 items-start gap-2">
+            <div
+              className={cn(
+                "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ring-1 ring-inset ring-black/5 dark:ring-white/10",
+                board.iconClassName,
+              )}
+            >
+              <Icon className="size-3.5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground">
+                {board.title}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                {board.subtitle}
+              </p>
+            </div>
           </div>
-          <p className="text-sm font-semibold text-foreground">{board.title}</p>
+          {board.rows[0] ? (
+            <div className="flex shrink-0 flex-col items-end gap-0.5">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Top
+              </span>
+              <span className="text-sm font-bold tabular-nums leading-none text-foreground">
+                {board.metric(board.rows[0])}
+              </span>
+            </div>
+          ) : null}
         </div>
+
         {board.rows.length === 0 ? (
-          <p className="py-2 text-xs text-muted-foreground">No data yet.</p>
+          <p className="px-4 py-6 text-center text-xs text-muted-foreground">
+            No data yet.
+          </p>
         ) : (
-          <ol className="flex flex-col gap-1.5">
+          <ol className="flex flex-col divide-y divide-border/40">
             {board.rows.map((row, i) => (
-              <li
-                key={row.name}
-                className="flex items-center gap-2 text-xs"
-              >
-                <span className="w-4 shrink-0 text-right tabular-nums text-muted-foreground/70">
-                  {i + 1}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-foreground" title={row.name}>
-                  {row.name}
-                </span>
-                <span className="shrink-0 tabular-nums font-medium text-foreground">
-                  {board.metric(row)}
-                </span>
+              <li key={row.name}>
+                <button
+                  type="button"
+                  onClick={() => onSelect?.(row.name)}
+                  disabled={!onSelect}
+                  className={cn(
+                    "flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors",
+                    onSelect &&
+                      "cursor-pointer hover:bg-brand-subtle/30 focus-visible:bg-brand-subtle/40 focus-visible:outline-none",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] tabular-nums",
+                      RANK_CLASS[i] ?? "text-muted-foreground",
+                    )}
+                  >
+                    {i + 1}
+                  </span>
+                  <span
+                    className="min-w-0 flex-1 truncate text-xs text-foreground transition-colors group-hover/card:text-brand-strong"
+                    title={row.name}
+                  >
+                    {row.name}
+                  </span>
+                  <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">
+                    {board.metric(row)}
+                  </span>
+                  {onSelect ? (
+                    <ChevronRight className="size-3 shrink-0 text-muted-foreground/0 transition-all group-hover/card:text-muted-foreground/60" />
+                  ) : null}
+                </button>
               </li>
             ))}
           </ol>
@@ -404,18 +604,27 @@ function LeaderboardCard({ board }: { board: Leaderboard }) {
   );
 }
 
-function Leaderboards({ data }: { data: PromptAnalytics }) {
-  const boards: Leaderboard[] = [
+function Leaderboards({
+  data,
+  onSelect,
+}: {
+  data: PromptAnalytics;
+  onSelect: (name: string) => void;
+}) {
+  const performanceBoards: Leaderboard[] = [
     {
       title: "Most used",
+      subtitle: "Highest request volume",
       icon: Trophy,
-      iconClassName: "bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40",
+      iconClassName:
+        "bg-brand-subtle text-brand-strong ring-brand-border/40",
       rows: data.top_prompts,
       metricLabel: "Usage",
       metric: (r) => numberFormatter.format(r.usage),
     },
     {
       title: "Slowest",
+      subtitle: "Highest average latency",
       icon: Clock,
       iconClassName: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
       rows: data.slowest_prompts,
@@ -424,14 +633,19 @@ function Leaderboards({ data }: { data: PromptAnalytics }) {
     },
     {
       title: "Most expensive",
+      subtitle: "Highest total spend",
       icon: Coins,
       iconClassName: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
       rows: data.most_expensive_prompts,
       metricLabel: "Total cost",
       metric: (r) => formatCostUsd(r.total_cost),
     },
+  ];
+
+  const riskBoards: Leaderboard[] = [
     {
       title: "Highest failure rate",
+      subtitle: "Prompts with the most errors",
       icon: TriangleAlert,
       iconClassName: "bg-red-500/10 text-red-600 dark:text-red-400",
       rows: data.highest_failure_prompts,
@@ -440,6 +654,7 @@ function Leaderboards({ data }: { data: PromptAnalytics }) {
     },
     {
       title: "Highest hallucination rate",
+      subtitle: "Prompts flagged for hallucinations",
       icon: ScanSearch,
       iconClassName: "bg-red-500/10 text-red-600 dark:text-red-400",
       rows: data.highest_hallucination_prompts,
@@ -449,10 +664,25 @@ function Leaderboards({ data }: { data: PromptAnalytics }) {
   ];
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {boards.map((board) => (
-        <LeaderboardCard key={board.title} board={board} />
-      ))}
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {performanceBoards.map((board) => (
+          <LeaderboardCard
+            key={board.title}
+            board={board}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {riskBoards.map((board) => (
+          <LeaderboardCard
+            key={board.title}
+            board={board}
+            onSelect={onSelect}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -461,6 +691,7 @@ function Leaderboards({ data }: { data: PromptAnalytics }) {
 
 const VERSION_COLUMNS: {
   label: string;
+  shortLabel?: string;
   align: "left" | "right";
   render: (row: PromptVersionMetrics) => React.ReactNode;
 }[] = [
@@ -468,8 +699,12 @@ const VERSION_COLUMNS: {
     label: "Version",
     align: "left",
     render: (r) => (
-      <span className="font-medium text-foreground">
-        {r.version.trim() === "" ? "(unversioned)" : r.version}
+      <span className="text-xs font-medium text-foreground">
+        {r.version.trim() === "" ? (
+          <span className="text-muted-foreground">(unversioned)</span>
+        ) : (
+          r.version
+        )}
       </span>
     ),
   },
@@ -477,25 +712,60 @@ const VERSION_COLUMNS: {
     label: "Usage",
     align: "right",
     render: (r) => (
-      <span className="inline-flex items-center justify-end gap-2">
-        <span className="tabular-nums">{numberFormatter.format(r.usage)}</span>
+      <span className="inline-flex flex-col items-end gap-0.5">
+        <span className="text-xs font-medium tabular-nums">
+          {numberFormatter.format(r.usage)}
+        </span>
         <UsageTrend trend={r.trend} trendPct={r.trend_pct} />
       </span>
     ),
   },
-  { label: "Avg Cost", align: "right", render: (r) => formatAvgCost(r.avg_cost) },
+  {
+    label: "Avg Cost",
+    shortLabel: "Cost",
+    align: "right",
+    render: (r) => (
+      <span className="text-xs tabular-nums text-foreground">
+        {formatAvgCost(r.avg_cost)}
+      </span>
+    ),
+  },
   {
     label: "Avg Latency",
+    shortLabel: "Latency",
     align: "right",
-    render: (r) => formatLatency(r.avg_latency_ms),
+    render: (r) => (
+      <span className="text-xs tabular-nums text-muted-foreground">
+        {formatLatency(r.avg_latency_ms)}
+      </span>
+    ),
   },
-  { label: "Quality", align: "right", render: (r) => formatQuality(r.quality_score) },
-  { label: "Success", align: "right", render: (r) => formatRate(r.success_rate) },
-  { label: "Failure", align: "right", render: (r) => formatRate(r.failure_rate) },
+  {
+    label: "Quality",
+    align: "right",
+    render: (r) => (
+      <span className="text-xs font-medium tabular-nums">
+        {formatQuality(r.quality_score)}
+      </span>
+    ),
+  },
+  {
+    label: "Success",
+    align: "right",
+    render: (r) => <RatePill value={r.success_rate} kind="success" />,
+  },
+  {
+    label: "Failure",
+    align: "right",
+    render: (r) => <RatePill value={r.failure_rate} kind="failure" />,
+  },
   {
     label: "Hallucination",
+    shortLabel: "Halluc.",
     align: "right",
-    render: (r) => formatRate(r.hallucination_rate),
+    render: (r) => (
+      <RatePill value={r.hallucination_rate} kind="hallucination" />
+    ),
   },
 ];
 
@@ -531,70 +801,107 @@ function VersionDrilldown({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="truncate pr-8">{promptName}</DialogTitle>
-          <DialogDescription>
-            Version comparison across <code className="font-mono">prompt_version</code>{" "}
-            for the selected range and filters.
-          </DialogDescription>
+      <DialogContent className="flex max-h-[min(90vh,48rem)] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+        <DialogHeader className="shrink-0 border-b border-border/60 px-4 py-4 sm:px-5">
+          <div className="flex items-start gap-3 pr-8">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle shadow-sm">
+              <MessageSquareText className="size-4 text-brand-strong" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle className="truncate text-base leading-snug">
+                  {promptName}
+                </DialogTitle>
+                {!isPending && !isError && versions.length > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 rounded-md text-[11px] font-medium"
+                  >
+                    {versions.length} version{versions.length === 1 ? "" : "s"}
+                  </Badge>
+                ) : null}
+              </div>
+              <DialogDescription className="mt-1 text-xs leading-relaxed">
+                Version breakdown by{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                  prompt_version
+                </code>{" "}
+                for the selected range and filters.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        {isPending ? (
-          <div className="flex flex-col gap-2">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-9 w-full rounded-md" />
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
-            <TriangleAlert className="size-3.5" />
-            Couldn&apos;t load version data. Try again shortly.
-          </div>
-        ) : versions.length === 0 ? (
-          <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
-            <Sparkles className="size-3.5" />
-            No version data — requests for this prompt don&apos;t carry a{" "}
-            <code className="font-mono">prompt_version</code> tag.
-          </div>
-        ) : (
-          <div className="max-h-[60vh] overflow-y-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  {VERSION_COLUMNS.map((col) => (
-                    <TableHead
-                      key={col.label}
-                      className={cn(
-                        "h-9 text-[11px] uppercase tracking-wide text-muted-foreground",
-                        col.align === "right" && "text-right",
-                      )}
-                    >
-                      {col.label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {versions.map((row) => (
-                  <TableRow key={row.version || "(unversioned)"} className="hover:bg-muted/40">
+        <div className="min-h-0 flex-1 overflow-hidden px-3 py-3 sm:px-4">
+          {isPending ? (
+            <div className="flex flex-col gap-2 px-2 py-2">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-11 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : isError ? (
+            <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground">
+              <TriangleAlert className="size-4 text-red-500" />
+              Couldn&apos;t load version data. Try again shortly.
+            </div>
+          ) : versions.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+              <div className="flex size-10 items-center justify-center rounded-xl border border-border/60 bg-muted/40">
+                <Sparkles className="size-4 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                No version data
+              </p>
+              <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                Requests for this prompt don&apos;t carry a{" "}
+                <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                  prompt_version
+                </code>{" "}
+                tag.
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-[min(52vh,28rem)] overflow-auto rounded-lg border border-border/60">
+              <table className="w-full min-w-[38rem] caption-bottom text-sm">
+                <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm [&_tr]:border-b">
+                  <tr className="border-border/60 hover:bg-transparent">
                     {VERSION_COLUMNS.map((col) => (
-                      <TableCell
+                      <th
                         key={col.label}
                         className={cn(
-                          "text-xs tabular-nums",
+                          dialogTableHeadClass,
                           col.align === "right" && "text-right",
                         )}
                       >
-                        {col.render(row)}
-                      </TableCell>
+                        {col.shortLabel ?? col.label}
+                      </th>
                     ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                  </tr>
+                </thead>
+                <tbody className="[&_tr:last-child]:border-0">
+                  {versions.map((row) => (
+                    <tr
+                      key={row.version || "(unversioned)"}
+                      className="border-b border-border/40 transition-colors hover:bg-muted/30"
+                    >
+                      {VERSION_COLUMNS.map((col) => (
+                        <td
+                          key={col.label}
+                          className={cn(
+                            dialogTableCellClass,
+                            col.align === "right" && "text-right",
+                          )}
+                        >
+                          {col.render(row)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -654,16 +961,39 @@ function KpiHeader({ data }: { data: PromptAnalytics }) {
 function PromptAnalyticsSkeleton() {
   return (
     <div className="flex flex-col gap-10">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-[76px] rounded-xl" />
-        ))}
+      <div className="flex flex-col gap-5">
+        <div className="border-b border-border/60 pb-3">
+          <Skeleton className="h-3.5 w-24" />
+          <Skeleton className="mt-1.5 h-2.5 w-56" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-[88px] rounded-xl" />
+          ))}
+        </div>
       </div>
-      <Skeleton className="h-64 w-full rounded-xl" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-40 rounded-xl" />
-        ))}
+      <div className="flex flex-col gap-5">
+        <div className="border-b border-border/60 pb-3">
+          <Skeleton className="h-3.5 w-20" />
+          <Skeleton className="mt-1.5 h-2.5 w-72" />
+        </div>
+        <Skeleton className="h-80 w-full rounded-xl" />
+      </div>
+      <div className="flex flex-col gap-5">
+        <div className="border-b border-border/60 pb-3">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="mt-1.5 h-2.5 w-64" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-52 rounded-xl" />
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <Skeleton key={i} className="h-52 rounded-xl" />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -671,26 +1001,35 @@ function PromptAnalyticsSkeleton() {
 
 function EmptyState({ hasTraffic }: { hasTraffic: boolean }) {
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardContent className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
-          <Tag className="size-4" />
+    <Card className="axion-card overflow-hidden border-border/60 border-dashed shadow-sm">
+      <CardContent className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+        <div className="flex size-12 items-center justify-center rounded-xl border border-brand-border/50 bg-linear-to-br from-brand-subtle via-brand-subtle/60 to-background shadow-sm">
+          <Tag className="size-5 text-brand-strong" />
         </div>
-        <p className="text-sm font-medium text-foreground">
-          No prompt-tagged requests in this window
-        </p>
-        {hasTraffic ? (
-          <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-            You have traffic in this range, but none of it carries a prompt tag.
-            Add <code className="font-mono">metadata.prompt_name</code> and{" "}
-            <code className="font-mono">metadata.prompt_version</code> to your
-            requests to track prompts here.
+        <div className="flex max-w-md flex-col gap-1.5">
+          <p className="text-sm font-semibold text-foreground">
+            No prompt-tagged requests in this window
           </p>
-        ) : (
-          <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-            Prompt metrics appear here once tagged requests land in this range.
-          </p>
-        )}
+          {hasTraffic ? (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              You have traffic in this range, but none of it carries a prompt
+              tag. Add{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                metadata.prompt_name
+              </code>{" "}
+              and{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                metadata.prompt_version
+              </code>{" "}
+              to your requests to track prompts here.
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Prompt metrics appear here once tagged requests land in this
+              range.
+            </p>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
@@ -763,9 +1102,9 @@ export function PromptAnalyticsContent() {
                   <AnalyticsSection
                     id="leaderboards"
                     title="Leaderboards"
-                    description="Top prompts by usage, latency, cost, failure, and hallucination rate."
+                    description="Top prompts by usage, latency, cost, and reliability signals."
                   >
-                    <Leaderboards data={data} />
+                    <Leaderboards data={data} onSelect={setSelectedPrompt} />
                   </AnalyticsSection>
                 </>
               )}
