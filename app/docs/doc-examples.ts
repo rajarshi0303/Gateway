@@ -416,19 +416,21 @@ console.log(response.output_text);`,
     setup: {
       title: "Setup",
       description:
-        "No dashboard setup required. The gateway persists three supported keys — env, feature, and customer_user_id — and uses them consistently across apps.",
+        "No dashboard setup required. The gateway persists five supported keys — env, feature, customer_user_id, prompt_name, and prompt_version — and uses them consistently across apps. prompt_name and prompt_version are platform-only Prompt Analytics tags: stored on the request log but stripped from the body before forwarding, so they never reach the provider.",
       code: `Supported keys (persisted & filterable):
   env               → production | staging | local
   feature           → support-bot | summarizer
   customer_user_id  → your app's stable user id
                       (DB id, UUID, Clerk/Auth0/Firebase id —
-                       not a name or email)`,
+                       not a name or email)
+  prompt_name       → Customer Support Bot   (free text, may contain spaces)
+  prompt_version    → v2                      (short version string)`,
       language: "text",
     },
     usage: {
       title: "Usage",
       description:
-        "Add a metadata object to any chat completion. You can send any keys — only env, feature, and customer_user_id are stored; the rest are ignored. Keys ≤ 64 chars, values ≤ 512 chars (longer values truncated).",
+        "Add a metadata object to any chat completion. You can send any keys — only env, feature, customer_user_id, prompt_name, and prompt_version are stored; the rest are ignored. Keys ≤ 64 chars, values ≤ 512 chars (longer values truncated).",
       code: `${CLIENT}
 
 await openai.chat.completions.create({
@@ -438,6 +440,8 @@ await openai.chat.completions.create({
     env: "production",
     feature: "support-bot",
     customer_user_id: "usr_8a92c4f1",
+    prompt_name: "Customer Support Bot", // Prompt Analytics tag
+    prompt_version: "v2",                // Prompt Analytics tag
     tenant: "acme", // accepted, but not stored
   },
 });`,
@@ -888,7 +892,8 @@ const openai = new OpenAI({
       code: `AI_GATE_API_KEY=ag_live_…
 AI_GATE_API_URL=http://localhost:5000/openai/v1
 
-metadata keys: env, feature, customer_user_id`,
+metadata keys: env, feature, customer_user_id,
+              prompt_name, prompt_version`,
       language: "text",
     },
     usage: {

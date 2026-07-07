@@ -33,6 +33,10 @@ export const PLAYGROUND_METADATA_KEYS = [
   "env",
   "feature",
   "customer_user_id",
+  // Prompt Analytics tags — platform-only, stored on request_logs and stripped
+  // before the request is forwarded to the provider. Free-text values.
+  "prompt_name",
+  "prompt_version",
 ] as const;
 
 export type PlaygroundMetadataKey = (typeof PLAYGROUND_METADATA_KEYS)[number];
@@ -72,7 +76,7 @@ export const playgroundSettingsSchema = z.object({
   thinkingBudget: z.string().default("5000"),
   topK: z.string().default(""),
   serviceTier: z.string().default(""),
-  // Metadata tags (only the three gateway-supported keys are kept on restore)
+  // Metadata tags (only the gateway-supported keys are kept on restore)
   metadataTags: z
     .array(
       z.object({
