@@ -145,6 +145,7 @@ const NESTED_ROUTE_LABELS: Record<string, string> = {
   "/dashboard/playground/compare": "Compare",
   "/dashboard/account": "Account",
   "/dashboard/cost": "Cost Analytics",
+  "/dashboard/prompt-analytics": "Prompt Analytics",
   "/dashboard/quality": "AI Quality Score",
 };
 

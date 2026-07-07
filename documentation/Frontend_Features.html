@@ -673,6 +673,7 @@
         <a class="nav-link" href="#cost-forecast">Cost Forecast</a>
         <a class="nav-link" href="#cost-insights">AI Cost Insights</a>
         <a class="nav-link" href="#failure-intelligence">AI Failure Intelligence</a>
+        <a class="nav-link" href="#prompt-analytics">Prompt Analytics</a>
         <a class="nav-link" href="#hallucination">Hallucination Detection</a>
         <a class="nav-link" href="#quality-score">AI Quality Score</a>
         <a class="nav-link" href="#request-logs">Request Logs</a>
@@ -1172,6 +1173,29 @@
           </ul>
         </div>
       </section>
+      <!-- Prompt Analytics -->
+      <section class="section" id="prompt-analytics">
+        <div class="section-header">
+          <div class="section-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 4v-4z"/></svg>
+          </div>
+          <div>
+            <h3 class="section-title">Prompt Analytics</h3>
+            <p class="section-subtitle">Usage, cost &amp; quality by prompt tag</p>
+          </div>
+        </div>
+        <p class="feature-description">A dedicated analytics view at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/prompt-analytics</code> that groups traffic by the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_name</code> / <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_version</code> metadata tags. Shows per-prompt usage (with trend), avg cost, avg latency, quality score, and success / failure / hallucination rates. Available to all org members; opened from the Analytics views toolbar.</p>
+        <div class="panel">
+          <ul class="feature-list">
+            <li>KPI header: total requests (trend vs previous period) and prompt tag coverage (tagged / total)</li>
+            <li>Sortable prompt table; clicking a row opens a <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_version</code> comparison drilldown</li>
+            <li>Five leaderboard cards: most used, slowest, most expensive, highest failure rate, highest hallucination rate</li>
+            <li>Null metrics render as N/A (never 0); empty state hints at tagging with <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">metadata.prompt_name</code></li>
+            <li>Reacts to the shared analytics range (24h / 7d / 30d / 90d) and provider/model/env/feature filters via TanStack Query</li>
+            <li>Fetches the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/prompt-analytics</code> BFF route, which proxies the backend <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /prompt-analytics</code></li>
+          </ul>
+        </div>
+      </section>
       <!-- Hallucination Detection -->
       <section class="section" id="hallucination">
         <div class="section-header">
@@ -1321,8 +1345,8 @@
           <div class="analytics-item">
             <h4>Shared chrome</h4>
             <ul>
-              <li>Views toolbar: Request Analytics · Cost Analytics · AI Quality Score (admin)</li>
-              <li>Filter toolbar persists when switching between Request and Cost views</li>
+              <li>Views toolbar: Request Analytics · Cost Analytics · Prompt Analytics · AI Quality Score (admin)</li>
+              <li>Filter toolbar persists when switching between Request, Cost, and Prompt Analytics views</li>
             </ul>
           </div>
           <div class="analytics-item">
@@ -1602,6 +1626,7 @@
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/budgets/periods</code></td><td>Billing history, up to 10 periods <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/insights</code></td><td>AI Cost Insights — proxies backend <code>GET /insights</code> (range + provider/model/env/feature filters)</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/failures</code></td><td>AI Failure Intelligence — proxies backend <code>GET /failures</code> (range + provider/model/env/feature filters)</td></tr>
+              <tr><td><span class="method method-get">GET</span></td><td><code>/api/prompt-analytics</code></td><td>Prompt Analytics — proxies backend <code>GET /prompt-analytics</code> (range + provider/model/env/feature filters + prompt_name for the version drilldown)</td></tr>
               <tr><td><span class="method method-post">POST</span></td><td><code>/api/guardrails/simulate</code></td><td>Policy Simulator — run a pasted prompt against the saved guardrail config <span class="badge badge-admin">admin</span></td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/models</code></td><td>Available models grouped by connected provider + default model</td></tr>
               <tr><td><span class="method method-get">GET</span></td><td><code>/api/organization-settings</code></td><td>Read log_payloads flag</td></tr>
