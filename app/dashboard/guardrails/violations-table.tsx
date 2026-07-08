@@ -213,27 +213,27 @@ function TableSkeleton() {
 
 function EmptyState() {
   return (
-    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
-      <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-        <div className="flex size-14 items-center justify-center rounded-2xl border border-emerald-200/60 bg-linear-to-br from-emerald-50 to-background shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30">
-          <ShieldCheck className="size-6 text-emerald-600 dark:text-emerald-400" />
+    <div className="overflow-hidden rounded-xl border border-border/50 bg-background shadow-sm">
+      <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+        <div className="flex size-12 items-center justify-center rounded-xl border border-emerald-200/60 bg-emerald-50/80 dark:border-emerald-800/40 dark:bg-emerald-950/30">
+          <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
         </div>
         <div>
           <p className="text-sm font-semibold tracking-tight text-foreground">
-            No violations detected
+            No violations yet
           </p>
-          <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
-            All requests passed your guardrail checks. Configure detection rules
-            in the Configuration tab to start monitoring.
+          <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+            Requests are passing your checks. Configure policies in Configuration
+            to start monitoring.
           </p>
         </div>
       </div>
-      <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3.5">
+      <div className="flex items-center justify-center border-t border-border/50 bg-muted/10 px-5 py-3">
         <Link
           href="/dashboard/request-logs"
           className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground transition-colors duration-200 hover:text-foreground"
         >
-          Inspect full request history
+          Inspect request history
           <ExternalLink className="size-3" />
         </Link>
       </div>

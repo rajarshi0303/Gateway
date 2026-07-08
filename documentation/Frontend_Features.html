@@ -1033,11 +1033,12 @@
             </div>
           </div>
           <ul class="feature-list">
-            <li>Four overview KPI cards (active guardrails, violations today, this week, blocked requests) using the same MetricOverviewCard layout as Request Analytics</li>
-            <li>Desktop sidebar navigation with icon, title, and description per section; horizontal scroll tabs on mobile</li>
-            <li>Configuration tab: compact guardrail engine toggle, safety-layer grid with icon segmented controls, chip toggles, and premium card layout</li>
-            <li>Simulator tab: unified workspace with policy status bar, sample prompt chips, split input/results panels, verdict summary, and staggered per-guardrail results</li>
-            <li>Violations tab: paginated audit table with type icons, status pills, and request-logs link</li>
+            <li>Four overview KPI cards (active rules, violations today, this week, blocked) with tighter copy and denser spacing</li>
+            <li>Desktop sidebar navigation with concise section blurbs; horizontal scroll tabs on mobile</li>
+            <li>Configuration: accented engine master switch, then a 2-column policy card grid (full-width content moderation) with On/Off status pills and segmented action controls</li>
+            <li>Custom patterns: section header with compact templates, flat rule list (no nested cards), hover-reveal duplicate/remove</li>
+            <li>Simulator: clean dry-run workspace with split input/results, sample chips, verdict summary, and staggered per-guardrail results</li>
+            <li>Violations: paginated audit table with type icons, status pills, and request-logs link</li>
             <li>Save/Reset in section header with status badge; mobile sticky save bar when configuration has unsaved changes</li>
           </ul>
         </div>
@@ -1055,7 +1056,7 @@
               <li>Prompt injection card (Disabled/Warn/Block)</li>
               <li>Keyword blocking card (Disabled/Warn/Block + add/remove keyword list)</li>
               <li>Content moderation card (Disabled/Detect/Block + category checkboxes + sensitivity threshold slider; OpenAI moderation classifier)</li>
-              <li>Custom regex section: collapsible rule rows, quick-start templates, flag toggle chips (g/i/m/s/u), inline match highlighting, duplicate/remove actions, and collapsible pattern tester (up to 50 rules)</li>
+              <li>Custom patterns: collapsible rule rows, compact template chips, flag toggles (g/i/m/s/u), inline match highlighting, hover-reveal duplicate/remove, and pattern tester (up to 50 rules)</li>
             </ul>
           </div>
           <div class="card">
@@ -1108,9 +1109,10 @@
           <ul class="feature-list">
             <li>MetricOverviewCard overview strip: Enforcement, Monthly budget, Alert thresholds, Anomaly detection</li>
             <li>Brand-accent sidebar navigation (matches Guardrails); nav badges for anomaly and activity counts</li>
-            <li>Budget enforcement master toggle; monthly budget + alert threshold chips; enforcement policy (Notify only / Hard stop / Fallback model)</li>
-            <li>Cost anomaly detection settings (multiplier × average, minimum daily spend) on Configuration</li>
-            <li>What-if calculator: estimate feature traffic cost on a different model (7d/30d/90d/this month) via <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code></li>
+            <li>Configuration: neutral budget-enforcement master toggle, then a 2-column card grid (monthly budget + alert thresholds, full-width enforcement policy) with status pills and segmented policy controls — matches Guardrails Configuration layout</li>
+            <li>Fallback model picker uses the same searchable ModelCombobox as Playground settings (provider-grouped, search-to-filter, no Auto option)</li>
+            <li>Cost anomaly detection as its own section card (multiplier × average, minimum daily spend), independent of budget enforcement</li>
+            <li>What-if calculator: scenario builder (time-range segmented control + feature / current → target model) with a hero savings/extra-cost delta, baseline vs projected metric cards, and directional disclaimer via <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code></li>
             <li>Anomalies table: detected daily spend spikes; Activity stacks recent alerts/actions + billing history (no nested tabs)</li>
             <li>Live budget status and spend forecast remain on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) with an in-page link from Configuration</li>
             <li>Header Save/Reset with unsaved / up-to-date badges; mobile sticky save footer when Configuration has changes</li>

@@ -66,7 +66,7 @@ export default async function GuardrailsPage() {
       <DashboardPageHeader
         icon={ShieldCheck}
         title="Guardrails"
-        description="PII screening, prompt injection detection, and token limits for your organization"
+        description="PII, injection, keywords, limits, and content moderation for your organization"
         badge={headerBadge(settings)}
       />
 

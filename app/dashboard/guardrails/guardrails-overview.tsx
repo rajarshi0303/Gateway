@@ -56,9 +56,9 @@ export function GuardrailsOverview({
   const violationsElevated = today > 10;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <MetricOverviewCard
-        label="Active guardrails"
+        label="Active rules"
         value={String(active)}
         icon={ShieldCheck}
         iconClassName={
@@ -79,8 +79,8 @@ export function GuardrailsOverview({
         }
         hint={
           engineOn
-            ? `${active}/${MAX_GUARDRAIL_TYPES} rule types · Safety, privacy, and usage rules enforced`
-            : "Engine inactive — enable to enforce rules"
+            ? `${active} of ${MAX_GUARDRAIL_TYPES} rule types enforced`
+            : "Turn on the engine to enforce policies"
         }
       />
       <MetricOverviewCard
@@ -88,11 +88,9 @@ export function GuardrailsOverview({
         value={String(today)}
         icon={AlertTriangle}
         iconClassName={
-          violationsElevated
+          today > 0
             ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            : today > 0
-              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-              : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
         }
         valueClassName={
           violationsElevated ? "text-amber-600 dark:text-amber-500" : undefined
@@ -101,10 +99,10 @@ export function GuardrailsOverview({
         progressClassName={violationsElevated ? "bg-amber-500" : "bg-brand"}
         hint={
           today === 0
-            ? "Clear · Actions logged in the last 24 hours"
+            ? "No actions in the last 24 hours"
             : week > 0
-              ? `${Math.round(todayPctOfWeek)}% of week · Last 24 hours`
-              : "Actions logged in the last 24 hours"
+              ? `${Math.round(todayPctOfWeek)}% of this week’s total`
+              : "Logged in the last 24 hours"
         }
       />
       <MetricOverviewCard
@@ -112,10 +110,10 @@ export function GuardrailsOverview({
         value={String(week)}
         icon={Shield}
         iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
-        hint="Rolling 7-day violation count across all API traffic"
+        hint="Rolling 7-day total across API traffic"
       />
       <MetricOverviewCard
-        label="Blocked requests"
+        label="Blocked"
         value={String(blocked)}
         icon={Ban}
         iconClassName={
@@ -126,7 +124,7 @@ export function GuardrailsOverview({
         valueClassName={
           blocked > 0 ? "text-amber-600 dark:text-amber-500" : undefined
         }
-        hint="Total hard blocks recorded for this organization"
+        hint="Hard blocks recorded for this organization"
       />
     </div>
   );

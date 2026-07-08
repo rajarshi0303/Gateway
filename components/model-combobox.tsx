@@ -8,22 +8,45 @@ import { cn } from "@/lib/utils";
 import { AUTO_MODEL } from "@/app/dashboard/playground/models";
 import type { PlaygroundModelGroup } from "@/app/dashboard/playground/models";
 
+export type ModelComboboxValueMode = "model" | "provider_model";
+
 interface ModelComboboxProps {
   value: string;
   onValueChange: (value: string) => void;
   modelGroups: PlaygroundModelGroup[];
-  modelsLoading: boolean;
+  modelsLoading?: boolean;
   isResponsesMode?: boolean;
+  /** When false, hides the Auto (Intelligent Routing) option. Default true. */
+  includeAuto?: boolean;
+  /**
+   * `model` — store/compare by model id (Playground default).
+   * `provider_model` — store/compare as `provider/model` (e.g. budget fallback).
+   */
+  valueMode?: ModelComboboxValueMode;
+  placeholder?: string;
   disabled?: boolean;
+  triggerClassName?: string;
+}
+
+function optionValue(
+  providerKey: string,
+  modelId: string,
+  valueMode: ModelComboboxValueMode,
+): string {
+  return valueMode === "provider_model" ? `${providerKey}/${modelId}` : modelId;
 }
 
 export function ModelCombobox({
   value,
   onValueChange,
   modelGroups,
-  modelsLoading,
+  modelsLoading = false,
   isResponsesMode = false,
+  includeAuto = true,
+  valueMode = "model",
+  placeholder = "Select a model",
   disabled = false,
+  triggerClassName,
 }: ModelComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -39,25 +62,45 @@ export function ModelCombobox({
     return groups
       .map((g) => ({
         ...g,
-        models: g.models.filter((m) => m.id.toLowerCase().includes(q)),
+        models: g.models.filter(
+          (m) =>
+            m.id.toLowerCase().includes(q) ||
+            g.provider.toLowerCase().includes(q) ||
+            g.key.toLowerCase().includes(q),
+        ),
       }))
       .filter((g) => g.models.length > 0);
   }, [modelGroups, isResponsesMode, q]);
 
   const showAuto =
+    includeAuto &&
     !isResponsesMode &&
+    valueMode === "model" &&
     (!q ||
       AUTO_MODEL.id.includes(q) ||
       AUTO_MODEL.label.toLowerCase().includes(q));
 
   const displayLabel = React.useMemo(() => {
     if (!value) return null;
-    if (value === AUTO_MODEL.id) return AUTO_MODEL.label;
+    if (includeAuto && valueMode === "model" && value === AUTO_MODEL.id) {
+      return AUTO_MODEL.label;
+    }
+    if (valueMode === "provider_model") {
+      const slash = value.indexOf("/");
+      if (slash > 0) return value.slice(slash + 1);
+    }
     for (const g of modelGroups) {
       if (g.models.some((m) => m.id === value)) return value;
+      if (
+        valueMode === "provider_model" &&
+        g.models.some((m) => optionValue(g.key, m.id, valueMode) === value)
+      ) {
+        const slash = value.indexOf("/");
+        return slash > 0 ? value.slice(slash + 1) : value;
+      }
     }
     return value;
-  }, [value, modelGroups]);
+  }, [value, modelGroups, includeAuto, valueMode]);
 
   function handleOpen(next: boolean) {
     setOpen(next);
@@ -81,17 +124,18 @@ export function ModelCombobox({
       <PopoverTrigger asChild>
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || modelsLoading}
           aria-expanded={open}
           className={cn(
             "flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent px-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30",
             !displayLabel && "text-muted-foreground",
+            triggerClassName,
           )}
         >
-          <span className="truncate">
+          <span className={cn("truncate", displayLabel && "font-mono text-xs sm:text-sm")}>
             {modelsLoading
               ? "Loading models…"
-              : (displayLabel ?? "Select a model")}
+              : (displayLabel ?? placeholder)}
           </span>
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
         </button>
@@ -101,7 +145,6 @@ export function ModelCombobox({
         className="w-(--radix-popover-trigger-width) p-0"
         align="start"
       >
-        {/* Search bar */}
         <div className="flex items-center gap-2 border-b border-border px-3 py-2">
           <Search className="size-3.5 shrink-0 text-muted-foreground" />
           <input
@@ -113,9 +156,8 @@ export function ModelCombobox({
           />
         </div>
 
-        {/* Model list */}
         <div className="max-h-64 overflow-y-auto p-1">
-          {!isResponsesMode && showAuto && (
+          {showAuto && (
             <div>
               <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 Intelligent Routing
@@ -133,14 +175,17 @@ export function ModelCombobox({
               <p className="px-2 pt-1.5 pb-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 {g.provider}
               </p>
-              {g.models.map((m) => (
-                <ModelOption
-                  key={m.id}
-                  label={m.id}
-                  selected={value === m.id}
-                  onSelect={() => handleSelect(m.id)}
-                />
-              ))}
+              {g.models.map((m) => {
+                const id = optionValue(g.key, m.id, valueMode);
+                return (
+                  <ModelOption
+                    key={id}
+                    label={m.id}
+                    selected={value === id}
+                    onSelect={() => handleSelect(id)}
+                  />
+                );
+              })}
             </div>
           ))}
 
@@ -171,7 +216,7 @@ function ModelOption({
       type="button"
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground",
+        "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono text-xs transition-colors hover:bg-accent hover:text-accent-foreground sm:text-sm",
         selected && "bg-accent/50",
       )}
     >
