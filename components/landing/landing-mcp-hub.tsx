@@ -14,18 +14,15 @@ const FLOW_STEPS = [
 
 function McpFlowPreview() {
   return (
-    <div className="space-y-2.5">
-      <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2.5">
+    <div className="space-y-2">
+      <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
         <p className="text-[11px] font-medium text-foreground">
           &quot;Summarize today&apos;s emails&quot;
         </p>
       </div>
-      <div className="flex items-center justify-center py-1">
-        <div className="h-4 w-px bg-border/60" />
-      </div>
-      <div className="rounded-lg border border-brand-border/40 bg-brand-subtle/20 px-3 py-2.5">
+      <div className="relative rounded-lg border border-brand-border/40 bg-brand-subtle/20 px-3 py-2 before:absolute before:-top-1 before:left-1/2 before:h-1 before:w-px before:-translate-x-1/2 before:bg-border/60 before:content-['']">
         <div className="flex items-center gap-2">
-          <Shield className="size-3.5 text-brand-strong dark:text-brand" />
+          <Shield className="size-3.5 shrink-0 text-brand-strong dark:text-brand" />
           <p className="text-[11px] font-medium text-foreground">
             MCP · Gmail — policy approved
           </p>
@@ -34,10 +31,7 @@ function McpFlowPreview() {
           12 emails fetched · read-only scope
         </p>
       </div>
-      <div className="flex items-center justify-center py-1">
-        <div className="h-4 w-px bg-border/60" />
-      </div>
-      <div className="rounded-lg border border-border/60 bg-background/60 px-3 py-2.5">
+      <div className="relative rounded-lg border border-border/60 bg-background/60 px-3 py-2 before:absolute before:-top-1 before:left-1/2 before:h-1 before:w-px before:-translate-x-1/2 before:bg-border/60 before:content-['']">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           AI response
         </p>
@@ -61,28 +55,23 @@ export function LandingMcpHub() {
         <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
           <LandingReveal delay={80} className="lg:order-2">
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
-                  <Cable className="size-3.5" aria-hidden />
-                  MCP Hub
-                </p>
-                <span className="rounded-full border border-border/70 bg-muted/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Coming soon
-                </span>
-              </div>
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
+                <Cable className="size-3.5" aria-hidden />
+                MCP Hub
+              </p>
               <h2
                 id="mcp-hub-heading"
                 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
               >
-                Tools your AI can{" "}
+                Connect AI to{" "}
                 <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                  actually use
+                  the tools it needs
                 </span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-                Register MCP servers once. Axion orchestrates tool calls —
-                Gmail, calendars, databases, internal APIs — with policy-gated
-                access and a full audit trail on every invocation.
+                Register MCP servers once. Axion securely orchestrates tool
+                calls to Gmail, calendars, databases, internal APIs, and more with
+                policy-based access and complete audit logs built in.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2">
@@ -96,24 +85,29 @@ export function LandingMcpHub() {
                 ))}
               </div>
 
-              <ul className="mt-6 space-y-2.5">
-                {[
-                  "Centralized MCP server registry",
-                  "Policy-gated tool invocation per org",
-                  "Same gateway keys — no separate auth layer",
-                ].map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm text-muted-foreground"
-                  >
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-strong dark:text-brand"
-                      aria-hidden
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-6 border-t border-border/50 pt-5">
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Features
+                </p>
+                <ul className="mt-3 space-y-2.5">
+                  {[
+                    "Centralized MCP server registry",
+                    "Policy-based tool access for every organization",
+                    "Use your existing gateway credentials",
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-sm text-muted-foreground"
+                    >
+                      <Check
+                        className="mt-0.5 size-4 shrink-0 text-brand-strong dark:text-brand"
+                        aria-hidden
+                      />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </LandingReveal>
 
@@ -128,7 +122,7 @@ export function LandingMcpHub() {
                   Gmail, fetches the inbox, and sends the content to the model.
                 </p>
               </div>
-              <div className="space-y-5 p-5 sm:p-6">
+              <div className="space-y-4 p-5 sm:p-6">
                 <McpFlowPreview />
                 <ol className="space-y-2 border-t border-border/50 pt-4">
                   {FLOW_STEPS.map((step, index) => (

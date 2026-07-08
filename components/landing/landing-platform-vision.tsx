@@ -14,21 +14,6 @@ import {
 import { LandingReveal } from "@/components/landing/landing-reveal";
 import { cn } from "@/lib/utils";
 
-function LayerStatusBadge({ status }: { status: PlatformLayer["status"] }) {
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-        status === "live"
-          ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-          : "border border-border/70 bg-muted/50 text-muted-foreground",
-      )}
-    >
-      {status === "live" ? "Live" : "Coming soon"}
-    </span>
-  );
-}
-
 function PlatformFlow({
   activeId,
   onSelect,
@@ -120,7 +105,6 @@ function LayerCard({
         isActive
           ? "border-brand-border/60 bg-card/90 shadow-[0_0_40px_-12px_var(--brand-glow)]"
           : "border-border/50 hover:border-brand-border/45 hover:bg-card/85",
-        layer.status === "roadmap" && "border-dashed",
       )}
     >
       <div
@@ -142,12 +126,9 @@ function LayerCard({
         >
           <Icon className="size-5" aria-hidden />
         </span>
-        <div className="flex items-center gap-2">
-          <LayerStatusBadge status={layer.status} />
-          <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground/70">
-            0{index + 1}
-          </span>
-        </div>
+        <span className="font-mono text-[11px] font-medium tabular-nums text-muted-foreground/70">
+          0{index + 1}
+        </span>
       </div>
 
       <div className="mt-5 flex flex-1 flex-col">
@@ -161,26 +142,31 @@ function LayerCard({
           {layer.description}
         </p>
 
-        <ul className="mt-5 space-y-2.5 border-t border-border/50 pt-5">
-          {layer.bullets.map((bullet) => (
-            <li
-              key={bullet}
-              className="flex items-start gap-2.5 text-sm text-muted-foreground"
-            >
-              <span
-                className={cn(
-                  "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
-                  isActive
-                    ? "bg-brand-subtle text-brand-strong dark:text-brand"
-                    : "bg-muted/60 text-muted-foreground group-hover:bg-brand-subtle/60 group-hover:text-brand-strong dark:group-hover:text-brand",
-                )}
+        <div className="mt-5 border-t border-border/50 pt-5">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Features
+          </p>
+          <ul className="mt-3 space-y-2.5">
+            {layer.bullets.map((bullet) => (
+              <li
+                key={bullet}
+                className="flex items-start gap-2.5 text-sm text-muted-foreground"
               >
-                <Check className="size-2.5 stroke-3" aria-hidden />
-              </span>
-              <span className="leading-snug">{bullet}</span>
-            </li>
-          ))}
-        </ul>
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-300",
+                    isActive
+                      ? "bg-brand-subtle text-brand-strong dark:text-brand"
+                      : "bg-muted/60 text-muted-foreground group-hover:bg-brand-subtle/60 group-hover:text-brand-strong dark:group-hover:text-brand",
+                  )}
+                >
+                  <Check className="size-2.5 stroke-3" aria-hidden />
+                </span>
+                <span className="leading-snug">{bullet}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <Link
           href={exploreHref}
@@ -214,15 +200,15 @@ export function LandingPlatformVision() {
               id="platform-vision-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
-              Three layers.{" "}
+              Three layers{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                One AI stack.
+                One AI stack
               </span>
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Your app sends one request to Axion. It chooses the model, injects
-              the right context, and orchestrates tools — brain, memory, and
-              hands in a single control plane.
+              Your app sends one request. Axion intelligently selects the best
+              AI model, injects the right context, and orchestrates MCP tools
+              through a single control plane.
             </p>
           </div>
         </LandingReveal>

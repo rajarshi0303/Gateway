@@ -73,7 +73,6 @@ function ProviderTile({
   onLeave: () => void;
 }) {
   const visibleModels = provider.models.slice(0, 2);
-  const overflow = provider.models.length - visibleModels.length;
 
   return (
     <button
@@ -97,7 +96,7 @@ function ProviderTile({
           </p>
           <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
             <Lock className="size-3 shrink-0 opacity-60" aria-hidden />
-            BYOK · {provider.models.length} models
+            BYOK
           </p>
         </div>
       </div>
@@ -115,11 +114,6 @@ function ProviderTile({
             {model}
           </span>
         ))}
-        {overflow > 0 ? (
-          <span className="text-[10px] font-medium text-muted-foreground/80">
-            +{overflow}
-          </span>
-        ) : null}
       </div>
     </button>
   );
@@ -302,14 +296,15 @@ export function LandingProviders() {
               id="providers-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
-              Any model.{" "}
+              Any model{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                One endpoint.
+                One endpoint
               </span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Route frontier proprietary and open models through a single
-              OpenAI-compatible surface — no SDK rewrite, no vendor lock-in.
+              Connect proprietary and open-source AI models through a single
+              OpenAI-compatible API. Axion intelligently routes every request,
+              No SDK rewrites, No vendor lock-in.
             </p>
           </div>
         </LandingReveal>
@@ -383,7 +378,7 @@ export function LandingProviders() {
                   Intelligent Routing
                 </p>
                 <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                  Let Axion pick the model for you
+                  Let Axion pick the right model
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                   Set{" "}
@@ -393,9 +388,10 @@ export function LandingProviders() {
                   and tag requests with{" "}
                   <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[11px] text-foreground/90">
                     metadata.feature
-                  </code>{" "}
-                  — Feature Routing Policies in the dashboard choose the best
-                  provider and model per request.
+                  </code>
+                  . Axion&apos;s Feature Routing Policies automatically select
+                  the best provider and model for every request based on your
+                  requirements.
                 </p>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   {INTELLIGENT_ROUTING_RULES.map((rule) => (
@@ -433,18 +429,18 @@ export function LandingProviders() {
         <LandingReveal delay={220} className="mt-10">
           <div className="rounded-2xl border border-border/60 bg-card/50 p-5 backdrop-blur-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="max-w-md">
+              <div className="max-w-2xl">
                 <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
                   <ShieldCheck className="size-3.5" aria-hidden />
                   Reliability
                 </p>
                 <h3 className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-                  Routes that survive production failures
+                  Built for production reliability
                 </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                  Every routed request gets retry, fallback, timeout, circuit
-                  breaker, and rate-limit protection — built into the gateway,
-                  not your application code.
+                  Every request is protected with automatic retries, intelligent
+                  fallbacks, timeouts, circuit breakers, and rate limiting built
+                  into the gateway, not your application.
                 </p>
               </div>
             </div>

@@ -19,8 +19,8 @@ export function LandingFooter() {
         <div className="flex flex-col gap-3">
           <AxionFooterBrand className="text-sm font-medium" />
           <p className="max-w-xs text-sm text-muted-foreground">
-            The AI control plane for production applications — providers,
-            memory, and MCP tools through one API.
+            The AI control plane for production applications. Connect AI
+            providers, memory, and MCP tools through a single API.
           </p>
         </div>
         <nav

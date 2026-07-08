@@ -99,8 +99,9 @@ export function LandingPromptLab() {
               </span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Playground and side-by-side model comparison — iterate on prompts
-              and pick the right model without leaving the dashboard.
+              Experiment with prompts, compare models side by side, inspect every
+              request and response, and choose the best model all without leaving
+              the dashboard.
             </p>
           </div>
         </LandingReveal>

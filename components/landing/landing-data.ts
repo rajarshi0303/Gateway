@@ -93,7 +93,6 @@ export type PlatformLayer = {
   description: string;
   bullets: readonly string[];
   icon: LucideIcon;
-  status: "live" | "roadmap";
   anchor: string;
 };
 
@@ -103,14 +102,13 @@ export const PLATFORM_LAYERS: PlatformLayer[] = [
     title: "Gateway Engine",
     headline: "Who should answer?",
     description:
-      "Connect OpenAI, Anthropic, and more through one API. Axion picks the best model per request — your app never manages provider integrations.",
+      "Connect OpenAI, Anthropic, and other AI providers through a single API. Axion intelligently selects the best model for every request, so your application never manages provider-specific integrations.",
     bullets: [
-      "BYOK with OpenAI & Anthropic via one SDK",
+      "BYOK with OpenAI & Anthropic through one SDK",
       "Intelligent routing with model: \"auto\"",
-      "Reliability, guardrails, and full observability",
+      "Reliability, guardrails, and full observability built in",
     ],
     icon: Route,
-    status: "live",
     anchor: "routing",
   },
   {
@@ -118,14 +116,13 @@ export const PLATFORM_LAYERS: PlatformLayer[] = [
     title: "Smart Memory",
     headline: "What should the AI know?",
     description:
-      "Org-scoped context injected before every response — previous conversations, user preferences, and connected app data without manual retrieval.",
+      "Axion automatically injects the right context into every request using conversation history, user preferences, and connected application data, without manual prompt engineering or retrieval pipelines.",
     bullets: [
-      "Auto update, delete, and manage",
-      "Gmail, Outlook, Google Drive connectors",
-      "No ingestion pipelines to build",
+      "Automatically manage and sync memory",
+      "Gmail, Outlook, and Google Drive connectors",
+      "No ingestion pipelines or vector database setup",
     ],
     icon: Brain,
-    status: "roadmap",
     anchor: "smart-memory",
   },
   {
@@ -133,14 +130,13 @@ export const PLATFORM_LAYERS: PlatformLayer[] = [
     title: "MCP Hub",
     headline: "What can the AI access or do?",
     description:
-      "Register MCP tools once — Axion orchestrates secure access to Gmail, calendars, databases, and internal APIs on every request.",
+      "Register MCP tools once, and Axion securely orchestrates access to APIs, databases, internal systems, and third-party services on every request.",
     bullets: [
       "Centralized MCP server registry",
-      "Policy-gated tool invocation",
-      "Works with your existing gateway keys",
+      "Policy-based tool access and execution",
+      "Works with your existing gateway credentials",
     ],
     icon: Cable,
-    status: "roadmap",
     anchor: "mcp-hub",
   },
 ];
@@ -156,20 +152,23 @@ export const THREE_LAYER_USE_CASES: ThreeLayerUseCase[] = [
   {
     layerId: "gateway",
     question: "Who should answer?",
-    example: "Blog post vs. code generation — same API, different models.",
-    outcome: "Axion routes to GPT for writing and Claude for code. Your app sends one request.",
+    example: "Every task deserves the right AI model.",
+    outcome:
+      "Axion intelligently routes every request to the best model based on your routing policies, whether it's GPT for writing, Claude for coding, or another provider.",
   },
   {
     layerId: "memory",
     question: "What should the AI know?",
-    example: "Sarah prefers concise answers — she said so last week.",
-    outcome: "Today's summary request gets that preference automatically. No re-prompting.",
+    example: "AI is only as good as its context.",
+    outcome:
+      "Axion automatically injects conversation history, user preferences, and application memory into every request, no repeated prompts required.",
   },
   {
     layerId: "mcp",
     question: "What can the AI do?",
-    example: "Summarize today's emails.",
-    outcome: "Axion calls Gmail, reads today's inbox, and returns an AI summary.",
+    example: "AI should do more than generate text.",
+    outcome:
+      "Axion securely connects AI to MCP tools, allowing it to retrieve data, call APIs, and complete real-world tasks.",
   },
 ];
 
@@ -240,11 +239,12 @@ export const INTELLIGENT_ROUTING_RULES = [
   },
   {
     label: "Preferred providers",
-    description: "Set provider and model preferences per feature.",
+    description: "Prioritize specific providers or models for each feature.",
   },
   {
     label: "Input token routing",
-    description: "Pick models based on prompt size and token limits.",
+    description:
+      "Automatically choose models based on prompt size and token limits.",
   },
 ] as const;
 

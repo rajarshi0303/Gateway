@@ -1259,11 +1259,10 @@ export function LandingAnalyticsShowcase() {
               </span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Request logs, latency and failure analytics, metadata tagging, and
-              per-request cost in USD — plus Prompt Analytics by prompt_name /
-              prompt_version, plain-language AI Cost Insights, actionable failure
-              clusters, budgets, forecasting, and anomaly detection to keep spend
-              under control.
+              Every AI request is automatically tracked with logs, latency,
+              failures, metadata, and cost. Built-in analytics reveal prompt
+              performance, spending trends, failure patterns, and optimization
+              opportunities all from a single dashboard.
             </p>
           </div>
         </LandingReveal>

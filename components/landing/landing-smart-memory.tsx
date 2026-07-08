@@ -54,28 +54,24 @@ export function LandingSmartMemory() {
         <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-12">
           <LandingReveal>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
-                  <Brain className="size-3.5" aria-hidden />
-                  Smart Memory
-                </p>
-                <span className="rounded-full border border-border/70 bg-muted/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Coming soon
-                </span>
-              </div>
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-brand-strong dark:text-brand">
+                <Brain className="size-3.5" aria-hidden />
+                Smart Memory
+              </p>
               <h2
                 id="smart-memory-heading"
                 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
               >
-                Context that stays{" "}
+                Context that stays current{" "}
                 <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                  current — automatically
+                  automatically
                 </span>
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
                 Enable Smart Memory and send a user or conversation ID. Axion
-                retrieves relevant memories, syncs data from connected apps, and
-                enriches every prompt — no custom RAG or ingestion pipelines.
+                automatically retrieves relevant memories, syncs connected app
+                data, and enriches every prompt without custom RAG, vector
+                databases, or ingestion pipelines.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2">
@@ -92,24 +88,29 @@ export function LandingSmartMemory() {
                 </span>
               </div>
 
-              <ul className="mt-6 space-y-2.5">
-                {[
-                  "Auto update, delete, and manage memories",
-                  "Memory stats sync from connected apps — zero pipeline work",
-                  "Scoped per org, app, or customer",
-                ].map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm text-muted-foreground"
-                  >
-                    <Check
-                      className="mt-0.5 size-4 shrink-0 text-brand-strong dark:text-brand"
-                      aria-hidden
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-6 border-t border-border/50 pt-5">
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Features
+                </p>
+                <ul className="mt-3 space-y-2.5">
+                  {[
+                    "Automatic memory updates, deletions, and synchronization",
+                    "Zero ingestion pipelines or retrieval infrastructure",
+                    "Scoped by organization, application, or customer",
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-sm text-muted-foreground"
+                    >
+                      <Check
+                        className="mt-0.5 size-4 shrink-0 text-brand-strong dark:text-brand"
+                        aria-hidden
+                      />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </LandingReveal>
 

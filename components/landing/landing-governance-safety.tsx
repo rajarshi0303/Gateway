@@ -525,14 +525,15 @@ export function LandingGovernanceSafety() {
               id="governance-heading"
               className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl"
             >
-              Control how AI{" "}
+              Control AI behavior{" "}
               <span className="bg-linear-to-r from-brand to-primary bg-clip-text text-transparent">
-                behaves in production
+                in production
               </span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg sm:leading-8">
-              Intelligent routing rules, guardrails, and hallucination detection
-              — policy-gated at the gateway, not bolted on after the fact.
+              Enforce intelligent routing, guardrails, and hallucination
+              detection through centralized gateway policies without changing
+              your application code.
             </p>
           </div>
         </LandingReveal>
