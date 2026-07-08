@@ -460,7 +460,7 @@ export function PlaygroundClient({
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
         {/* ── Conversation panel ── */}
         <Card className="flex min-h-[calc(100vh-240px)] flex-col overflow-hidden border-border/60 bg-background/95 shadow-md shadow-black/[0.03] backdrop-blur-sm dark:shadow-black/20">
           <CardHeader className="flex-none space-y-0 border-b border-border/60 bg-linear-to-r from-brand-subtle/40 via-brand-subtle/10 to-transparent px-3 py-2 sm:px-4">

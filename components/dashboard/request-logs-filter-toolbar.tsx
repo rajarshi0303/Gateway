@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 
 import { DashboardFilterToolbarShell } from "./dashboard-filter-toolbar-shell";
 import {
+  DASHBOARD_TOOLBAR_INNER_COMPACT_CLASS,
   TOOLBAR_INPUT_CLASS,
   TOOLBAR_SELECT_TRIGGER_CLASS,
 } from "./filter-toolbar-primitives";
@@ -173,7 +174,10 @@ export function RequestLogsFilterToolbar({
   ) : undefined;
 
   return (
-    <DashboardFilterToolbarShell footer={filterChipsFooter}>
+    <DashboardFilterToolbarShell
+      footer={filterChipsFooter}
+      innerClassName={DASHBOARD_TOOLBAR_INNER_COMPACT_CLASS}
+    >
         <div className="mr-1 flex items-center gap-2 pr-1">
           <SlidersHorizontal className="size-3.5 text-muted-foreground" />
           <span className="text-xs font-medium text-muted-foreground">

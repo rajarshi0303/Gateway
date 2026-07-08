@@ -29,10 +29,7 @@ export default async function ComparePage() {
       />
 
       <DashboardPageBody>
-        <DashboardPageFrame
-          width="full"
-          className="playground-canvas gap-0 px-4 py-6 sm:px-6 lg:px-8"
-        >
+        <DashboardPageFrame width="full" density="compact" className="playground-canvas gap-0">
           <CompareClient
             initialTemplates={initialTemplates}
             gatewayUrl={(process.env.BACKEND_URL ?? "").replace(/\/$/, "")}

@@ -20,10 +20,13 @@ export function dashboardToolbarShellClass(
 /** @deprecated Use dashboardToolbarShellClass — kept for page-header import name. */
 export const DASHBOARD_TOOLBAR_CLASS = dashboardToolbarShellClass("standalone");
 
-export const DASHBOARD_TOOLBAR_INNER_CLASS = "relative px-6 py-2 sm:px-8";
+export const DASHBOARD_TOOLBAR_INNER_CLASS = "relative px-6 py-2";
 
 export const DASHBOARD_FILTER_TOOLBAR_INNER_CLASS =
-  "relative px-6 py-2 sm:px-8";
+  "relative px-6 py-2";
+
+/** Matches compact page frame padding (playground, request logs). */
+export const DASHBOARD_TOOLBAR_INNER_COMPACT_CLASS = "relative px-6 py-2";
 
 export const TOOLBAR_SELECT_TRIGGER_CLASS =
   "h-8 w-[10.5rem] gap-2 rounded-lg bg-background/80 focus:border-input focus:ring-0 focus-visible:border-input focus-visible:ring-0";
@@ -42,3 +45,7 @@ export const TOOLBAR_INPUT_CLASS =
 /** Highlighted pill for page-header primary actions — matches active analytics views toolbar links. */
 export const DASHBOARD_HEADER_ACTION_BUTTON_CLASS =
   "h-8 gap-1.5 rounded-lg border-brand-border/60 bg-brand-subtle/40 px-2.5 text-xs font-medium tracking-tight text-foreground shadow-none transition-all duration-150 hover:bg-brand-subtle/60 hover:shadow-sm hover:shadow-brand-glow/10 focus-visible:border-input focus-visible:ring-0";
+
+
+
+

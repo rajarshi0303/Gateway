@@ -68,16 +68,8 @@ function ConfigurationActions({
   );
 }
 
-const TAB_COPY: Record<HallucinationTab, { description: string }> = {
-  configuration: {
-    description:
-      "Enable detection and set the sampling rate for LLM-as-a-Judge scoring.",
-  },
-  evaluations: {
-    description:
-      "Confidence scores, risk levels, and judge explanations for sampled responses.",
-  },
-};
+const CONFIGURATION_DESCRIPTION =
+  "Enable detection and set the sampling rate for LLM-as-a-Judge scoring.";
 
 export function HallucinationPageClient({
   settings,
@@ -112,17 +104,15 @@ export function HallucinationPageClient({
         <DashboardPageFrame width="full" className="gap-6">
           <HallucinationOverview settings={settings} />
 
-          <div className="dashboard-surface rounded-xl border border-border/50 p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
-              <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                {TAB_COPY[activeTab].description}
-              </p>
-              {activeTab === "configuration" ? (
+          {activeTab === "configuration" ? (
+            <div className="dashboard-surface rounded-xl border border-border/50 p-6 shadow-sm sm:p-8">
+              <div className="mb-6 flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                  {CONFIGURATION_DESCRIPTION}
+                </p>
                 <ConfigurationActions saveActions={saveActions} />
-              ) : null}
-            </div>
+              </div>
 
-            {activeTab === "configuration" ? (
               <div className="flex flex-col gap-6">
                 <HallucinationForm
                   initialSettings={settings}
@@ -131,10 +121,10 @@ export function HallucinationPageClient({
                 />
                 <HallucinationPipelineNote />
               </div>
-            ) : (
-              <HallucinationEvaluations />
-            )}
-          </div>
+            </div>
+          ) : (
+            <HallucinationEvaluations />
+          )}
         </DashboardPageFrame>
       </DashboardPageBody>
     </DashboardPage>

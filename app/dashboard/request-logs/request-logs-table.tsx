@@ -306,7 +306,7 @@ function LoadingState() {
         <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
       </DashboardFilterToolbarShell>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <DashboardPageFrame width="full" className="gap-3">
+        <DashboardPageFrame width="full" density="compact" className="gap-3">
           <TableSkeleton />
         </DashboardPageFrame>
       </div>
@@ -678,7 +678,7 @@ export function RequestLogsTable() {
           debouncedCustomerUserId={debouncedCustomerUserId}
         />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <DashboardPageFrame width="full" className="gap-0">
+          <DashboardPageFrame width="full" density="compact" className="gap-0">
             <ErrorState
               message={
                 error instanceof Error
@@ -758,7 +758,7 @@ export function RequestLogsTable() {
         />
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <DashboardPageFrame width="full" className="gap-3">
+          <DashboardPageFrame width="full" density="compact" className="gap-3">
         <TableShell>
           <div
             className={cn(

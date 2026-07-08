@@ -3,13 +3,20 @@ import { cn } from "@/lib/utils";
 export type DashboardPageWidth = "form" | "content" | "wide" | "full";
 
 const WIDTH_CLASS: Record<DashboardPageWidth, string> = {
-  form: "max-w-4xl",
-  content: "max-w-5xl",
-  wide: "max-w-6xl",
-  full: "max-w-screen-2xl",
+  /** Settings / dense forms — stay readable, not stretched. */
+  form: "max-w-5xl",
+  /** Cards & mid-density pages (team, account, provider keys). */
+  content: "max-w-6xl",
+  /** Tables with side panels (API keys). */
+  wide: "max-w-7xl",
+  /** Analytics, logs, playground — use the full main pane. */
+  full: "max-w-none",
 };
 
-export const DASHBOARD_PAGE_PAD_CLASS = "px-6 py-8 sm:px-8";
+export const DASHBOARD_PAGE_PAD_CLASS = "px-6 py-8";
+
+/** Tighter frame for tool-heavy pages (playground, request logs). */
+export const DASHBOARD_PAGE_PAD_COMPACT_CLASS = "px-6 py-4";
 
 type DashboardPageFrameProps = {
   children: React.ReactNode;
@@ -17,6 +24,8 @@ type DashboardPageFrameProps = {
   className?: string;
   /** Extra gap between sections (default gap-8). */
   gap?: "md" | "lg";
+  /** `compact` trims horizontal + vertical page padding. */
+  density?: "default" | "compact";
 };
 
 /**
@@ -28,14 +37,17 @@ export function DashboardPageFrame({
   width = "full",
   className,
   gap = "md",
+  density = "default",
 }: DashboardPageFrameProps) {
   return (
     <div
       className={cn(
         "mx-auto flex w-full flex-1 flex-col",
         WIDTH_CLASS[width],
-        DASHBOARD_PAGE_PAD_CLASS,
-        gap === "lg" ? "gap-10" : "gap-8",
+        density === "compact"
+          ? DASHBOARD_PAGE_PAD_COMPACT_CLASS
+          : DASHBOARD_PAGE_PAD_CLASS,
+        gap === "lg" ? "gap-10" : density === "compact" ? "gap-4" : "gap-8",
         className,
       )}
     >
@@ -74,3 +86,7 @@ export function DashboardPageBody({
     </div>
   );
 }
+
+
+
+
