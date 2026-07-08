@@ -19,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { startRouteTransition } from "@/components/navigation-progress";
 import { getFlatNavItems } from "@/lib/dashboard-nav";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,7 @@ export function CommandMenu({ isAdmin }: CommandMenuProps) {
       setOpen(false);
       setQuery("");
       setActiveIndex(0);
+      startRouteTransition();
       router.push(href);
     },
     [router],

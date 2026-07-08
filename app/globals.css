@@ -584,3 +584,135 @@
   @apply mx-auto w-full max-w-8xl;
   padding-inline: clamp(1rem, 3vw, 2rem);
 }
+
+/* ── Route navigation progress (Axion) ── */
+@keyframes axion-nav-progress {
+  0% {
+    transform: translateX(-60%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(0%);
+    opacity: 0.45;
+  }
+}
+
+@keyframes axion-nav-progress-complete {
+  from {
+    transform: translateX(0%);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(0%) scaleX(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes axion-nav-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes axion-nav-soft-glow {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(1);
+  }
+}
+
+@keyframes axion-nav-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 0.85;
+    transform: translateY(-1.5px);
+  }
+}
+
+.axion-nav-progress-bar {
+  animation: axion-nav-progress 1.6s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.axion-nav-progress-bar--complete {
+  animation: axion-nav-progress-complete 0.28s ease-out forwards;
+}
+
+.axion-nav-breathe {
+  animation: axion-nav-breathe 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axion-nav-soft-glow {
+  background: radial-gradient(
+    circle,
+    var(--brand-glow) 0%,
+    transparent 68%
+  );
+  animation: axion-nav-soft-glow 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.axion-nav-dots > span {
+  animation: axion-nav-dot 1.4s ease-in-out infinite;
+}
+
+.axion-nav-dots > span:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.axion-nav-dots > span:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axion-nav-progress-bar,
+  .axion-nav-progress-bar--complete,
+  .axion-nav-breathe,
+  .axion-nav-soft-glow,
+  .axion-nav-dots > span {
+    animation: none;
+  }
+
+  .axion-nav-progress-bar {
+    transform: none;
+    width: 35%;
+    opacity: 0.5;
+  }
+
+  .axion-nav-progress-bar--complete {
+    width: 100%;
+    opacity: 0;
+  }
+
+  .axion-nav-breathe {
+    opacity: 1;
+  }
+
+  .axion-nav-soft-glow {
+    opacity: 0.35;
+  }
+
+  .axion-nav-dots > span {
+    opacity: 0.5;
+  }
+}

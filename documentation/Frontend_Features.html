@@ -765,6 +765,7 @@
             <div class="card-title"><span class="dot"></span>Global UI</div>
             <ul class="feature-list">
               <li>Toast notifications (sonner), global tooltips, page headers with action slots</li>
+              <li>Route navigation progress — soft centered Axion breath + muted top line during path changes (Link clicks, command menu, back/forward); skips query-only updates</li>
               <li>Mobile-responsive layout (use-mobile hook)</li>
               <li>Custom 404 page (branded not-found with link back to home)</li>
               <li>Compatibility redirects: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/forecast</code> → Cost Analytics; <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/docs</code> → <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/docs</code></li>
@@ -1675,8 +1676,8 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>UI Foundation</div>
             <ul class="feature-list">
-              <li>Theming/providers (ClerkProvider w/ shadcn theme, TanStack Query, TooltipProvider, fonts)</li>
-              <li>shadcn/ui primitive library (owned + editable), provider logos, code-block with copy</li>
+              <li>Theming/providers (ClerkProvider w/ shadcn theme, TanStack Query, TooltipProvider, fonts, NavigationProgress)</li>
+              <li>shadcn/ui primitive library (owned + editable), provider logos, Axion logo mark, code-block with copy</li>
               <li>Database migrations &amp; seed data are owned by the Backend repo (single source of truth); this repo has no seed tooling — run the seed from the Backend</li>
               <li>Playground prompt templates stored in Supabase (per-user, per-org)</li>
             </ul>
