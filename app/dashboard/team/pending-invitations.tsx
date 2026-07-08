@@ -89,7 +89,7 @@ export function PendingInvitations({
 }) {
   if (invitations.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/20 px-6 py-10 text-center">
         <div className="flex size-11 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground">
           <Mail className="size-5" />
         </div>
@@ -106,7 +106,7 @@ export function PendingInvitations({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <Table>
         <TableHeader>
           <TableRow className="border-border/60 hover:bg-transparent">

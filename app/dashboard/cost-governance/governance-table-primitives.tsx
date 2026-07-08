@@ -177,7 +177,7 @@ export function GovernanceDataTable({
           "px-4 py-10 text-center text-sm text-muted-foreground",
           embedded
             ? "bg-card"
-            : "rounded-lg border border-border/60 bg-card",
+            : "dashboard-surface rounded-xl border border-border/50",
         )}
       >
         {emptyMessage}
@@ -191,7 +191,7 @@ export function GovernanceDataTable({
         "overflow-hidden bg-card",
         embedded
           ? "border-0"
-          : "rounded-lg border border-border/60",
+          : "dashboard-surface rounded-xl border border-border/50",
       )}
     >
       <Table>

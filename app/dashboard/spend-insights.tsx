@@ -36,7 +36,7 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
   const topCost = expensive[0]?.cost_usd ?? null;
 
   return (
-    <Card className="gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-2">

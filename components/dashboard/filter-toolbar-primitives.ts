@@ -1,8 +1,8 @@
 export type DashboardToolbarVariant = "standalone" | "group-top" | "group-bottom";
 
-/** Shared flat toolbar surface — no gradient so stacked rows read as one block. */
+/** Shared flat toolbar surface — same canvas language as the page shell. */
 export const DASHBOARD_TOOLBAR_SURFACE_CLASS =
-  "bg-background/90 backdrop-blur-md supports-backdrop-filter:bg-background/80";
+  "bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/70";
 
 const TOOLBAR_VARIANT_CLASS: Record<DashboardToolbarVariant, string> = {
   standalone: "relative shrink-0 border-b border-border/40",

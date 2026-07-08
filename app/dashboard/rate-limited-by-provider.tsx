@@ -19,7 +19,7 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
   const max = by_provider[0]?.count ?? 0;
 
   return (
-    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-4">

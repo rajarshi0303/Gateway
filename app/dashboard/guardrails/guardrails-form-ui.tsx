@@ -726,7 +726,7 @@ function CustomRegexRuleRow({
       className={cn(
         "overflow-hidden rounded-xl border transition-all duration-300",
         rule.enabled
-          ? "border-border/60 bg-card shadow-sm"
+          ? "border-border/50 dashboard-surface"
           : "border-border/40 bg-muted/15",
         hasAttention && !expanded && "border-amber-300/50 ring-1 ring-amber-200/30 dark:border-amber-800/40",
       )}

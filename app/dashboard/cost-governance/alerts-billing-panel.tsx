@@ -33,7 +33,7 @@ export function AlertsBillingPanel({
         {enabled ? (
           <BudgetRecentActions recentActions={recentActions} embedded />
         ) : (
-          <div className="rounded-lg border border-border/60 bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="dashboard-surface rounded-xl border border-border/50 px-4 py-10 text-center text-sm text-muted-foreground">
             Enable budget enforcement in Configuration to see threshold alerts
             and enforcement events for the current period.
           </div>

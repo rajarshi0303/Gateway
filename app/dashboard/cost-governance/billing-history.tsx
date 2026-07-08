@@ -30,7 +30,7 @@ function usd(n: number): string {
 
 function BillingSkeleton() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="space-y-0 border-b border-border/60 bg-muted/20 px-5 py-3">
         <Skeleton className="h-4 w-32" />
       </div>

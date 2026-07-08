@@ -79,7 +79,7 @@ const TONE_ICON_CLASS: Record<SpendTone, string> = {
 
 function ForecastAnalyticsShell({ children }: { children: React.ReactNode }) {
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       {children}
     </Card>
   );
@@ -182,7 +182,7 @@ function ForecastBreakdownCard({
   if (embedded) return panel;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       {panel}
     </div>
   );

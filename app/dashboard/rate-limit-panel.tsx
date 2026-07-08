@@ -92,7 +92,7 @@ function HeadroomCard({ row }: { row: HeadroomRow }) {
   const severity = severityOf([tpm, rpm]);
 
   return (
-    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 border-border/50 py-0">
       <CardContent className="flex flex-col gap-2.5 px-4 py-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
@@ -153,7 +153,7 @@ export function RateLimitPanel({ data }: { data: AnalyticsResponse }) {
   const { headroom } = data;
 
   return (
-    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-4">

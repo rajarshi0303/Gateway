@@ -267,7 +267,7 @@ async function fetchRequestLogById(id: string): Promise<RequestLog> {
 
 function TableShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       {children}
     </div>
   );

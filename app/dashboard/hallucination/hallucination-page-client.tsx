@@ -112,7 +112,7 @@ export function HallucinationPageClient({
         <DashboardPageFrame width="full" className="gap-6">
           <HallucinationOverview settings={settings} />
 
-          <div className="rounded-xl border border-border/50 bg-card/90 p-6 shadow-sm sm:p-8">
+          <div className="dashboard-surface rounded-xl border border-border/50 p-6 shadow-sm sm:p-8">
             <div className="mb-6 flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
               <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
                 {TAB_COPY[activeTab].description}

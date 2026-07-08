@@ -417,7 +417,7 @@ function ChartCard({
       className={cn(
         "relative overflow-hidden",
         isClean
-          ? "gap-0 border-border/60 bg-card py-0 shadow-sm"
+          ? "dashboard-surface gap-0 border-border/50 py-0"
           : "border-brand-border/55 bg-brand-subtle/25 transition-all duration-200 hover:shadow-md hover:shadow-brand-glow/25 dark:border-border dark:bg-card dark:hover:shadow-black/25",
       )}
     >

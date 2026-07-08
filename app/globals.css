@@ -250,21 +250,17 @@
 /* Dashboard — ambient canvas (kept light so content, not texture, leads) */
 .dashboard-shell {
   position: relative;
+  isolation: isolate;
   background-color: var(--background);
   background-image:
     radial-gradient(
-      ellipse 90% 55% at 50% -15%,
-      oklch(0.94 0.045 210 / 32%),
-      transparent
+      ellipse 95% 58% at 50% -18%,
+      oklch(0.94 0.04 210 / 26%),
+      transparent 60%
     ),
     radial-gradient(
-      ellipse 50% 35% at 100% 10%,
-      oklch(0.92 0.04 220 / 16%),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 40% 30% at 0% 80%,
-      oklch(0.93 0.03 200 / 10%),
+      ellipse 45% 30% at 100% 8%,
+      oklch(0.93 0.03 220 / 12%),
       transparent
     );
 }
@@ -274,39 +270,65 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
+  z-index: 0;
   background-image:
-    linear-gradient(to right, oklch(0.62 0.12 210 / 4%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.62 0.12 210 / 4%) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 8%, transparent 65%);
-  opacity: 0.55;
+    linear-gradient(to right, oklch(0.62 0.12 210 / 3.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.62 0.12 210 / 3.5%) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 65% at 50% 20%, black 6%, transparent 62%);
+  opacity: 0.4;
+}
+
+.dashboard-shell > * {
+  position: relative;
+  z-index: 1;
 }
 
 .dark .dashboard-shell {
   background-color: var(--midnight);
   background-image:
     radial-gradient(
-      ellipse 90% 55% at 50% -15%,
-      oklch(0.20 0.08 210 / 20%),
-      transparent
+      ellipse 95% 58% at 50% -18%,
+      oklch(0.20 0.07 210 / 16%),
+      transparent 60%
     ),
     radial-gradient(
-      ellipse 50% 35% at 100% 10%,
-      oklch(0.16 0.06 230 / 12%),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 40% 30% at 0% 80%,
-      oklch(0.14 0.05 258 / 14%),
+      ellipse 45% 30% at 100% 8%,
+      oklch(0.16 0.05 230 / 10%),
       transparent
     );
 }
 
 .dark .dashboard-shell::before {
   background-image:
-    linear-gradient(to right, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px);
-  opacity: 0.35;
+    linear-gradient(to right, oklch(0.72 0.12 195 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.72 0.12 195 / 4%) 1px, transparent 1px);
+  opacity: 0.28;
+}
+
+/* Shared elevated panel — same language on every page */
+.dashboard-surface {
+  background-color: var(--card);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--card) 92%, white) 0%,
+    var(--card) 48%
+  );
+  box-shadow:
+    0 1px 2px oklch(0.16 0.02 250 / 4%),
+    0 0 0 1px oklch(0.16 0.02 250 / 2%);
+}
+
+.dark .dashboard-surface {
+  background-color: var(--midnight-elevated);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--midnight-elevated) 88%, white) 0%,
+    var(--midnight-elevated) 55%
+  );
+  box-shadow:
+    0 1px 2px oklch(0.05 0.02 258 / 40%),
+    0 0 0 1px oklch(0.58 0.045 258 / 8%);
 }
 
 /* Sidebar — depth + edge glow */
@@ -361,7 +383,10 @@
 
 /* Premium card lift on dashboard surfaces */
 .axion-card {
-  box-shadow: 0 1px 2px oklch(0.16 0.02 250 / 4%);
+  background-color: var(--card);
+  box-shadow:
+    0 1px 2px oklch(0.16 0.02 250 / 4%),
+    0 0 0 1px oklch(0.16 0.02 250 / 2%);
   transition:
     box-shadow 0.2s ease,
     border-color 0.2s ease,
@@ -370,42 +395,34 @@
 }
 
 .axion-card:hover {
-  border-color: color-mix(in oklch, var(--brand-border) 70%, var(--border));
+  border-color: color-mix(in oklch, var(--brand-border) 55%, var(--border));
   box-shadow:
-    0 4px 18px oklch(0.16 0.02 250 / 6%),
-    0 0 24px -10px var(--brand-glow);
+    0 4px 16px oklch(0.16 0.02 250 / 5%),
+    0 0 20px -12px var(--brand-glow);
 }
 
 .dark .axion-card {
+  background-color: var(--midnight-elevated);
   box-shadow:
-    0 1px 2px oklch(0.05 0.02 258 / 45%),
+    0 1px 2px oklch(0.05 0.02 258 / 40%),
     0 0 0 1px oklch(0.58 0.045 258 / 8%);
 }
 
 .dark .axion-card:hover {
-  border-color: color-mix(in oklch, var(--brand-border) 65%, transparent);
+  border-color: color-mix(in oklch, var(--brand-border) 50%, transparent);
   box-shadow:
-    0 8px 28px oklch(0.05 0.02 258 / 55%),
-    0 0 0 1px oklch(0.74 0.13 195 / 16%),
-    0 0 36px -12px var(--brand-glow);
+    0 6px 24px oklch(0.05 0.02 258 / 50%),
+    0 0 0 1px oklch(0.74 0.13 195 / 14%),
+    0 0 28px -14px var(--brand-glow);
 }
 
-/* Playground dotted canvas — softer than inline style so it stays easy on the eyes */
+/* Playground reuses the same calm canvas (no competing dotted field) */
 .playground-canvas {
-  background-image: radial-gradient(
-    circle,
-    oklch(0.72 0.02 240 / 0.28) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
+  background: transparent;
 }
 
 .dark .playground-canvas {
-  background-image: radial-gradient(
-    circle,
-    oklch(0.55 0.03 250 / 0.22) 1px,
-    transparent 1px
-  );
+  background: transparent;
 }
 
 /* Landing — premium marketing canvas */

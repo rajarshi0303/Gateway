@@ -25,7 +25,7 @@ export function AccountSection({
     <section
       id={id}
       className={cn(
-        "group scroll-mt-24 overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow duration-200 hover:shadow-md",
+        "dashboard-surface group scroll-mt-24 overflow-hidden rounded-xl border border-border/50 transition-shadow duration-200 hover:shadow-md",
         isDanger
           ? "border-destructive/25 hover:shadow-destructive/5"
           : "border-border/60 hover:shadow-black/5 dark:hover:shadow-black/20",

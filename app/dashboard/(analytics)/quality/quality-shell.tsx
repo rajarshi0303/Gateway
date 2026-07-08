@@ -206,7 +206,7 @@ function QualityWindowCard({
   scores: QualityScores;
 }) {
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-2">
@@ -523,7 +523,7 @@ function QualityBreakdownPanel({
   const topScore = scoredRows[0]?.[windowKey].score ?? null;
 
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <div className="border-b border-border/50 px-4 py-4 sm:px-5">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

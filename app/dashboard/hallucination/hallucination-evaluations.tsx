@@ -153,7 +153,7 @@ function ModelCell({ row }: { row: HallucinationEvaluation }) {
 
 function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="h-10 border-b border-border/60 bg-muted/40" />
       <div className="divide-y divide-border/50">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -174,7 +174,7 @@ function TableSkeleton() {
 
 function EmptyState() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl border border-border/60 bg-linear-to-br from-muted/40 to-background shadow-sm">
           <ScanSearch className="size-6 text-muted-foreground" />
@@ -238,7 +238,7 @@ export function HallucinationEvaluations() {
 
   return (
     <>
-      <div className="flex flex-col gap-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="flex flex-col gap-0 dashboard-surface overflow-hidden rounded-xl border border-border/50">
         <div
           className={cn(
             "relative",

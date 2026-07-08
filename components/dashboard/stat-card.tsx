@@ -142,8 +142,7 @@ export function StatCard({
     return (
       <Card
         className={cn(
-          "group relative overflow-hidden gap-0 py-0 transition-all duration-200 axion-card",
-          "bg-card dark:bg-card",
+          "group relative overflow-hidden gap-0 py-0 transition-all duration-200 axion-card dashboard-surface",
           "hover:border-border hover:shadow-sm dark:hover:shadow-black/15",
           flagged ? STATUS_BORDER[status] : ACCENT_CARD_BORDER[accent],
         )}
@@ -222,8 +221,7 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden gap-0 transition-all duration-200 axion-card",
-        "bg-card dark:bg-card",
+        "group relative overflow-hidden gap-0 transition-all duration-200 axion-card dashboard-surface",
         "hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/8 dark:hover:shadow-black/20",
         hero ? "py-6" : "py-5",
         flagged ? STATUS_BORDER[status] : ACCENT_CARD_BORDER[accent],

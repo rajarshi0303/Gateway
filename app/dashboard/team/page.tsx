@@ -8,6 +8,7 @@ import {
   DashboardPageFrame,
 } from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { DashboardSurface } from "@/components/dashboard/surface";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { InviteForm } from "./invite-form";
@@ -80,8 +81,8 @@ export default async function TeamPage() {
 
       <DashboardPageBody>
         <DashboardPageFrame width="content">
-          <section className="overflow-hidden rounded-xl border border-border/50 bg-card/90 shadow-sm">
-            <div className="flex items-start gap-3 border-b border-border/40 bg-linear-to-r from-brand-subtle/25 via-transparent to-transparent px-6 py-5">
+          <DashboardSurface className="overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-border/40 bg-linear-to-r from-brand-subtle/20 via-transparent to-transparent px-6 py-5">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-subtle/50 text-brand-strong dark:text-brand">
                 <UserPlus className="size-4" />
               </div>
@@ -98,7 +99,7 @@ export default async function TeamPage() {
             <div className="px-6 py-5">
               <InviteForm />
             </div>
-          </section>
+          </DashboardSurface>
 
           <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5 px-0.5">

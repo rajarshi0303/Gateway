@@ -192,7 +192,7 @@ function ModelCell({ row }: { row: GuardrailViolation }) {
 
 function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="h-10 border-b border-border/60 bg-muted/40" />
       <div className="divide-y divide-border/50">
         {Array.from({ length: 6 }).map((_, i) => (
@@ -213,7 +213,7 @@ function TableSkeleton() {
 
 function EmptyState() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
         <div className="flex size-14 items-center justify-center rounded-2xl border border-emerald-200/60 bg-linear-to-br from-emerald-50 to-background shadow-sm dark:border-emerald-800/40 dark:from-emerald-950/30">
           <ShieldCheck className="size-6 text-emerald-600 dark:text-emerald-400" />
@@ -271,7 +271,7 @@ export function GuardrailViolationsTable() {
   const rangeEnd = Math.min((pageIndex + 1) * pageSize, total);
 
   return (
-    <div className="flex flex-col gap-0 overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="flex flex-col gap-0 dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className={cn("relative", isFetching && "opacity-70 transition-opacity duration-200")}>
         {isFetching ? (
           <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/95 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm animate-in fade-in-0 duration-200">

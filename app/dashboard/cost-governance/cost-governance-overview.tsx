@@ -185,7 +185,7 @@ const TONE_STYLES = {
 
 export function CostGovernancePipeline() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="border-b border-border/50 bg-muted/20 px-5 py-3.5">
         <p className="text-xs font-semibold text-foreground">
           Cost enforcement pipeline

@@ -173,7 +173,7 @@ function SectionPanel({
   }
 
   return (
-    <Card className="gap-0 rounded-xl border-border/50 py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 rounded-xl border-border/50 py-0 shadow-sm">
       <CardHeader className="gap-4 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-muted/35 text-muted-foreground">
@@ -291,7 +291,7 @@ export function FeatureSectionShell({
               "mt-0 min-w-0 flex-1 basis-0 focus-visible:outline-none",
               item.hideWhenInactive ? "data-[state=inactive]:hidden" : undefined,
               item.bare
-                ? "rounded-xl border border-border/50 bg-card/80 p-6 shadow-sm sm:p-8"
+                ? "dashboard-surface rounded-xl border border-border/50 p-6 shadow-sm sm:p-8"
                 : undefined,
             )}
           >

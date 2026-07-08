@@ -9,6 +9,7 @@ import {
   DashboardPageFrame,
 } from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { DashboardSurface } from "@/components/dashboard/surface";
 import { getOrgLogPayloads } from "@/lib/org-settings";
 import { LogPayloadsToggle } from "./log-payloads-toggle";
 
@@ -42,7 +43,7 @@ export default async function SettingsPage() {
           {error ? (
             <DashboardAlert>{error}</DashboardAlert>
           ) : (
-            <section className="axion-card flex flex-col gap-5 rounded-xl border border-border/50 bg-card/90 p-6 shadow-sm sm:p-7">
+            <DashboardSurface className="axion-card flex flex-col gap-5 p-6 sm:p-7">
               <div>
                 <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
                   Request &amp; response payload logging
@@ -62,7 +63,7 @@ export default async function SettingsPage() {
               </DashboardAlert>
 
               <LogPayloadsToggle initialEnabled={value} />
-            </section>
+            </DashboardSurface>
           )}
         </DashboardPageFrame>
       </DashboardPageBody>
