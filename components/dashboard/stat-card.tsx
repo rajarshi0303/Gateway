@@ -29,93 +29,92 @@ type StatCardProps = {
 };
 
 const DELTA_PILL: Record<StatDelta["tone"], string> = {
-  good: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  good: "border-border/60 bg-muted/40 text-foreground",
   bad: "border-destructive/25 bg-destructive/10 text-destructive",
   neutral: "border-border/70 bg-muted/50 text-muted-foreground",
 };
 
 const STATUS_ACCENT_STRIP: Record<StatStatus, string> = {
   ok: "",
-  warning: "bg-amber-500",
+  warning: "bg-(--chart-warning)",
   critical: "bg-destructive",
 };
 
 const STATUS_ICON_BG: Record<StatStatus, string> = {
   ok: "",
-  warning: "bg-amber-500/10 border border-amber-500/25",
+  warning: "bg-amber-500/8 border border-amber-500/20",
   critical: "bg-destructive/10 border border-destructive/25",
 };
 
 const STATUS_ICON_COLOR: Record<StatStatus, string> = {
   ok: "",
-  warning: "text-amber-600 dark:text-amber-400",
+  warning: "text-amber-700 dark:text-amber-400",
   critical: "text-destructive",
 };
 
 const STATUS_VALUE: Record<StatStatus, string> = {
   ok: "",
-  warning: "text-amber-700 dark:text-amber-300",
+  warning: "text-amber-700 dark:text-amber-400",
   critical: "text-destructive",
 };
 
 const STATUS_BORDER: Record<StatStatus, string> = {
   ok: "",
-  warning: "border-amber-500/30",
+  warning: "border-amber-500/25",
   critical: "border-destructive/30",
 };
 
 const ACCENT_ICON_BG: Record<StatAccent, string> = {
-  amber:
-    "bg-brand-subtle border border-brand-border/50",
-  emerald: "bg-emerald-500/10 border border-emerald-500/25",
-  violet: "bg-violet-500/10 border border-violet-500/25",
-  sky: "bg-sky-500/10 border border-sky-500/25",
-  indigo: "bg-indigo-500/10 border border-indigo-500/25",
+  amber: "bg-brand-subtle/70 border border-brand-border/50",
+  emerald: "bg-muted/60 border border-border/50",
+  violet: "bg-muted/60 border border-border/50",
+  sky: "bg-brand-subtle/50 border border-brand-border/40",
+  indigo: "bg-muted/60 border border-border/50",
   default: "bg-muted/60 border border-border/50",
 };
 
 const ACCENT_ICON_COLOR: Record<StatAccent, string> = {
   amber: "text-brand-strong dark:text-brand",
-  emerald: "text-emerald-600 dark:text-emerald-400",
-  violet: "text-violet-600 dark:text-violet-400",
-  sky: "text-sky-600 dark:text-sky-400",
-  indigo: "text-indigo-600 dark:text-indigo-400",
+  emerald: "text-foreground",
+  violet: "text-muted-foreground",
+  sky: "text-brand",
+  indigo: "text-muted-foreground",
   default: "text-muted-foreground",
 };
 
 const ACCENT_CARD_BORDER: Record<StatAccent, string> = {
   amber: "border-brand-border/40",
-  emerald: "border-emerald-500/20",
-  violet: "border-violet-500/20",
-  sky: "border-sky-500/20",
-  indigo: "border-indigo-500/20",
+  emerald: "border-border/60",
+  violet: "border-border/60",
+  sky: "border-brand-border/35",
+  indigo: "border-border/60",
   default: "border-border/60",
 };
 
 const ACCENT_GRADIENT: Record<StatAccent, string> = {
   amber: "from-brand-subtle/40 dark:from-brand-subtle/25",
-  emerald: "from-emerald-500/10 dark:from-emerald-500/8",
-  violet: "from-violet-500/10 dark:from-violet-500/8",
-  sky: "from-sky-500/10 dark:from-sky-500/8",
-  indigo: "from-indigo-500/10 dark:from-indigo-500/8",
+  emerald: "from-muted/40",
+  violet: "from-muted/30",
+  sky: "from-brand-subtle/30 dark:from-brand-subtle/20",
+  indigo: "from-muted/30",
   default: "from-primary/5",
 };
 
 const ACCENT_SHIMMER: Record<StatAccent, string> = {
   amber: "via-brand/35 dark:via-brand/40",
-  emerald: "via-emerald-500/30",
-  violet: "via-violet-500/30",
-  sky: "via-sky-500/30",
-  indigo: "via-indigo-500/30",
+  emerald: "via-border/60",
+  violet: "via-border/50",
+  sky: "via-brand/30",
+  indigo: "via-border/50",
   default: "via-primary/40",
 };
 
 const ACCENT_ORB: Record<StatAccent, string> = {
   amber: "bg-brand-glow",
-  emerald: "bg-emerald-500/12",
-  violet: "bg-violet-500/12",
-  sky: "bg-sky-500/12",
-  indigo: "bg-indigo-500/12",
+  emerald: "bg-muted/40",
+  violet: "bg-muted/30",
+  sky: "bg-brand-glow/60",
+  indigo: "bg-muted/30",
   default: "bg-primary/8",
 };
 

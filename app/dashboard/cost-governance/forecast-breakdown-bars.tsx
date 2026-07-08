@@ -18,18 +18,18 @@ function usd(n: number): string {
 
 const PROVIDER_BAR: Record<string, { spend: string; track: string }> = {
   openai: {
-    spend: "bg-emerald-500",
-    track: "bg-emerald-500/18 dark:bg-emerald-500/22",
+    spend: "bg-(--chart-success)",
+    track: "bg-(--chart-success)/18 dark:bg-(--chart-success)/22",
   },
   anthropic: {
-    spend: "bg-violet-500",
-    track: "bg-violet-500/18 dark:bg-violet-500/22",
+    spend: "bg-(--chart-bar)",
+    track: "bg-(--chart-bar)/18 dark:bg-(--chart-bar)/22",
   },
 };
 
 const DEFAULT_BAR = {
-  spend: "bg-brand-strong dark:bg-brand",
-  track: "bg-brand/18 dark:bg-brand/22",
+  spend: "bg-brand",
+  track: "bg-brand/15 dark:bg-brand/20",
 };
 
 function inferProviderFromModel(model: string): string | null {
@@ -67,11 +67,11 @@ export function ForecastBreakdownLegend({ className }: { className?: string }) {
       )}
     >
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-brand-strong dark:bg-brand" />
+        <span className="size-2 rounded-full bg-brand" />
         Spend so far
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2 rounded-full bg-brand/20 ring-1 ring-brand/30" />
+        <span className="size-2 rounded-full bg-brand/20 ring-1 ring-brand-border/50" />
         Projected month-end
       </span>
     </div>

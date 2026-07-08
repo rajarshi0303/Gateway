@@ -1154,7 +1154,8 @@
         <p class="feature-description">Auto-generated, human-readable insights shown alongside the charts on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) — e.g. "gpt-5 usage increased 43% this week", "Most expensive feature: customer-support-ai". <strong>Deterministic and rule-based (no LLM)</strong>; available to all org members. The panel reacts to the shared range + filter toolbar.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>Severity-toned insight cards (info / warning / critical) covering trends, comparisons, top spender, anomalies, and optimization hints</li>
+            <li>Premium insight cards: kind + severity badges, soft top accent, metric/delta footer, and polished empty/loading states</li>
+            <li>Severity-toned accents (info / warning / critical) covering trends, comparisons, top spender, anomalies, and optimization hints</li>
             <li>Reacts to the analytics range (24h / 7d / 30d / 90d) and provider/model/env/feature filters via TanStack Query</li>
             <li>Fetches the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/insights</code> BFF route, which proxies the backend <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /insights</code></li>
           </ul>
@@ -1174,7 +1175,7 @@
         <p class="feature-description">Instead of raw failed-request counts, groups AI failures into named clusters on <strong>Request Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard</code>) — Rate Limit, Authentication, Timeouts, Token Limit, Hallucinations, Prompt Injection, Content Moderation, and more. Each cluster shows count, affected model/provider, root cause, suggested fix, severity, and trend. <strong>Deterministic and rule-based (no LLM)</strong>; available to all org members.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>Severity-toned cluster cards (info / warning / critical) from <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">request_logs</code> error types + guardrail blocks + high-risk hallucinations</li>
+            <li>Compact 3-column cluster cards (info / warning / critical) with count, trend, root cause, and suggested fix — matches Cost Insights density</li>
             <li>Reacts to the analytics range (24h / 7d / 30d / 90d) and provider/model/env/feature filters via TanStack Query</li>
             <li>Fetches the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/failures</code> BFF route, which proxies the backend <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">GET /failures</code></li>
           </ul>
@@ -1194,7 +1195,7 @@
         <p class="feature-description">A dedicated analytics view at <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/prompt-analytics</code> that groups traffic by the <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_name</code> / <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_version</code> metadata tags. Shows per-prompt usage (with trend), avg cost, avg latency, quality score, and success / failure / hallucination rates. Available to all org members; opened from the Analytics views toolbar.</p>
         <div class="panel">
           <ul class="feature-list">
-            <li>KPI header: total requests (trend vs previous period) and prompt tag coverage (tagged / total)</li>
+            <li>KPI header: total requests (trend vs previous period) and prompt tag coverage — soft brand/muted accents aligned with Request Analytics</li>
             <li>Sortable prompt table; clicking a row opens a <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">prompt_version</code> comparison drilldown</li>
             <li>Five leaderboard cards: most used, slowest, most expensive, highest failure rate, highest hallucination rate</li>
             <li>Null metrics render as N/A (never 0); empty state hints at tagging with <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">metadata.prompt_name</code></li>
@@ -1260,7 +1261,7 @@
             <ul class="feature-list">
               <li>Analytics-style section layout matching Request/Cost views (shared spacing, typography, and MetricOverviewCard KPIs)</li>
               <li>Window picker card at the top (Today / 7d / 30d) with inline score preview and last-computed timestamp — same card shell as Cost Analytics widgets</li>
-              <li>KPI row: quality score (color-toned + progress bar), trend vs prior period, scoring coverage %</li>
+              <li>KPI row: quality score (soft chart/brand/muted tones + progress bar), trend vs prior period, scoring coverage %</li>
               <li>Subtle fade transition when switching windows</li>
             </ul>
           </div>
@@ -1334,6 +1335,7 @@
             <h4>Request Analytics</h4>
             <ul>
               <li>KPIs: total requests, error rate, avg latency (p95/p99), total tokens + cache hit %</li>
+              <li>Chart + KPI accents use the soft Axion cyan chart palette (success / warning / error / latency tokens) — no bright violet/sky one-offs</li>
               <li>Requests over time, failures chart, request-only dimension breakdown, rate-limited-by-provider, rate-limit headroom</li>
               <li>Latency trend over time</li>
             </ul>
@@ -1341,7 +1343,7 @@
           <div class="analytics-item">
             <h4>Cost Analytics</h4>
             <ul>
-              <li>KPIs: total cost, wasted spend (failed requests), avg cost per request</li>
+              <li>KPIs: total cost, wasted spend (failed requests), avg cost per request — soft brand/muted/semantic accents aligned with Request Analytics</li>
               <li>Compact monthly budget widget at the top (spend, usage %, enforcement hint) when enforcement is enabled — links to Cost Governance</li>
               <li>Cost over time and cost-only dimension breakdown (feature/env/model/provider)</li>
               <li>Spend forecast section (projected month-end spend) when enforcement is enabled</li>

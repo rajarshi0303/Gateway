@@ -175,14 +175,16 @@ const axisProps = {
   axisLine: false,
 } as const;
 
-const COST_CHART_COLOR = "#10b981";
-const BREAKDOWN_COST_COLOR = "#6366f1";
-const BREAKDOWN_REQUESTS_COLOR = "#0ea5e9";
+const COST_CHART_COLOR = "var(--chart-success)";
+const BREAKDOWN_COST_COLOR = "var(--chart-bar)";
+const BREAKDOWN_REQUESTS_COLOR = "var(--chart-line)";
 const REQUEST_OK_COLOR = "var(--chart-line)";
 const REQUEST_ERROR_COLOR = "var(--chart-error)";
 const REQUEST_RATE_LIMIT_COLOR = "var(--chart-warning)";
-const LATENCY_CHART_COLOR = "#8b5cf6";
-const FAILURE_BAR_FILL = "#ef4444";
+const LATENCY_CHART_COLOR = "var(--chart-latency)";
+const FAILURE_BAR_FILL = "var(--chart-error)";
+const STATUS_SERVER_COLOR = "var(--chart-bar)";
+const STATUS_NO_RESPONSE_COLOR = "var(--chart-neutral)";
 
 const cleanAxisTick = {
   fill: "var(--muted-foreground)",
@@ -350,7 +352,7 @@ function BreakdownChartTooltip({
 function AreaGradient({
   id,
   color,
-  opacity = 0.40,
+  opacity = 0.28,
 }: {
   id: string;
   color: string;
@@ -360,7 +362,7 @@ function AreaGradient({
     <defs>
       <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor={color} stopOpacity={opacity} />
-        <stop offset="55%" stopColor={color} stopOpacity={opacity * 0.25} />
+        <stop offset="55%" stopColor={color} stopOpacity={opacity * 0.22} />
         <stop offset="100%" stopColor={color} stopOpacity={0} />
       </linearGradient>
     </defs>
@@ -724,7 +726,7 @@ export function LatencyTrendChart({
     <ChartCard
       variant="clean"
       icon={Clock}
-      iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+      iconClassName="bg-muted/60 text-muted-foreground ring-1 ring-border/50"
       title="Latency trend"
       description="Average upstream latency for the selected range"
       summary={`${numberFormatter.format(Math.round(avgLatency))} ms`}
@@ -797,8 +799,8 @@ export function LatencyTrendChart({
 const STATUS_CODE_COLORS: Record<string, string> = {
   "Rate limited (429)": REQUEST_RATE_LIMIT_COLOR,
   "Client (4xx)": REQUEST_ERROR_COLOR,
-  "Server (5xx)": "#6366f1",
-  "No response": "#64748b",
+  "Server (5xx)": STATUS_SERVER_COLOR,
+  "No response": STATUS_NO_RESPONSE_COLOR,
 };
 
 type FailureMode = "type" | "status" | "model";
@@ -875,8 +877,8 @@ export function FailuresChart({ data }: { data: AnalyticsResponse }) {
       icon={AlertTriangle}
       iconClassName={
         data.summary.error_count > 0
-          ? "bg-red-500/10 text-red-600 dark:text-red-400"
-          : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+          ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+          : "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
       }
       title="Failures"
       description={FAILURE_DESCRIPTIONS[mode]}
@@ -1034,8 +1036,8 @@ export function DimensionBreakdownChart({
       icon={isCost ? DollarSign : Activity}
       iconClassName={
         isCost
-          ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-          : "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+          ? "bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40"
+          : "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
       }
       title={`${MEASURE_LABELS[measure]} by ${DIMENSION_LABELS[dimension]}`}
       description={

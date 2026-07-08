@@ -30,15 +30,15 @@ function severityOf(values: Array<number | null>): Severity {
 }
 
 const SEVERITY_BADGE: Record<Severity, string> = {
-  critical: "bg-red-500/10 text-red-600 dark:text-red-400",
-  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  ok: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  critical: "bg-destructive/10 text-destructive",
+  warning: "bg-amber-500/8 text-amber-700 dark:text-amber-400",
+  ok: "bg-muted/60 text-muted-foreground",
 };
 
 const SEVERITY_BAR: Record<Severity, string> = {
-  critical: "bg-red-500",
-  warning: "bg-amber-500",
-  ok: "bg-emerald-500",
+  critical: "bg-destructive",
+  warning: "bg-[var(--chart-warning)]",
+  ok: "bg-[var(--chart-success)]",
 };
 
 const SEVERITY_LABEL: Record<Severity, string> = {
@@ -73,7 +73,7 @@ function LimiterBar({
           </span>
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C2340]/90 dark:bg-muted">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/80">
         <div
           className={cn(
             "h-full rounded-full transition-all",
@@ -158,7 +158,7 @@ export function RateLimitPanel({ data }: { data: AnalyticsResponse }) {
         <div className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-2">
-              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40">
                 <Gauge className="size-3.5" />
               </div>
               <div className="min-w-0">

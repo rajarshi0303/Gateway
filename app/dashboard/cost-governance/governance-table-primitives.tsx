@@ -79,17 +79,17 @@ type StatusTone =
 
 const STATUS_TONE_CLASS: Record<StatusTone, string> = {
   success:
-    "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300",
+    "border-border/60 bg-muted/40 text-foreground",
   warning:
-    "border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300",
+    "border-amber-200/60 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400",
   danger:
-    "border-red-200/70 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300",
+    "border-destructive/25 bg-destructive/8 text-destructive",
   neutral:
     "border-border/70 bg-muted/40 text-muted-foreground",
   info:
-    "border-sky-200/70 bg-sky-50 text-sky-700 dark:border-sky-900/50 dark:bg-sky-950/40 dark:text-sky-300",
+    "border-brand-border/40 bg-brand-subtle/50 text-brand-strong",
   scheduled:
-    "border-emerald-200/60 bg-emerald-50/80 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-400",
+    "border-border/60 bg-muted/30 text-muted-foreground",
 };
 
 export function GovernanceStatusPill({

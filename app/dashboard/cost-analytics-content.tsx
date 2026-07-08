@@ -47,21 +47,28 @@ export function CostAnalyticsContent({
             label="Total cost"
             value={formatCostUsd(summary.total_cost)}
             icon={DollarSign}
-            iconClassName="bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40"
+            iconClassName="bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40"
             hint="Upstream spend for the selected range"
           />
           <MetricOverviewCard
             label="Wasted spend"
             value={formatCostUsd(summary.failed_cost)}
             icon={AlertTriangle}
-            iconClassName="bg-red-500/10 text-red-600 dark:text-red-400"
+            iconClassName={
+              summary.failed_cost > 0
+                ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                : "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
+            }
+            valueClassName={
+              summary.failed_cost > 0 ? "text-destructive" : undefined
+            }
             hint={`${numberFormatter.format(summary.error_count)} failed request${summary.error_count === 1 ? "" : "s"}`}
           />
           <MetricOverviewCard
             label="Avg cost / request"
             value={formatCostUsd(costPerRequest)}
             icon={Receipt}
-            iconClassName="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            iconClassName="bg-muted/60 text-muted-foreground ring-1 ring-border/50"
             hint={`Across ${numberFormatter.format(summary.total_requests)} request${summary.total_requests === 1 ? "" : "s"}`}
           />
         </div>
