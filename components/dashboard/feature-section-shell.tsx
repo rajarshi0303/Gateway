@@ -58,19 +58,19 @@ function SidebarNavTrigger({
     <TabsTrigger
       value={item.id}
       className={cn(
-        "group flex h-auto w-full min-w-0 max-w-full flex-none items-start gap-3 overflow-hidden rounded-lg border px-4 py-3.5 text-left whitespace-normal shadow-none",
-        "bg-card text-foreground hover:border-border/70 hover:bg-muted/20",
-        "data-[state=active]:border-border/80 data-[state=active]:bg-muted/50 data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-        accent === "brand" && "transition-all duration-200",
+        "group flex h-auto w-full min-w-0 max-w-full flex-none items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-3 text-left whitespace-normal shadow-none transition-all duration-150",
+        "bg-card/60 text-foreground hover:border-border/60 hover:bg-muted/25",
+        "data-[state=active]:border-border/70 data-[state=active]:bg-muted/40 data-[state=active]:text-foreground data-[state=active]:shadow-sm",
+        accent === "brand" &&
+          "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/30",
       )}
     >
       <div
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors",
-          accent === "brand" && "duration-200",
+          "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
           "border-border/50 bg-muted/30 text-muted-foreground",
           accent === "brand"
-            ? "group-data-[state=active]:border-brand-border/50 group-data-[state=active]:bg-brand-subtle/40 group-data-[state=active]:text-brand-strong"
+            ? "group-data-[state=active]:border-brand-border/50 group-data-[state=active]:bg-brand-subtle/40 group-data-[state=active]:text-brand-strong dark:group-data-[state=active]:text-brand"
             : "group-data-[state=active]:border-border/70 group-data-[state=active]:bg-background group-data-[state=active]:text-foreground",
         )}
       >
@@ -78,7 +78,9 @@ function SidebarNavTrigger({
       </div>
       <div className="min-w-0 flex-1 overflow-hidden text-left">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold leading-snug">{item.title}</p>
+          <p className="text-sm font-semibold leading-snug tracking-tight">
+            {item.title}
+          </p>
           {item.navBadge}
         </div>
         <p className="mt-0.5 text-xs leading-relaxed wrap-break-word text-muted-foreground">
@@ -95,13 +97,13 @@ function CompactNavTrigger({ item }: { item: FeatureSectionItem }) {
     <TabsTrigger
       value={item.id}
       className={cn(
-        "inline-flex h-auto max-w-full shrink-0 gap-2 rounded-lg border px-3 py-2 text-left whitespace-normal shadow-none",
-        "bg-card text-foreground hover:bg-muted/30",
-        "data-[state=active]:border-border/80 data-[state=active]:bg-muted/60 data-[state=active]:text-foreground data-[state=active]:shadow-none",
+        "inline-flex h-auto max-w-full shrink-0 gap-2 rounded-lg border px-3 py-2 text-left whitespace-normal shadow-none transition-colors duration-150",
+        "bg-card/70 text-foreground hover:bg-muted/30",
+        "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/35 data-[state=active]:text-foreground data-[state=active]:shadow-none",
       )}
     >
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="text-xs font-medium">{item.title}</span>
+      <span className="text-xs font-medium tracking-tight">{item.title}</span>
       {item.navBadge}
     </TabsTrigger>
   );
@@ -113,7 +115,7 @@ function TopNavTrigger({ item }: { item: FeatureSectionItem }) {
     <TabsTrigger
       value={item.id}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3.5 text-sm font-medium shadow-none transition-colors",
+        "inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3.5 text-sm font-medium tracking-tight shadow-none transition-all duration-150",
         "text-muted-foreground hover:text-foreground",
         "data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm",
       )}
@@ -141,13 +143,13 @@ function SectionPanel({
   }
 
   const header = (
-    <div className="flex flex-col gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <div className="flex flex-col gap-4 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-muted/35 text-muted-foreground">
           <Icon className="size-4" />
         </div>
         <div className="min-w-0 space-y-1">
-          <h2 className="text-base font-semibold tracking-tight text-foreground">
+          <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
             {item.title}
           </h2>
           <p className="text-sm leading-relaxed wrap-break-word text-muted-foreground">
@@ -171,14 +173,14 @@ function SectionPanel({
   }
 
   return (
-    <Card className="rounded-lg gap-0 py-0 shadow-sm">
-      <CardHeader className="gap-4 border-b border-border/50 pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="gap-0 rounded-xl border-border/50 py-0 shadow-sm">
+      <CardHeader className="gap-4 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-muted/35 text-muted-foreground">
             <Icon className="size-4" />
           </div>
           <div className="min-w-0 space-y-1">
-            <CardTitle className="text-base font-semibold tracking-tight">
+            <CardTitle className="text-[15px] font-semibold tracking-tight">
               {item.title}
             </CardTitle>
             <CardDescription className="text-sm leading-relaxed wrap-break-word">
@@ -272,7 +274,7 @@ export function FeatureSectionShell({
         ) : (
           <TabsList
             aria-label={navAriaLabel}
-            className="mb-5 flex h-auto w-full min-w-0 justify-start gap-1 overflow-x-auto rounded-lg border border-border/60 bg-muted/30 p-1"
+            className="mb-5 flex h-auto w-full min-w-0 justify-start gap-1 overflow-x-auto rounded-xl border border-border/50 bg-muted/25 p-1"
           >
             {sections.map((item) => (
               <TopNavTrigger key={item.id} item={item} />
@@ -289,7 +291,7 @@ export function FeatureSectionShell({
               "mt-0 min-w-0 flex-1 basis-0 focus-visible:outline-none",
               item.hideWhenInactive ? "data-[state=inactive]:hidden" : undefined,
               item.bare
-                ? "rounded-lg border border-border/60 bg-card p-6 shadow-sm sm:p-8"
+                ? "rounded-xl border border-border/50 bg-card/80 p-6 shadow-sm sm:p-8"
                 : undefined,
             )}
           >

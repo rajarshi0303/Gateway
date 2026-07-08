@@ -29,99 +29,94 @@ type StatCardProps = {
 };
 
 const DELTA_PILL: Record<StatDelta["tone"], string> = {
-  good: "border-[#C8E0D0] bg-[#F0F9F4] text-[#1A7A52] dark:border-emerald-800/50 dark:bg-emerald-950/60 dark:text-emerald-400",
-  bad: "border-[#E8C4CA] bg-[#FEF5F7] text-[#DC3545] dark:border-red-800/50 dark:bg-red-950/60 dark:text-red-400",
+  good: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  bad: "border-destructive/25 bg-destructive/10 text-destructive",
   neutral: "border-border/70 bg-muted/50 text-muted-foreground",
 };
 
 const STATUS_ACCENT_STRIP: Record<StatStatus, string> = {
   ok: "",
-  warning: "bg-[#F59E0B] dark:bg-amber-500",
-  critical: "bg-[#DC3545] dark:bg-red-400",
+  warning: "bg-amber-500",
+  critical: "bg-destructive",
 };
 
 const STATUS_ICON_BG: Record<StatStatus, string> = {
   ok: "",
-  warning:
-    "bg-amber-500/10 border border-amber-300/50 dark:border-amber-700/40",
-  critical:
-    "bg-[#F5D4D8] border border-[#E8C4CA] dark:bg-red-950/40 dark:border-red-800/50",
+  warning: "bg-amber-500/10 border border-amber-500/25",
+  critical: "bg-destructive/10 border border-destructive/25",
 };
 
 const STATUS_ICON_COLOR: Record<StatStatus, string> = {
   ok: "",
   warning: "text-amber-600 dark:text-amber-400",
-  critical: "text-[#DC3545] dark:text-red-400",
+  critical: "text-destructive",
 };
 
 const STATUS_VALUE: Record<StatStatus, string> = {
   ok: "",
   warning: "text-amber-700 dark:text-amber-300",
-  critical: "text-[#DC3545] dark:text-red-400",
+  critical: "text-destructive",
 };
 
 const STATUS_BORDER: Record<StatStatus, string> = {
   ok: "",
-  warning: "border-amber-300/60 dark:border-amber-800/50",
-  critical: "border-[#E8C4CA] dark:border-red-800/50",
+  warning: "border-amber-500/30",
+  critical: "border-destructive/30",
 };
 
 const ACCENT_ICON_BG: Record<StatAccent, string> = {
   amber:
-    "bg-brand-subtle border border-brand-border/60 dark:bg-brand-subtle dark:border-brand-border/50",
-  emerald:
-    "bg-[#D9E8DC] border border-[#C8E0D0] dark:bg-emerald-950/40 dark:border-emerald-800/50",
-  violet:
-    "bg-[#E8D9F0] border border-[#DCC8E8] dark:bg-violet-950/40 dark:border-violet-800/50",
-  sky: "bg-[#D8EAF4] border border-[#C4D8E8] dark:bg-sky-950/40 dark:border-sky-800/50",
-  indigo:
-    "bg-[#E4E0F8] border border-[#D0CCEC] dark:bg-indigo-950/40 dark:border-indigo-800/50",
-  default: "bg-muted/70 border border-border/60",
+    "bg-brand-subtle border border-brand-border/50",
+  emerald: "bg-emerald-500/10 border border-emerald-500/25",
+  violet: "bg-violet-500/10 border border-violet-500/25",
+  sky: "bg-sky-500/10 border border-sky-500/25",
+  indigo: "bg-indigo-500/10 border border-indigo-500/25",
+  default: "bg-muted/60 border border-border/50",
 };
 
 const ACCENT_ICON_COLOR: Record<StatAccent, string> = {
   amber: "text-brand-strong dark:text-brand",
-  emerald: "text-[#2A9D6F] dark:text-emerald-400",
-  violet: "text-[#7C5FA8] dark:text-violet-400",
-  sky: "text-[#3B8DA8] dark:text-sky-400",
-  indigo: "text-[#5B4FA8] dark:text-indigo-400",
+  emerald: "text-emerald-600 dark:text-emerald-400",
+  violet: "text-violet-600 dark:text-violet-400",
+  sky: "text-sky-600 dark:text-sky-400",
+  indigo: "text-indigo-600 dark:text-indigo-400",
   default: "text-muted-foreground",
 };
 
 const ACCENT_CARD_BORDER: Record<StatAccent, string> = {
-  amber: "border-brand-border/50 dark:border-brand-border/40",
-  emerald: "border-[#C8E0D0] dark:border-emerald-900/40",
-  violet: "border-[#DCC8E8] dark:border-violet-900/40",
-  sky: "border-[#C4D8E8] dark:border-sky-900/40",
-  indigo: "border-[#D0CCEC] dark:border-indigo-900/40",
-  default: "border-border dark:border-border",
+  amber: "border-brand-border/40",
+  emerald: "border-emerald-500/20",
+  violet: "border-violet-500/20",
+  sky: "border-sky-500/20",
+  indigo: "border-indigo-500/20",
+  default: "border-border/60",
 };
 
 const ACCENT_GRADIENT: Record<StatAccent, string> = {
-  amber: "from-brand-subtle/50 dark:from-brand-subtle/30",
-  emerald: "from-[#D9E8DC]/35 dark:from-emerald-900/15",
-  violet: "from-[#E8D9F0]/35 dark:from-violet-900/15",
-  sky: "from-[#D8EAF4]/35 dark:from-sky-900/15",
-  indigo: "from-[#E4E0F8]/35 dark:from-indigo-900/15",
-  default: "from-primary/[0.06]",
+  amber: "from-brand-subtle/40 dark:from-brand-subtle/25",
+  emerald: "from-emerald-500/10 dark:from-emerald-500/8",
+  violet: "from-violet-500/10 dark:from-violet-500/8",
+  sky: "from-sky-500/10 dark:from-sky-500/8",
+  indigo: "from-indigo-500/10 dark:from-indigo-500/8",
+  default: "from-primary/5",
 };
 
 const ACCENT_SHIMMER: Record<StatAccent, string> = {
-  amber: "via-brand/40 dark:via-brand/50",
-  emerald: "via-[#2A9D6F]/35 dark:via-emerald-500/40",
-  violet: "via-[#7C5FA8]/35 dark:via-violet-500/40",
-  sky: "via-[#3B8DA8]/35 dark:via-sky-500/40",
-  indigo: "via-[#5B4FA8]/35 dark:via-indigo-500/40",
-  default: "via-primary/50",
+  amber: "via-brand/35 dark:via-brand/40",
+  emerald: "via-emerald-500/30",
+  violet: "via-violet-500/30",
+  sky: "via-sky-500/30",
+  indigo: "via-indigo-500/30",
+  default: "via-primary/40",
 };
 
 const ACCENT_ORB: Record<StatAccent, string> = {
   amber: "bg-brand-glow",
-  emerald: "bg-[#2A9D6F]/14",
-  violet: "bg-[#7C5FA8]/14",
-  sky: "bg-[#3B8DA8]/14",
-  indigo: "bg-[#5B4FA8]/14",
-  default: "bg-primary/[0.08]",
+  emerald: "bg-emerald-500/12",
+  violet: "bg-violet-500/12",
+  sky: "bg-sky-500/12",
+  indigo: "bg-indigo-500/12",
+  default: "bg-primary/8",
 };
 
 export function StatCard({
@@ -187,7 +182,7 @@ export function StatCard({
 
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/90">
+              <span className="text-[11px] font-medium tracking-tight text-muted-foreground">
                 {label}
               </span>
               {delta ? (
@@ -214,7 +209,7 @@ export function StatCard({
             </span>
 
             {hint ? (
-              <span className="line-clamp-2 text-[10px] leading-snug text-muted-foreground/80">
+              <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground/85">
                 {hint}
               </span>
             ) : null}
@@ -307,24 +302,22 @@ export function StatCard({
         <div className="flex flex-col gap-1">
           <span
             className={cn(
-              "font-bold tracking-tight tabular-nums leading-none",
-              hero ? "text-[2.25rem]" : "text-[1.875rem]",
-              flagged
-                ? STATUS_VALUE[status]
-                : "text-[#2C2C2C] dark:text-foreground",
+              "font-semibold tracking-tight tabular-nums leading-none",
+              hero ? "text-[2.125rem]" : "text-[1.75rem]",
+              flagged ? STATUS_VALUE[status] : "text-foreground",
             )}
           >
             {value}
           </span>
-          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#999999] dark:text-muted-foreground/80">
+          <span className="text-xs font-medium tracking-tight text-muted-foreground">
             {label}
           </span>
         </div>
 
-        {/* Row 3 — hint separated by a warm rule */}
+        {/* Row 3 — hint separated by a subtle rule */}
         {hint && (
-          <div className="border-t border-border/40 pt-2.5 dark:border-border/40">
-            <span className="text-[11px] leading-relaxed text-[#999999] dark:text-muted-foreground/80">
+          <div className="border-t border-border/40 pt-2.5">
+            <span className="text-xs leading-relaxed text-muted-foreground/90">
               {hint}
             </span>
           </div>

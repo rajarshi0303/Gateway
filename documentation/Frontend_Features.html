@@ -756,6 +756,8 @@
             <div class="card-title"><span class="dot"></span>Header &amp; Chrome</div>
             <ul class="feature-list">
               <li>Org name + logo header; user avatar dropdown footer (Account, Sign Out)</li>
+              <li>Glass top bar with breadcrumbs + theme toggle + command menu shortcut chip</li>
+              <li>Shared page headers (icon tile, title, description, live badge, actions) and calibrated content widths across dashboard pages</li>
               <li>Command menu (Cmd/Ctrl+K global search over nav items by label/section/description, arrow-key nav)</li>
               <li>Breadcrumb trail per page</li>
               <li>Dark mode support (next-themes; CSS-variable theme tokens)</li>
@@ -1677,6 +1679,7 @@
             <div class="card-title"><span class="dot"></span>UI Foundation</div>
             <ul class="feature-list">
               <li>Theming/providers (ClerkProvider w/ shadcn theme, TanStack Query, TooltipProvider, fonts, NavigationProgress)</li>
+              <li>Dashboard page frame primitives (DashboardPage / PageBody / PageFrame width tokens: form, content, wide, full) + shared DashboardAlert for consistent error/warning/info banners</li>
               <li>shadcn/ui primitive library (owned + editable), provider logos, Axion logo mark, code-block with copy</li>
               <li>Database migrations &amp; seed data are owned by the Backend repo (single source of truth); this repo has no seed tooling — run the seed from the Backend</li>
               <li>Playground prompt templates stored in Supabase (per-user, per-org)</li>

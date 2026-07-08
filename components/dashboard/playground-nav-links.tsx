@@ -30,7 +30,7 @@ export function PlaygroundNavLinks() {
   const pathname = usePathname();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isNavItemActive(pathname, href);
         return (
@@ -38,14 +38,21 @@ export function PlaygroundNavLinks() {
             key={href}
             href={href}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:border-input focus-visible:ring-0 focus-visible:outline-none",
+              "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium tracking-tight transition-all duration-150 focus-visible:border-input focus-visible:ring-0 focus-visible:outline-none",
               active
-                ? "border-brand-border/70 bg-brand-subtle/40 text-foreground"
-                : "border-border/60 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                ? "border-brand-border/60 bg-brand-subtle/45 text-foreground shadow-sm shadow-brand-glow/10"
+                : "border-transparent bg-transparent text-muted-foreground hover:border-border/50 hover:bg-muted/40 hover:text-foreground",
             )}
             aria-current={active ? "page" : undefined}
           >
-            <Icon className="size-3.5 shrink-0" />
+            <Icon
+              className={cn(
+                "size-3.5 shrink-0",
+                active
+                  ? "text-brand-strong dark:text-brand"
+                  : "text-muted-foreground/80",
+              )}
+            />
             {label}
           </Link>
         );

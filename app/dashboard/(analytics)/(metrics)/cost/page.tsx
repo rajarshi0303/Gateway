@@ -1,3 +1,5 @@
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import { DashboardPageFrame } from "@/components/dashboard/page-frame";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { fetchBudgetResponse } from "../../../fetch-budget";
@@ -14,10 +16,10 @@ export default async function CostAnalyticsPage() {
   return (
     <>
       {budgetError ? (
-        <div className="mx-auto w-full max-w-screen-2xl px-6 pt-6 sm:px-8">
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-            {budgetError}
-          </div>
+        <div className="pt-6">
+          <DashboardPageFrame width="full" className="gap-0 py-0">
+            <DashboardAlert>{budgetError}</DashboardAlert>
+          </DashboardPageFrame>
         </div>
       ) : null}
       <CostAnalyticsView

@@ -1,6 +1,13 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { KeyRound } from "lucide-react";
+
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import type { ProviderName } from "@/lib/validations/provider-keys";
@@ -69,7 +76,7 @@ export default async function ProviderKeysPage() {
   const monthLabel = currentMonthLabel();
 
   return (
-    <main className="flex w-full flex-1 flex-col">
+    <DashboardPage>
       <DashboardPageHeader
         icon={KeyRound}
         title="Provider keys"
@@ -83,28 +90,28 @@ export default async function ProviderKeysPage() {
         }
       />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        {error ? (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        ) : (
-          <>
-            {usageError ? (
-              <div className="rounded-lg border border-border/60 bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-                {usageError} Monthly usage sparklines may be incomplete.
-              </div>
-            ) : null}
+      <DashboardPageBody>
+        <DashboardPageFrame width="content">
+          {error ? (
+            <DashboardAlert>{error}</DashboardAlert>
+          ) : (
+            <>
+              {usageError ? (
+                <DashboardAlert variant="info" hideIcon>
+                  {usageError} Monthly usage sparklines may be incomplete.
+                </DashboardAlert>
+              ) : null}
 
-            <ProviderKeysCards
-              providers={providers}
-              usageByProvider={usage}
-              monthLabel={monthLabel}
-            />
-            <ProviderKeysSecurityPanel />
-          </>
-        )}
-      </div>
-    </main>
+              <ProviderKeysCards
+                providers={providers}
+                usageByProvider={usage}
+                monthLabel={monthLabel}
+              />
+              <ProviderKeysSecurityPanel />
+            </>
+          )}
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

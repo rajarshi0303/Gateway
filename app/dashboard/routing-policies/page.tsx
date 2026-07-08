@@ -2,6 +2,12 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Workflow } from "lucide-react";
 
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend, BackendError } from "@/lib/backend/client";
 import { PolicyFormDialog } from "./policy-form-dialog";
@@ -82,7 +88,7 @@ export default async function RoutingPoliciesPage() {
   const hasDefaultPolicy = rows.some((r) => r.is_default);
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
+    <DashboardPage>
       <DashboardPageHeader
         icon={Workflow}
         title="Intelligent routing"
@@ -97,12 +103,10 @@ export default async function RoutingPoliciesPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-8xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+      <DashboardPageBody>
+        <DashboardPageFrame width="full">
           {error ? (
-            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {error}
-            </div>
+            <DashboardAlert>{error}</DashboardAlert>
           ) : (
             <>
               <RoutingPoliciesSetupBanner catalogSize={catalog.length} />
@@ -114,8 +118,8 @@ export default async function RoutingPoliciesPage() {
               <RoutingPoliciesTable rows={rows} catalog={catalog} />
             </>
           )}
-        </div>
-      </div>
-    </main>
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

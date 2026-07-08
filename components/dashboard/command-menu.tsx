@@ -95,7 +95,7 @@ export function CommandMenu({ isAdmin }: CommandMenuProps) {
             variant="outline"
             size="sm"
             onClick={() => setOpen(true)}
-            className="h-7 min-w-7 gap-0 rounded-md border-border/70 bg-muted/30 px-2 font-mono text-[11px] font-medium text-muted-foreground shadow-sm hover:bg-muted/50 hover:text-foreground"
+            className="h-7 min-w-7 gap-0 rounded-lg border-border/60 bg-muted/25 px-2 font-mono text-[11px] font-medium text-muted-foreground shadow-none transition-colors hover:bg-muted/45 hover:text-foreground"
             aria-label="Open command menu"
           >
             {shortcutLabel}

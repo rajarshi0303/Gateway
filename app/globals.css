@@ -247,24 +247,24 @@
     linear-gradient(to bottom, oklch(0.72 0.12 195 / 9%) 1px, transparent 1px);
 }
 
-/* Dashboard — ambient canvas */
+/* Dashboard — ambient canvas (kept light so content, not texture, leads) */
 .dashboard-shell {
   position: relative;
   background-color: var(--background);
   background-image:
     radial-gradient(
       ellipse 90% 55% at 50% -15%,
-      oklch(0.94 0.045 210 / 44%),
+      oklch(0.94 0.045 210 / 32%),
       transparent
     ),
     radial-gradient(
       ellipse 50% 35% at 100% 10%,
-      oklch(0.92 0.04 220 / 24%),
+      oklch(0.92 0.04 220 / 16%),
       transparent
     ),
     radial-gradient(
       ellipse 40% 30% at 0% 80%,
-      oklch(0.93 0.03 200 / 16%),
+      oklch(0.93 0.03 200 / 10%),
       transparent
     );
 }
@@ -275,11 +275,11 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, oklch(0.62 0.12 210 / 5%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.62 0.12 210 / 5%) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.62 0.12 210 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.62 0.12 210 / 4%) 1px, transparent 1px);
   background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 10%, transparent 68%);
-  opacity: 0.85;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 30%, black 8%, transparent 65%);
+  opacity: 0.55;
 }
 
 .dark .dashboard-shell {
@@ -287,26 +287,26 @@
   background-image:
     radial-gradient(
       ellipse 90% 55% at 50% -15%,
-      oklch(0.20 0.08 210 / 28%),
+      oklch(0.20 0.08 210 / 20%),
       transparent
     ),
     radial-gradient(
       ellipse 50% 35% at 100% 10%,
-      oklch(0.16 0.06 230 / 16%),
+      oklch(0.16 0.06 230 / 12%),
       transparent
     ),
     radial-gradient(
       ellipse 40% 30% at 0% 80%,
-      oklch(0.14 0.05 258 / 22%),
+      oklch(0.14 0.05 258 / 14%),
       transparent
     );
 }
 
 .dark .dashboard-shell::before {
   background-image:
-    linear-gradient(to right, oklch(0.72 0.12 195 / 7%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.72 0.12 195 / 7%) 1px, transparent 1px);
-  opacity: 0.55;
+    linear-gradient(to right, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.72 0.12 195 / 5%) 1px, transparent 1px);
+  opacity: 0.35;
 }
 
 /* Sidebar — depth + edge glow */
@@ -361,32 +361,51 @@
 
 /* Premium card lift on dashboard surfaces */
 .axion-card {
-  box-shadow: 0 1px 2px oklch(0.16 0.02 250 / 5%);
+  box-shadow: 0 1px 2px oklch(0.16 0.02 250 / 4%);
   transition:
     box-shadow 0.2s ease,
     border-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .axion-card:hover {
-  border-color: var(--brand-border);
+  border-color: color-mix(in oklch, var(--brand-border) 70%, var(--border));
   box-shadow:
-    0 4px 20px oklch(0.16 0.02 250 / 8%),
-    0 0 28px -8px var(--brand-glow);
+    0 4px 18px oklch(0.16 0.02 250 / 6%),
+    0 0 24px -10px var(--brand-glow);
 }
 
 .dark .axion-card {
   box-shadow:
-    0 1px 2px oklch(0.05 0.02 258 / 50%),
-    0 0 0 1px oklch(0.58 0.045 258 / 10%);
+    0 1px 2px oklch(0.05 0.02 258 / 45%),
+    0 0 0 1px oklch(0.58 0.045 258 / 8%);
 }
 
 .dark .axion-card:hover {
-  border-color: var(--brand-border);
+  border-color: color-mix(in oklch, var(--brand-border) 65%, transparent);
   box-shadow:
-    0 8px 32px oklch(0.05 0.02 258 / 65%),
-    0 0 0 1px oklch(0.74 0.13 195 / 22%),
-    0 0 40px -10px var(--brand-glow);
+    0 8px 28px oklch(0.05 0.02 258 / 55%),
+    0 0 0 1px oklch(0.74 0.13 195 / 16%),
+    0 0 36px -12px var(--brand-glow);
+}
+
+/* Playground dotted canvas — softer than inline style so it stays easy on the eyes */
+.playground-canvas {
+  background-image: radial-gradient(
+    circle,
+    oklch(0.72 0.02 240 / 0.28) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+.dark .playground-canvas {
+  background-image: radial-gradient(
+    circle,
+    oklch(0.55 0.03 250 / 0.22) 1px,
+    transparent 1px
+  );
 }
 
 /* Landing — premium marketing canvas */

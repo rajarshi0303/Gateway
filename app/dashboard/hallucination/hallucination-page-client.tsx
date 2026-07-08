@@ -1,8 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ScanSearch } from "lucide-react";
+import { ScanSearch, Save } from "lucide-react";
 
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import type { HallucinationSettings } from "@/lib/validations/hallucination";
@@ -20,7 +25,6 @@ import {
   HallucinationOverview,
   HallucinationPipelineNote,
 } from "./hallucination-overview";
-import { Save } from "lucide-react";
 
 function ConfigurationActions({
   saveActions,
@@ -64,10 +68,7 @@ function ConfigurationActions({
   );
 }
 
-const TAB_COPY: Record<
-  HallucinationTab,
-  { description: string }
-> = {
+const TAB_COPY: Record<HallucinationTab, { description: string }> = {
   configuration: {
     description:
       "Enable detection and set the sampling rate for LLM-as-a-Judge scoring.",
@@ -96,7 +97,7 @@ export function HallucinationPageClient({
   );
 
   return (
-    <>
+    <DashboardPage>
       <DashboardPageHeader
         icon={ScanSearch}
         title="Hallucination Detection"
@@ -107,12 +108,12 @@ export function HallucinationPageClient({
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-6 px-6 py-8 sm:px-8">
+      <DashboardPageBody>
+        <DashboardPageFrame width="full" className="gap-6">
           <HallucinationOverview settings={settings} />
 
-          <div className="rounded-lg border border-border/60 bg-card p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex flex-col gap-3 border-b border-border/50 pb-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="rounded-xl border border-border/50 bg-card/90 p-6 shadow-sm sm:p-8">
+            <div className="mb-6 flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
               <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
                 {TAB_COPY[activeTab].description}
               </p>
@@ -134,8 +135,8 @@ export function HallucinationPageClient({
               <HallucinationEvaluations />
             )}
           </div>
-        </div>
-      </div>
-    </>
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

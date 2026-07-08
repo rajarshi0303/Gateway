@@ -2,6 +2,12 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { backend } from "@/lib/backend/client";
 import {
@@ -56,7 +62,7 @@ export default async function GuardrailsPage() {
   ]);
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
+    <DashboardPage>
       <DashboardPageHeader
         icon={ShieldCheck}
         title="Guardrails"
@@ -64,17 +70,15 @@ export default async function GuardrailsPage() {
         badge={headerBadge(settings)}
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col px-6 py-8 sm:px-8">
+      <DashboardPageBody>
+        <DashboardPageFrame width="full" className="gap-0">
           {error ? (
-            <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {error}
-            </div>
+            <DashboardAlert>{error}</DashboardAlert>
           ) : (
             <GuardrailsShell settings={settings} stats={stats} />
           )}
-        </div>
-      </div>
-    </main>
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

@@ -27,6 +27,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type { AnalyticsFilters } from "@/components/dashboard/analytics-filter-toolbar";
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -1060,20 +1066,20 @@ export function PromptAnalyticsContent() {
   });
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <DashboardPage>
+      <DashboardPageBody>
+        <DashboardPageFrame width="full">
           {isError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <DashboardAlert>
               Couldn&apos;t load prompt analytics. Refresh or try again shortly.
-            </div>
+            </DashboardAlert>
           ) : isPending || !data ? (
             <PromptAnalyticsSkeleton />
           ) : (
             <div
               className={cn(
-                "flex flex-col gap-10 transition-opacity",
-                isFetching && "opacity-70",
+                "flex flex-col gap-10 transition-opacity duration-200",
+                isFetching && "opacity-60",
               )}
             >
               <AnalyticsSection
@@ -1110,8 +1116,8 @@ export function PromptAnalyticsContent() {
               )}
             </div>
           )}
-        </div>
-      </div>
+        </DashboardPageFrame>
+      </DashboardPageBody>
 
       <VersionDrilldown
         promptName={selectedPrompt}
@@ -1119,6 +1125,6 @@ export function PromptAnalyticsContent() {
         filters={filters}
         onClose={() => setSelectedPrompt(null)}
       />
-    </main>
+    </DashboardPage>
   );
 }
