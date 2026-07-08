@@ -62,7 +62,7 @@ export default async function CostGovernancePage() {
       <DashboardPageHeader
         icon={CircleDollarSign}
         title="Cost governance"
-        description="Monthly caps, threshold alerts, and over-budget policies for your organization. Live budget status and spend forecast live on Cost Analytics."
+        description="Set monthly caps, alert thresholds, and over-budget policy. Live spend and forecast stay on Cost Analytics."
         badge={headerBadge(data.settings, data.status)}
       />
 
@@ -73,6 +73,7 @@ export default async function CostGovernancePage() {
           ) : (
             <CostGovernanceShell
               settings={data.settings}
+              status={data.status}
               recentActions={data.recentActions}
               recentAnomalies={data.recentAnomalies}
               catalog={catalog}

@@ -1097,22 +1097,23 @@
         <p class="feature-description">Control monthly AI spend for your organization. Set a budget, choose alert thresholds, and decide what happens when you exceed the limit — notify only, stop requests, or route to a cheaper fallback model.</p>
         <div class="panel">
           <div class="panel-header">
-            <span class="panel-title">Tabbed Shell</span>
+            <span class="panel-title">Sidebar Shell</span>
             <div class="tag-row" style="margin:0">
               <span class="tag">Configuration</span>
-              <span class="tag">Alerts &amp; Billing</span>
-              <span class="tag">Anomaly Detection</span>
-              <span class="tag">What-if Calculator</span>
+              <span class="tag">What-if</span>
+              <span class="tag">Anomalies</span>
+              <span class="tag">Activity</span>
             </div>
           </div>
           <ul class="feature-list">
-            <li>Budget enforcement master toggle</li>
-            <li>Monthly budget input + alert threshold chips (add/remove %)</li>
-            <li>Enforcement policy selector (Notify only / Hard stop / Fallback model) with fallback model + candidate selection</li>
-            <li>Live budget status and spend forecast moved to <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>)</li>
-            <li>Alerts &amp; billing panel with sub-tabs: recent threshold alerts &amp; enforcement events; billing history table (up to 10 closed periods with spend, budget, status)</li>
-            <li><strong>What-if calculator:</strong> estimate the savings of re-routing a feature's traffic to a different model over a chosen range (7d/30d/90d/this month). Picks the feature + current model from what actually ran; shows baseline vs. projected cost and signed savings in MetricOverviewCard KPIs. Read-only, backed by <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code>; a directional estimate that reuses recorded token counts.</li>
-            <li>Sticky save footer; best-practices panel</li>
+            <li>MetricOverviewCard overview strip: Enforcement, Monthly budget, Alert thresholds, Anomaly detection</li>
+            <li>Brand-accent sidebar navigation (matches Guardrails); nav badges for anomaly and activity counts</li>
+            <li>Budget enforcement master toggle; monthly budget + alert threshold chips; enforcement policy (Notify only / Hard stop / Fallback model)</li>
+            <li>Cost anomaly detection settings (multiplier × average, minimum daily spend) on Configuration</li>
+            <li>What-if calculator: estimate feature traffic cost on a different model (7d/30d/90d/this month) via <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code></li>
+            <li>Anomalies table: detected daily spend spikes; Activity stacks recent alerts/actions + billing history (no nested tabs)</li>
+            <li>Live budget status and spend forecast remain on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) with an in-page link from Configuration</li>
+            <li>Header Save/Reset with unsaved / up-to-date badges; mobile sticky save footer when Configuration has changes</li>
           </ul>
         </div>
       </section>

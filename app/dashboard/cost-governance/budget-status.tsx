@@ -326,6 +326,7 @@ export function BudgetRecentActions({
 
   const table = (
     <GovernanceDataTable
+      embedded={embedded}
       isEmpty={visible.length === 0}
       emptyMessage="No budget actions yet — alerts and enforcement events appear here."
       head={

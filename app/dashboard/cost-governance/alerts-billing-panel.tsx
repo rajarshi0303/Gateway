@@ -1,6 +1,7 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Receipt } from "lucide-react";
+
 import type { BudgetAction } from "@/lib/validations/budget";
 import { BudgetRecentActions } from "./budget-status";
 import { BillingHistory } from "./billing-history";
@@ -13,36 +14,45 @@ export function AlertsBillingPanel({
   enabled: boolean;
 }) {
   return (
-    <Tabs defaultValue="alerts" className="gap-4">
-      <TabsList className="h-9 w-full justify-start gap-0 rounded-lg bg-muted/50 p-0.5 sm:w-fit">
-        <TabsTrigger
-          value="alerts"
-          className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
-          Recent alerts & actions
-        </TabsTrigger>
-        <TabsTrigger
-          value="billing"
-          className="h-7 flex-none rounded-md px-3 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
-          Billing history
-        </TabsTrigger>
-      </TabsList>
+    <div className="flex flex-col gap-8">
+      <section className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+              Recent alerts &amp; actions
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              Threshold alerts and enforcement events for the current period.
+            </p>
+          </div>
+        </div>
 
-      <TabsContent value="alerts" className="mt-0">
         {enabled ? (
           <BudgetRecentActions recentActions={recentActions} embedded />
         ) : (
-          <div className="dashboard-surface rounded-xl border border-border/50 px-4 py-10 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-10 text-center text-sm text-muted-foreground">
             Enable budget enforcement in Configuration to see threshold alerts
-            and enforcement events for the current period.
+            and enforcement events.
           </div>
         )}
-      </TabsContent>
+      </section>
 
-      <TabsContent value="billing" className="mt-0">
+      <section className="flex flex-col gap-3">
+        <div className="flex items-start gap-2">
+          <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground">
+            <Receipt className="size-3.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold tracking-tight text-foreground">
+              Billing history
+            </h3>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              Closed calendar months with spend and budget outcome.
+            </p>
+          </div>
+        </div>
         <BillingHistory embedded />
-      </TabsContent>
-    </Tabs>
+      </section>
+    </div>
   );
 }

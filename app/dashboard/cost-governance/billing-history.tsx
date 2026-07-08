@@ -28,7 +28,17 @@ function usd(n: number): string {
   return `$${n.toFixed(2)}`;
 }
 
-function BillingSkeleton() {
+function BillingSkeleton({ embedded = false }: { embedded?: boolean }) {
+  if (embedded) {
+    return (
+      <div className="space-y-3 py-2">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="space-y-0 border-b border-border/60 bg-muted/20 px-5 py-3">
@@ -67,12 +77,13 @@ export function BillingHistory({ embedded = false }: { embedded?: boolean }) {
     };
   }, []);
 
-  if (periods === null) return <BillingSkeleton />;
+  if (periods === null) return <BillingSkeleton embedded={embedded} />;
 
   const visible = periods.slice(0, BILLING_HISTORY_LIMIT);
 
   const table = (
     <GovernanceDataTable
+      embedded={embedded}
       isEmpty={visible.length === 0}
       emptyMessage="No billing periods yet — historical spend appears here after your first tracked month."
       head={

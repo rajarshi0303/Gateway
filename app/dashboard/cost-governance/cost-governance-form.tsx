@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import {
-  Bell,
   CircleDollarSign,
   DollarSign,
   ShieldAlert,
@@ -15,13 +14,6 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -220,8 +212,27 @@ export function CostGovernanceForm({
   }
 
   const handleReset = useCallback(() => {
-    window.location.reload();
-  }, []);
+    _setEnabled(initialSettings.enabled);
+    _setLimit(initialSettings.monthly_limit_usd?.toString() ?? "100");
+    _setPolicy(initialSettings.enforcement_policy);
+    _setThresholds(
+      initialSettings.alert_thresholds.length > 0
+        ? [...initialSettings.alert_thresholds]
+        : [80, 90, 100],
+    );
+    setThresholdDraft("");
+    _setFallbackKey(
+      initialSettings.fallback_provider && initialSettings.fallback_model
+        ? `${initialSettings.fallback_provider}/${initialSettings.fallback_model}`
+        : "",
+    );
+    _setAnomalyEnabled(initialSettings.anomaly_enabled);
+    _setAnomalyMultiplier(
+      initialSettings.anomaly_threshold_multiplier.toString(),
+    );
+    _setAnomalyMinSpend(initialSettings.anomaly_min_daily_spend_usd.toString());
+    setHasChanges(false);
+  }, [initialSettings]);
 
   // Keep the published save/reset callbacks reading the latest closures via a
   // ref. handleSave is recreated every render and closes over limit/enabled/
@@ -247,204 +258,198 @@ export function CostGovernanceForm({
   return (
     <div className={cn("flex w-full flex-col", compact ? "gap-5" : "gap-6")}>
       {/* Budget enforcement toggle */}
-      <Card className="rounded-lg gap-0 py-0 shadow-sm">
-        <CardContent className="flex items-center justify-between gap-6 px-5 py-4">
-          <div className="flex items-center gap-4">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40">
-              <CircleDollarSign className="size-5 text-muted-foreground" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-foreground">
-                Budget enforcement
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {enabled
-                  ? "Active — monthly spend limits and alerts are enforced"
-                  : "Disabled — gateway skips all budget checks and alerts"}
-              </p>
-            </div>
+      <div className="flex items-center justify-between gap-6 rounded-xl border border-border/50 bg-muted/10 px-4 py-3.5 transition-colors sm:px-5">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background text-muted-foreground shadow-sm">
+            <CircleDollarSign className="size-4" />
           </div>
-          <div className="flex shrink-0 items-center gap-3">
-            <Badge
-              variant="outline"
+          <div className="min-w-0">
+            <p className="text-sm font-semibold tracking-tight text-foreground">
+              Budget enforcement
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              {enabled
+                ? "Active — monthly spend limits and alerts are enforced"
+                : "Disabled — gateway skips all budget checks and alerts"}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <Badge
+            variant="outline"
+            className={cn(
+              "hidden gap-1.5 px-2.5 py-1 text-xs font-medium sm:inline-flex",
+              enabled
+                ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                : "text-muted-foreground",
+            )}
+          >
+            <span
               className={cn(
-                "gap-1.5 px-2.5 py-1 text-xs font-medium",
-                enabled
-                  ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-                  : "text-muted-foreground",
+                "size-1.5 rounded-full",
+                enabled ? "bg-emerald-500" : "bg-muted-foreground",
               )}
-            >
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  enabled ? "bg-emerald-500" : "bg-muted-foreground",
-                )}
-              />
-              {enabled ? "Active" : "Inactive"}
-            </Badge>
-            <Switch
-              checked={enabled}
-              onCheckedChange={setEnabled}
-              aria-label="Enable budget enforcement"
             />
-          </div>
-        </CardContent>
-      </Card>
+            {enabled ? "Active" : "Inactive"}
+          </Badge>
+          <Switch
+            checked={enabled}
+            onCheckedChange={setEnabled}
+            aria-label="Enable budget enforcement"
+          />
+        </div>
+      </div>
 
       {/* Two-column config */}
       <div
         className={cn(
-          "grid gap-6 transition-opacity duration-300 lg:grid-cols-2 lg:items-start",
+          "grid gap-8 transition-opacity duration-300 lg:grid-cols-2 lg:items-start lg:gap-10",
           !enabled && "pointer-events-none opacity-50",
         )}
       >
         {/* Left: budget limits */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <ColumnHeader
             icon={DollarSign}
             title="Budget limits"
             badge="Monthly"
             badgeClassName="border-blue-200/60 bg-blue-50 text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-400"
-            description="Monthly spend cap · resets at the start of each calendar month"
+            description="Spend cap resets at the start of each calendar month"
           />
 
-          <FieldCard
-            icon={DollarSign}
-            title="Monthly budget"
-            description="Maximum AI spend per calendar month (USD). Spend resets on the 1st; historical usage is preserved."
-          >
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="budget-limit"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Limit (USD)
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  $
-                </span>
-                <Input
-                  id="budget-limit"
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={limit}
-                  onChange={(e) => setLimit(e.target.value)}
-                  className="h-10 border-border/60 bg-muted/30 pl-7 font-mono text-sm"
-                />
-              </div>
-            </div>
-          </FieldCard>
-
-          <FieldCard
-            icon={Bell}
-            title="Alert thresholds"
-            description="Email org admins when spend crosses these percentages of the monthly budget. Each threshold fires once per billing period."
-          >
-            <div className="flex flex-col gap-3">
-              <div className="flex gap-2">
-                <Input
-                  value={thresholdDraft}
-                  onChange={(e) => setThresholdDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addThreshold();
-                    }
-                  }}
-                  placeholder="Percentage (1–100)…"
-                  type="number"
-                  min={1}
-                  max={100}
-                  className="h-9 flex-1 border-border/60 bg-muted/30 text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={addThreshold}
-                  disabled={thresholdDraft.trim().length === 0}
-                  className="h-9 shrink-0 px-4"
+          <div className="flex flex-col divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50">
+            <FieldBlock
+              title="Monthly budget"
+              description="Maximum AI spend per calendar month (USD)."
+            >
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="budget-limit"
+                  className="text-xs font-medium text-muted-foreground"
                 >
-                  Add
-                </Button>
-              </div>
-              {thresholds.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {thresholds.map((t) => (
-                    <Badge
-                      key={t}
-                      variant="secondary"
-                      className="gap-1 rounded-md px-2 py-1 text-xs font-medium"
-                    >
-                      {t}%
-                      <button
-                        type="button"
-                        onClick={() => removeThreshold(t)}
-                        aria-label={`Remove ${t}%`}
-                        className="rounded-sm text-muted-foreground transition-colors hover:text-destructive"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </Badge>
-                  ))}
+                  Limit (USD)
+                </label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    $
+                  </span>
+                  <Input
+                    id="budget-limit"
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={limit}
+                    onChange={(e) => setLimit(e.target.value)}
+                    className="h-10 border-border/60 bg-muted/30 pl-7 font-mono text-sm"
+                  />
                 </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  No thresholds yet — add at least one.
-                </p>
-              )}
-            </div>
-          </FieldCard>
+              </div>
+            </FieldBlock>
+
+            <FieldBlock
+              title="Alert thresholds"
+              description="Email admins when spend crosses these % of budget. Each fires once per period."
+            >
+              <div className="flex flex-col gap-3">
+                <div className="flex gap-2">
+                  <Input
+                    value={thresholdDraft}
+                    onChange={(e) => setThresholdDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addThreshold();
+                      }
+                    }}
+                    placeholder="Percentage (1–100)…"
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="h-9 flex-1 border-border/60 bg-muted/30 text-sm"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addThreshold}
+                    disabled={thresholdDraft.trim().length === 0}
+                    className="h-9 shrink-0 px-4 transition-colors"
+                  >
+                    Add
+                  </Button>
+                </div>
+                {thresholds.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {thresholds.map((t) => (
+                      <Badge
+                        key={t}
+                        variant="secondary"
+                        className="gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors"
+                      >
+                        {t}%
+                        <button
+                          type="button"
+                          onClick={() => removeThreshold(t)}
+                          aria-label={`Remove ${t}%`}
+                          className="rounded-sm text-muted-foreground transition-colors hover:text-destructive"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No thresholds yet — add at least one.
+                  </p>
+                )}
+              </div>
+            </FieldBlock>
+          </div>
         </div>
 
         {/* Right: enforcement policy */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <ColumnHeader
             icon={ShieldAlert}
             title="Enforcement policy"
             badge="On exceed"
             badgeClassName="border-brand-border/50 bg-brand-subtle/60 text-brand-strong"
-            description="What the gateway does once the organization is over budget"
+            description="What happens once the organization is over budget"
           />
 
-          <Card className="rounded-lg gap-0 overflow-hidden py-0 shadow-sm">
-            <CardHeader className="gap-4 px-5 pt-5 pb-0">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
-                  <ShieldAlert className="size-[18px]" />
+          <div className="overflow-hidden rounded-xl border border-border/50">
+            <div className="flex flex-col gap-4 px-4 py-4 sm:px-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold tracking-tight text-foreground">
+                    Over-budget behavior
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    The request that tips the budget over is always allowed.
+                    Later requests follow this policy.
+                  </p>
                 </div>
                 {policy !== "notify_only" ? (
-                  <span className="mt-1 size-2 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" />
                 ) : null}
               </div>
-              <div className="space-y-1">
-                <CardTitle className="text-sm font-semibold">
-                  Over-budget behavior
-                </CardTitle>
-                <CardDescription className="text-xs leading-relaxed">
-                  The request that tips the budget over is always allowed. All
-                  subsequent requests in the period follow this policy.
-                </CardDescription>
-              </div>
-              <PolicyToggle value={policy} onChange={setPolicy} />
-            </CardHeader>
 
-            <CardContent className="flex flex-col gap-4 px-5 pt-4 pb-5">
+              <PolicyToggle value={policy} onChange={setPolicy} />
+
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {POLICY_HELP[policy]}
               </p>
 
               {policy === "fallback_model" ? (
-                <div className="flex flex-col gap-3 border-t border-border/40 pt-4">
+                <div className="flex flex-col gap-3 border-t border-border/40 pt-4 animate-in fade-in-0 slide-in-from-top-1 duration-200">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                       Fallback model
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Over-budget requests are rerouted here. Only models from
-                      providers your organization has configured will appear.
+                      Over-budget requests are rerouted here. Only providers
+                      your organization has configured appear.
                     </p>
                   </div>
                   {catalog.length > 0 ? (
@@ -487,117 +492,114 @@ export function CostGovernanceForm({
                   )}
                 </div>
               ) : null}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Cost anomaly detection — independent of budget enforcement */}
-      <Card className="rounded-lg gap-0 py-0 shadow-sm">
-        <CardContent className="flex flex-col gap-4 px-5 py-4">
-          <div className="flex items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40">
-                <TriangleAlert className="size-5 text-muted-foreground" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground">
-                  Cost anomaly detection
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {anomalyEnabled
-                    ? "Active — a daily sweep flags days that spike above your typical spend"
-                    : "Disabled — sudden daily-spend spikes are not detected"}
-                </p>
-              </div>
+      <div className="overflow-hidden rounded-xl border border-border/50">
+        <div className="flex items-center justify-between gap-6 px-4 py-3.5 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/30 text-muted-foreground">
+              <TriangleAlert className="size-4" />
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <Badge
-                variant="outline"
+            <div className="min-w-0">
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                Cost anomaly detection
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                {anomalyEnabled
+                  ? "Active — a daily sweep flags days that spike above typical spend"
+                  : "Disabled — sudden daily-spend spikes are not detected"}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <Badge
+              variant="outline"
+              className={cn(
+                "hidden gap-1.5 px-2.5 py-1 text-xs font-medium sm:inline-flex",
+                anomalyEnabled
+                  ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+                  : "text-muted-foreground",
+              )}
+            >
+              <span
                 className={cn(
-                  "gap-1.5 px-2.5 py-1 text-xs font-medium",
-                  anomalyEnabled
-                    ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-                    : "text-muted-foreground",
+                  "size-1.5 rounded-full",
+                  anomalyEnabled ? "bg-emerald-500" : "bg-muted-foreground",
                 )}
-              >
-                <span
-                  className={cn(
-                    "size-1.5 rounded-full",
-                    anomalyEnabled ? "bg-emerald-500" : "bg-muted-foreground",
-                  )}
-                />
-                {anomalyEnabled ? "Active" : "Inactive"}
-              </Badge>
-              <Switch
-                checked={anomalyEnabled}
-                onCheckedChange={setAnomalyEnabled}
-                aria-label="Enable cost anomaly detection"
+              />
+              {anomalyEnabled ? "Active" : "Inactive"}
+            </Badge>
+            <Switch
+              checked={anomalyEnabled}
+              onCheckedChange={setAnomalyEnabled}
+              aria-label="Enable cost anomaly detection"
+            />
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            "grid gap-4 border-t border-border/40 bg-muted/10 px-4 py-4 transition-opacity duration-300 sm:grid-cols-2 sm:px-5",
+            !anomalyEnabled && "pointer-events-none opacity-50",
+          )}
+        >
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="anomaly-multiplier"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Alert threshold (× average)
+            </label>
+            <div className="relative">
+              <Input
+                id="anomaly-multiplier"
+                type="number"
+                min={1}
+                step="0.5"
+                value={anomalyMultiplier}
+                onChange={(e) => setAnomalyMultiplier(e.target.value)}
+                className="h-10 border-border/60 bg-background pr-8 font-mono text-sm"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                ×
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              Flag days at least this many times your trailing 30-day average.
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="anomaly-min-spend"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Minimum daily spend (USD)
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                $
+              </span>
+              <Input
+                id="anomaly-min-spend"
+                type="number"
+                min={0}
+                step="1"
+                value={anomalyMinSpend}
+                onChange={(e) => setAnomalyMinSpend(e.target.value)}
+                className="h-10 border-border/60 bg-background pl-7 font-mono text-sm"
               />
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              Ignore days below this amount to reduce noise.
+            </p>
           </div>
-
-          <div
-            className={cn(
-              "grid gap-4 border-t border-border/40 pt-4 transition-opacity duration-300 sm:grid-cols-2",
-              !anomalyEnabled && "pointer-events-none opacity-50",
-            )}
-          >
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="anomaly-multiplier"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Alert threshold (× average)
-              </label>
-              <div className="relative">
-                <Input
-                  id="anomaly-multiplier"
-                  type="number"
-                  min={1}
-                  step="0.5"
-                  value={anomalyMultiplier}
-                  onChange={(e) => setAnomalyMultiplier(e.target.value)}
-                  className="h-10 border-border/60 bg-muted/30 pr-8 font-mono text-sm"
-                />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  ×
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Flag a day when its spend is at least this many times your trailing
-                30-day average (e.g. 3× normal).
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="anomaly-min-spend"
-                className="text-xs font-medium text-muted-foreground"
-              >
-                Minimum daily spend (USD)
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                  $
-                </span>
-                <Input
-                  id="anomaly-min-spend"
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={anomalyMinSpend}
-                  onChange={(e) => setAnomalyMinSpend(e.target.value)}
-                  className="h-10 border-border/60 bg-muted/30 pl-7 font-mono text-sm"
-                />
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Ignore days below this amount — suppresses noise from tiny-spend days.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {!hideStickyFooter ? (
         <div
@@ -686,32 +688,27 @@ function ColumnHeader({
   );
 }
 
-function FieldCard({
-  icon: Icon,
+function FieldBlock({
   title,
   description,
   children,
 }: {
-  icon: LucideIcon;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <Card className="rounded-lg gap-0 py-0 shadow-sm">
-      <CardHeader className="gap-3 px-5 pt-5 pb-0">
-        <div className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
-          <Icon className="size-[18px]" />
-        </div>
-        <div className="space-y-1">
-          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
-          <CardDescription className="text-xs leading-relaxed">
-            {description}
-          </CardDescription>
-        </div>
-      </CardHeader>
-      <CardContent className="px-5 pt-4 pb-5">{children}</CardContent>
-    </Card>
+    <div className="flex flex-col gap-3 bg-card px-4 py-4 sm:px-5">
+      <div className="space-y-1">
+        <p className="text-sm font-semibold tracking-tight text-foreground">
+          {title}
+        </p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+      {children}
+    </div>
   );
 }
 
