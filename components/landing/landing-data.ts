@@ -220,10 +220,10 @@ export const RELIABILITY_FEATURES: ReliabilityFeature[] = [
 ];
 
 export const INTELLIGENT_ROUTING_EXAMPLE = `await openai.chat.completions.create({
-  model: "auto",  // Axion picks the model
+  model: "auto",  // Let Axion choose the best model
   messages: [{ role: "user", content: "Summarize this ticket." }],
   metadata: {
-    feature: "support-bot",  // matches your routing policy
+    feature: "support-bot",
     env: "production",
   },
 });`;
@@ -652,11 +652,13 @@ export type ProviderShowcase = {
 };
 
 export const MODEL_SWITCH_EXAMPLE = `await openai.chat.completions.create({
-  model: "gpt-4o-mini",        // OpenAI
-  // model: "claude-sonnet-4",  // Anthropic
-  // model: "gemini-2.0-flash",  // Gemini
-  // model: "auto",              // Routing policy
-  messages: [{ role: "user", content: "Hello!" }],
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello!",
+    },
+  ],
 });`;
 
 export const PROVIDER_SHOWCASE: ProviderShowcase[] = [

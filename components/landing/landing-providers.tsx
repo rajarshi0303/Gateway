@@ -258,6 +258,30 @@ function DeveloperPanel() {
         <CodeBlock code={MODEL_SWITCH_EXAMPLE} language="typescript" />
       </div>
 
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        Replace{" "}
+        <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+          model
+        </code>{" "}
+        with any supported model (for example{" "}
+        <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+          gpt-4o-mini
+        </code>
+        ,{" "}
+        <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+          claude-sonnet-4
+        </code>
+        ,{" "}
+        <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+          gemini-2.0-flash
+        </code>
+        ) or use{" "}
+        <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+          model: &quot;auto&quot;
+        </code>{" "}
+        to let Axion choose the best model automatically.
+      </p>
+
       <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-border/40 pt-4">
         {COMPAT_ITEMS.map((item) => (
           <li
@@ -421,6 +445,17 @@ export function LandingProviders() {
                     language="typescript"
                   />
                 </div>
+                <p className="border-t border-border/50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+                    model: &quot;auto&quot;
+                  </code>{" "}
+                  lets Axion select the best provider and model using your
+                  Feature Routing Policy. The{" "}
+                  <code className="rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-foreground/90">
+                    feature
+                  </code>{" "}
+                  tag identifies which routing policy to apply.
+                </p>
               </div>
             </div>
           </div>
