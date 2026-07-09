@@ -131,11 +131,18 @@ export function DocsSearch({ active }: { active: string }) {
                   className={cn(
                     "flex flex-col gap-0.5 rounded-lg px-3 py-2.5 transition-colors",
                     active === page.id
-                      ? "bg-brand-subtle text-brand-strong"
-                      : "hover:bg-accent/60",
+                      ? "bg-brand-subtle/70 dark:bg-brand-subtle"
+                      : "hover:bg-brand-subtle/35",
                   )}
                 >
-                  <span className="text-sm font-medium text-foreground">
+                  <span
+                    className={cn(
+                      "text-sm font-medium",
+                      active === page.id
+                        ? "text-brand-strong dark:text-brand"
+                        : "text-foreground",
+                    )}
+                  >
                     {page.label}
                   </span>
                   <span className="text-[11px] text-muted-foreground">

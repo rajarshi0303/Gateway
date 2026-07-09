@@ -3,8 +3,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, AlertTriangle, Info } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CodeBlock } from "@/components/code-block";
 import { cn } from "@/lib/utils";
 import { DocsNav, DocsMobileNav } from "./docs-nav";
@@ -23,155 +21,756 @@ const ActivePageContext = createContext<string>(DEFAULT_PAGE);
 
 // --- Code samples ----------------------------------------------------------
 
-const CONFIG_PY = `from openai import OpenAI
-import os
+const QUICKSTART_CONFIGURE = `Dashboard
+├── Provider Keys → Add OpenAI / Anthropic key
+└── API Keys → Create Gateway API Key`;
 
-client = OpenAI(
-    base_url="http://localhost:5000/openai/v1",
-    api_key=os.environ["AI_GATE_API_KEY"],
-)`;
+const QUICKSTART_INSTALL = `npm install openai`;
 
-const OPENAI_HEADERS_TS = `await openai.chat.completions.create(
+const QUICKSTART_CLIENT = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "http://localhost:5000/openai/v1",
+  apiKey: process.env.AI_GATE_API_KEY,
+});`;
+
+const QUICKSTART_REQUEST = `const completion = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello, world!",
+    },
+  ],
+});`;
+
+const OPENAI_PROVIDER_NAV = `Dashboard
+└── Provider Keys
+    └── Add OpenAI API Key`;
+
+const OPENAI_FIRST_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello",
+    },
+  ],
+});`;
+
+const OPENAI_HEADERS_TS = `await client.chat.completions.create(
   {
     model: "gpt-4o-mini",
-    messages: [{ role: "user", content: "Hi" }],
+    messages: [
+      {
+        role: "user",
+        content: "Hi",
+      },
+    ],
   },
   {
     headers: {
       "OpenAI-Organization": "org_abc123",
-      "OpenAI-Project":      "proj_xyz789",
+      "OpenAI-Project": "proj_xyz789",
     },
   },
 );`;
 
-const REASONING_TS = `const completion = await openai.chat.completions.create({
+const REASONING_TS = `await client.chat.completions.create({
   model: "o4-mini",
-  messages: [
-    { role: "user", content: "Plan a week-long trip to Tokyo." },
-  ],
   reasoning_effort: "medium",
+  messages: [
+    {
+      role: "user",
+      content: "Plan a week-long trip to Tokyo.",
+    },
+  ],
 });`;
 
 // Multi-provider routing
-const ROUTING_NAMESPACED_TS = `await openai.chat.completions.create({
-  model: "anthropic/claude-3-5-sonnet-latest",
-  messages: [{ role: "user", content: "Hello" }],
+const ANTHROPIC_PROVIDER_NAV = `Dashboard
+└── Provider Keys
+    └── Add Anthropic API Key`;
+
+const ANTHROPIC_FIRST_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "claude-sonnet-4-6",
+  messages: [
+    {
+      role: "user",
+      content: "Summarize this document.",
+    },
+  ],
 });`;
 
-const ROUTING_OPTIONS_TS = `await openai.chat.completions.create({
+const ANTHROPIC_PROVIDER_OPTIONS = `await client.chat.completions.create({
+  model: "claude-opus-4-5",
+  messages: [
+    {
+      role: "user",
+      content: "Plan a complex refactor.",
+    },
+  ],
   provider_options: {
     anthropic: {
-      thinking: { type: "enabled", budget_tokens: 4000 },
+      thinking: {
+        type: "enabled",
+        budget_tokens: 4000,
+      },
       top_k: 40,
-      cache_control: { type: "ephemeral" },
+      cache_control: {
+        type: "ephemeral",
+      },
     },
   },
-  model: "claude-opus-4-5",
-  messages: [{ role: "user", content: "Plan a complex refactor." }],
 });`;
 
 // Intelligent routing (V2) — feature routing policies
-const AUTO_RESOLUTION_FLOW = `model: "auto"
-↓
-metadata.feature provided?
-├── yes → Feature Routing Policy (if one exists)
-└── no / no match → Default Routing Policy
-↓
-no policy at all → balanced default`;
+const AUTO_ROUTING_NAV = `Dashboard
+└── Intelligent Routing
+    ├── Default Policy
+    ├── Chat
+    ├── Code Assistant
+    └── Customer Support`;
 
-// Worked example — a feature policy in action
-const AUTO_EX_FEATURE_REQ = `{
-  "model": "auto",
-  "metadata": { "feature": "code_assistant" }
-}`;
+const AUTO_ROUTING_REQUEST = `import OpenAI from "openai";
 
-const AUTO_EX_FEATURE_POLICY = `Policy: code_assistant
-  Goal:                 best_quality
-  Required capabilities: reasoning, coding
-  Preferred provider:    Anthropic`;
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
 
-const AUTO_EX_FEATURE_FLOW = `load "code_assistant" policy
-↓
-filter to reasoning + coding capable
-↓
-prefer Anthropic, rank by best_quality
-↓
-claude-opus-4-8`;
+await client.chat.completions.create({
+  model: "auto",
+  messages: [
+    {
+      role: "user",
+      content: "Refactor this function.",
+    },
+  ],
+  metadata: {
+    feature: "code_assistant",
+  },
+});`;
 
-const AUTO_EX_DEFAULT_REQ = `{
+const AUTO_ROUTING_PRIORITY = `model: "auto"
+        │
+        ▼
+Feature Routing Policy
+        │
+        ▼
+Pinned Model?
+        │
+      Yes ─────► Use pinned model
+        │
+       No
+        ▼
+Required Capabilities
+        ▼
+Preferred Providers / Models
+        ▼
+Goal Ranking
+        ▼
+Selected Model`;
+
+const AUTO_ROUTING_DEFAULT = `{
   "model": "auto"
 }`;
 
-const AUTO_EX_DEFAULT_FLOW = `no feature
-↓
-load Default Routing Policy
-↓
-rank by its goal → resolved model`;
-
-const AUTO_EX_TOKEN = `Policy: docs
-  Goal: cheapest
-  Input tokens > 50000 → claude-sonnet-4-6`;
-
-const AUTO_EX_TOKEN_FLOW = `estimate input tokens
-↓
-> 50000 → pin claude-sonnet-4-6
-↓        (overrides the cheapest goal)
-otherwise → rank by cheapest`;
-
-const AUTO_EX_LOG = `{
+const AUTO_ROUTING_LOG_EXAMPLE = `{
   "requested_model": "auto",
+  "provider": "anthropic",
   "model": "claude-opus-4-8",
   "routing_goal": "best_quality",
-  "routing_reason": "highest quality score (96)"
+  "routing_reason": "Highest quality score."
 }`;
 
+const RETRY_CONFIGURE = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o",
+  messages: [
+    {
+      role: "user",
+      content: "Summarize this incident report.",
+    },
+  ],
+  retry: {
+    maxAttempts: 4,
+  },
+} as Parameters<typeof client.chat.completions.create>[0]);`;
+
+const RETRY_FLOW = `Request
+   │
+   ▼
+Provider
+   │
+429 or 5xx?
+   │
+  Yes
+   ▼
+Wait (Exponential Backoff + Jitter)
+   │
+Retry
+   │
+Success?
+   │
+ ├── Yes → Return response
+ └── No  → Retry until maxAttempts
+                 │
+                 ▼
+             Return error`;
+
+const FALLBACK_CONFIGURE = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o",
+  messages: [
+    {
+      role: "user",
+      content: "Summarize this incident report.",
+    },
+  ],
+  fallback: {
+    enabled: true,
+    targets: [
+      {
+        provider: "anthropic",
+        model: "claude-sonnet-4-6",
+      },
+    ],
+  },
+} as Parameters<typeof client.chat.completions.create>[0]);`;
+
+const FALLBACK_FLOW = `Request
+    │
+    ▼
+Primary Model
+    │
+    ▼
+Retries Exhausted?
+    │
+    ├── No → Return response
+    │
+    └── Yes
+         │
+         ▼
+Fallback Target 1
+         │
+         ▼
+Success?
+    ├── Yes → Return response
+    └── No
+         │
+         ▼
+Fallback Target 2
+         │
+         ▼
+Continue until a model succeeds
+or all targets are exhausted.`;
+
+const TIMEOUT_CONFIGURE = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o",
+  messages: [
+    {
+      role: "user",
+      content: "Summarize this incident report.",
+    },
+  ],
+  timeout: {
+    totalMs: 240_000,
+    perAttemptMs: 90_000,
+  },
+} as Parameters<typeof client.chat.completions.create>[0]);`;
+
+const TIMEOUT_FLOW = `Request
+    │
+    ▼
+Start totalMs timer
+    │
+    ▼
+Provider Attempt
+    │
+    ├── perAttemptMs exceeded?
+    │         │
+    │         ├── Retry / Fallback
+    │         └── Continue
+    │
+    ▼
+totalMs exceeded?
+    │
+    ├── Yes → Return 504
+    └── No  → Continue`;
+
 // Circuit Breaker
-const CB_RETRY_FLOW = `OpenAI
-↓
-Attempt 1 → 503
-↓
-Attempt 2 → 503
-↓
-Attempt 3 → 503
-↓
-Failure`;
+const CB_FALLBACK_CONFIGURE = `import OpenAI from "openai";
 
-const CB_OPEN_FLOW = `Request #1
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
 
-OpenAI → 503
-↓
-Circuit Opens
-↓
-Fallback → Anthropic
-↓
-Success
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello",
+    },
+  ],
+  fallback: {
+    enabled: true,
+    targets: [
+      {
+        provider: "anthropic",
+        model: "claude-haiku-4-5",
+      },
+    ],
+  },
+} as Parameters<typeof client.chat.completions.create>[0]);`;
 
-Future requests:
-
-OpenAI (Circuit Open)
-↓
-Skipped
-↓
-Anthropic
-↓
+const CB_FLOW = `Request
+    │
+    ▼
+Primary Provider
+    │
+    ▼
+Retries Exhausted?
+    │
+    ├── No → Success
+    │
+    └── Yes
+         │
+         ▼
+Qualifying Failure?
+         │
+         ├── No → Return error
+         │
+         └── Yes
+              │
+              ▼
+Open Circuit (5 min)
+              │
+              ▼
+Fallback Provider
+              │
+              ▼
 Success`;
 
-const CB_RECOVERY_FLOW = `OpenAI
-↓
-Success
-↓
-Circuit Closes`;
+const RATE_LIMIT_READ = `import OpenAI from "openai";
 
-const CB_SHARED_FLOW = `User A
-↓
-OpenAI fails → Circuit Opens
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
 
-User B
-↓
-OpenAI skipped → Uses fallback`;
+const { response } = await client.chat.completions
+  .create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "user",
+        content: "Hi",
+      },
+    ],
+  })
+  .withResponse();
+
+console.log(response.headers.get("x-ratelimit-remaining-tokens"));
+console.log(response.headers.get("anthropic-ratelimit-tokens-remaining"));`;
+
+const GUARDRAILS_NAV = `Dashboard
+└── Guardrails
+    ├── Enable Guardrails
+    ├── Configure Policies
+    ├── Policy Simulator
+    └── Recent Violations`;
+
+const GUARDRAILS_LIFECYCLE = `Client Request
+      │
+      ▼
+Guardrails
+      │
+      ├── Detect
+      ├── Mask
+      ├── Block
+      ▼
+AI Provider
+      │
+      ▼
+Response
+      │
+      ▼
+Output Guardrails
+      │
+      ▼
+Client`;
+
+const GUARDRAILS_ERROR_POLICY_BLOCK = `{
+  "error": {
+    "type": "guardrail_blocked",
+    "code": "pii"
+  }
+}`;
+
+const GUARDRAILS_ERROR_USAGE_LIMIT = `{
+  "error": {
+    "type": "guardrail_limit_exceeded",
+    "code": "max_input_tokens"
+  }
+}`;
+
+const HALLUCINATION_NAV = `Dashboard
+└── Hallucination Detection
+    ├── Enable Detection
+    ├── Sampling Rate
+    └── Save Settings`;
+
+const HALLUCINATION_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Who won the 2019 Nobel Prize in Physics?",
+    },
+  ],
+});`;
+
+const HALLUCINATION_FLOW = `Client Request
+      │
+      ▼
+AI Provider
+      │
+      ▼
+Response Returned
+      │
+      ▼
+Background Evaluation
+      │
+      ▼
+Confidence Score
+Risk Level
+Explanation
+      │
+      ▼
+Dashboard`;
+
+const COST_GOVERNANCE_NAV = `Dashboard
+└── Cost Governance
+    ├── Enable Budget
+    ├── Monthly Budget (USD)
+    ├── Enforcement Policy
+    ├── Alert Thresholds
+    └── Save Settings`;
+
+const COST_GOVERNANCE_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello",
+    },
+  ],
+});`;
+
+const COST_GOVERNANCE_LIFECYCLE = `Request
+    │
+    ▼
+Current Monthly Spend
+    │
+    ▼
+Within Budget?
+    │
+    ├── Yes → Process normally
+    │
+    └── No
+         │
+         ▼
+Enforcement Policy
+         │
+         ├── Notify Only
+         ├── Hard Stop
+         └── Fallback Model`;
+
+const COST_GOVERNANCE_ERROR_HARD_STOP = `HTTP 403
+
+{
+  "error": {
+    "type": "budget_exceeded",
+    "code": "budget_exceeded"
+  }
+}`;
+
+const COST_FORECAST_NAV = `Dashboard
+└── Cost Governance
+    └── Spend Forecast
+        ├── Projected Month-End Spend
+        ├── Budget Utilization
+        ├── Confidence
+        └── Provider & Model Breakdown`;
+
+const COST_ANOMALY_NAV = `Dashboard
+└── Cost Governance
+    └── Anomaly Detection
+        ├── Enable Detection
+        ├── Alert Threshold
+        ├── Minimum Daily Spend
+        └── Save Settings`;
+
+const COST_ANOMALY_FLOW = `Yesterday's Spend
+        │
+        ▼
+Compare to
+30-Day Daily Average
+        │
+        ▼
+Above Threshold?
+        │
+   ├── No → No action
+   └── Yes
+        │
+        ▼
+Record Anomaly
+        │
+        ├── Dashboard Alert
+        ├── Email Notification
+        └── Alert History`;
+
+const WHAT_IF_TAG_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-5",
+  messages: [
+    {
+      role: "user",
+      content: "Summarize this support ticket.",
+    },
+  ],
+  metadata: {
+    feature: "chat",
+  },
+});`;
+
+const WHAT_IF_NAV = `Dashboard
+└── Cost Governance
+    └── What-If Calculator
+        ├── Time Range
+        ├── Feature
+        ├── Current Model
+        └── Target Model`;
+
+const WHAT_IF_FLOW = `Historical Requests
+        │
+        ▼
+Select Feature
+        │
+        ▼
+Reuse Recorded Token Usage
+        │
+        ▼
+Apply Target Model Pricing
+        │
+        ▼
+Projected Cost
+        │
+        ▼
+Savings Estimate`;
+
+const VISION_ENCODE_IMAGE = `import fs from "node:fs";
+
+const image = fs
+  .readFileSync("./diagram.png")
+  .toString("base64");`;
+
+const VISION_ANALYZE_IMAGE = `await openai.chat.completions.create({
+  model: "gpt-4o",
+  messages: [
+    {
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: "What's in this image?",
+        },
+        {
+          type: "image_url",
+          image_url: {
+            url: \`data:image/png;base64,\${image}\`,
+          },
+        },
+      ],
+    },
+  ],
+});`;
+
+const TOOLS_DEFINE = `const tools = [
+  {
+    type: "function" as const,
+    function: {
+      name: "get_weather",
+      description: "Get the current weather for a city.",
+      parameters: {
+        type: "object",
+        properties: {
+          city: {
+            type: "string",
+          },
+        },
+        required: ["city"],
+      },
+    },
+  },
+];`;
+
+const TOOLS_SEND_REQUEST = `const completion = await openai.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "What's the weather in Tokyo?",
+    },
+  ],
+  tools,
+});`;
+
+const TOOLS_HANDLE_CALLS = `const toolCall =
+  completion.choices[0].message.tool_calls?.[0];
+
+console.log(toolCall?.function.name);
+console.log(toolCall?.function.arguments);`;
+
+const TOOLS_FLOW = `Your App
+     │
+     ▼
+OpenAI Tool Definition
+     │
+     ▼
+Axion
+     │
+     ├── OpenAI → Pass through
+     └── Anthropic → Translate
+     ▼
+AI Provider
+     │
+     ▼
+Tool Call
+     │
+     ▼
+Your Function
+     │
+     ▼
+Tool Result
+     │
+     ▼
+Continue Conversation`;
+
+const STRUCTURED_DEFINE_SCHEMA = `import { z } from "zod";
+import { zodResponseFormat } from "openai/helpers/zod";
+
+const Recipe = z.object({
+  title: z.string(),
+  ingredients: z.array(z.string()),
+  steps: z.array(z.string()),
+});`;
+
+const STRUCTURED_GENERATE = `const completion = await openai.chat.completions.parse({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Give me a recipe for ramen.",
+    },
+  ],
+  response_format: zodResponseFormat(Recipe, "recipe"),
+});
+
+const recipe = completion.choices[0].message.parsed;`;
+
+const STRUCTURED_FLOW = `Your App
+     │
+     ▼
+OpenAI SDK
+(parse / response_format)
+     │
+     ▼
+Axion
+     │
+     ├── OpenAI → Pass through
+     └── Anthropic → Translate
+     ▼
+AI Provider
+     │
+     ▼
+Structured Response
+     │
+     ▼
+Typed Object`;
 
 // Responses API (OpenAI-only)
-const RESPONSES_STREAM_TS = `const stream = await openai.responses.create({
+const RESPONSES_CREATE = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+const response = await client.responses.create({
+  model: "gpt-4o-mini",
+  input: "Write a haiku about the ocean.",
+});
+
+console.log(response.output_text);`;
+
+const RESPONSES_STREAM_TS = `const stream = await client.responses.create({
   model: "gpt-4o-mini",
   input: "Tell me a short story.",
   stream: true,
@@ -183,24 +782,245 @@ for await (const event of stream) {
   }
 }`;
 
-// Cost in API responses
-const COST_USD_TS = `const completion = await openai.chat.completions.create({
-  model: "gpt-4o-mini",
-  messages: [{ role: "user", content: "Hello!" }],
+const RESPONSES_BACKGROUND_ENDPOINTS = `POST   /v1/responses
+GET    /v1/responses/{id}
+POST   /v1/responses/{id}/cancel
+DELETE /v1/responses/{id}`;
+
+const MODELS_LIST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
 });
 
-const usage = completion.usage as typeof completion.usage & { cost_usd?: number | null };
-console.log(usage?.cost_usd ?? null);
+const models = await client.models.list();
+
+for (const model of models.data) {
+  console.log(model.id);
+}`;
+
+const ENDPOINTS_BASE_URL = `http://localhost:5000/openai/v1`;
+
+const ENDPOINTS_AUTH_HEADER = `Authorization: Bearer ag_live_...`;
+
+const ERRORS_HANDLE = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+try {
+  await client.chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "user",
+        content: "Hello",
+      },
+    ],
+  });
+} catch (err) {
+  if (err instanceof OpenAI.APIError) {
+    console.log(err.status);
+    console.log(err.code);
+    console.log(err.message);
+  }
+}`;
+
+const BEST_PRACTICES_ENV_VARS = `AI_GATE_API_KEY=ag_live_...
+AI_GATE_API_URL=http://localhost:5000/openai/v1`;
+
+const BEST_PRACTICES_METADATA = `metadata: {
+  env: "production",
+  feature: "support-bot",
+  customer_user_id: "usr_123"
+}`;
+
+const BEST_PRACTICES_RETRY_FALLBACK = `retry: {
+  maxAttempts: 3
+},
+
+fallback: {
+  enabled: true,
+  targets: [
+    {
+      provider: "anthropic",
+      model: "claude-haiku-4-5"
+    }
+  ]
+}`;
+
+// First chat completion
+const FIRST_CHAT_CLIENT = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});`;
+
+const FIRST_CHAT_COMPLETION = `const completion = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello, world!",
+    },
+  ],
+});
+
+console.log(completion.choices[0].message.content);`;
+
+const FIRST_CHAT_COST = `const usage = completion.usage as typeof completion.usage & {
+  cost_usd?: number | null;
+};
+
+console.log(usage?.cost_usd);
 console.log(usage?.total_tokens);`;
 
-const GATEWAY_METADATA_SSE = `data: {"id":"chatcmpl-...","choices":[{"delta":{"content":"Hello"},...}]}
+const STREAMING_REQUEST = `const stream = await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Tell me a short story.",
+    },
+  ],
+  stream: true,
+});
 
-data: {"id":"chatcmpl-...","choices":[{"delta":{},"finish_reason":"stop",...}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
+for await (const chunk of stream) {
+  process.stdout.write(chunk.choices[0]?.delta?.content ?? "");
+}`;
 
-data: [DONE]
+const METADATA_REQUEST = `import OpenAI from "openai";
 
-event: gateway_metadata
-data: {"cost_usd":0.000020,"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15,"cached_tokens":0}}`;
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hi",
+    },
+  ],
+  metadata: {
+    env: "production",
+    feature: "support-bot",
+    customer_user_id: "usr_8a92c4f1",
+    prompt_name: "Customer Support Bot",
+    prompt_version: "v2",
+  },
+});`;
+
+const LOG_FIELDS_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "Hello",
+    },
+  ],
+});`;
+
+const LOG_FIELDS_NAV = `Dashboard
+└── Request Logs
+    └── Select a request`;
+
+const AUTO_ROUTING_LOG_JSON = `{
+  "model": "auto"
+}`;
+
+const COST_READ_NON_STREAMING = `const completion = await client.chat.completions.create(...);
+
+console.log(completion.usage?.cost_usd);`;
+
+const COST_FORMULA = `Cost =
+Fresh Input Tokens × Input Rate
++ Cached Input Tokens × Cache Rate
++ Output Tokens × Output Rate`;
+
+const COST_EXAMPLE_OPENAI = `Input Tokens:          2,000
+Cached Input Tokens:   1,000
+Output Tokens:           200
+
+Estimated Cost:
+$0.005750`;
+
+const COST_EXAMPLE_ANTHROPIC = `Input Tokens:          3,000
+Cached Input Tokens:     500
+Output Tokens:           150
+
+Estimated Cost:
+$0.009900`;
+
+const PAYLOAD_LOGGING_NAV = `Dashboard
+└── Settings
+    └── Organization
+        └── Request & Response Payload Logging`;
+
+const PAYLOAD_LOGGING_REQUEST = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    {
+      role: "user",
+      content: "What is our SLA?",
+    },
+  ],
+});`;
+
+const REQUEST_ID_READ = `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY,
+});
+
+const { data, response } = await client.chat.completions
+  .create({
+    model: "gpt-4o-mini",
+    messages: [
+      {
+        role: "user",
+        content: "Hi",
+      },
+    ],
+  })
+  .withResponse();
+
+console.log(response.headers.get("x-gateway-request-id"));
+console.log(response.headers.get("x-request-id"));`;
+
+const GATEWAY_METADATA_SSE = `event: gateway_metadata
+
+data: {
+  "cost_usd": 0.000020,
+  "usage": {
+    "prompt_tokens": 10,
+    "completion_tokens": 5,
+    "total_tokens": 15,
+    "cached_tokens": 0
+  }
+}`;
 
 // --- Layout primitives -----------------------------------------------------
 
@@ -347,31 +1167,6 @@ function Step({
   );
 }
 
-function ErrorRow({
-  status,
-  type,
-  meaning,
-  fix,
-}: {
-  status: string;
-  type: string;
-  meaning: string;
-  fix: string;
-}) {
-  return (
-    <div className="grid gap-2 rounded-xl border border-border/60 bg-card/60 px-4 py-3.5 shadow-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-foreground">
-          {status}
-        </span>
-        <span className="font-mono text-xs text-muted-foreground">{type}</span>
-      </div>
-      <p className="text-sm font-medium text-foreground">{meaning}</p>
-      <p className="text-xs leading-relaxed text-muted-foreground">{fix}</p>
-    </div>
-  );
-}
-
 function Callout({
   tone = "info",
   title,
@@ -425,70 +1220,21 @@ function FeatureItem({
   );
 }
 
-function EndpointRow({
-  method,
-  path,
-  status,
-  note,
-}: {
-  method: "POST" | "GET" | "DELETE";
-  path: string;
-  status: "supported" | "planned";
-  note?: string;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-card/70 px-4 py-3 shadow-sm transition-colors hover:bg-card">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="rounded-md bg-brand-subtle px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-brand-strong">
-          {method}
-        </span>
-        <code className="truncate font-mono text-xs text-foreground">{path}</code>
-        {note ? (
-          <span className="hidden truncate text-xs text-zinc-500 sm:inline dark:text-zinc-400">
-            {note}
-          </span>
-        ) : null}
-      </div>
-      <Badge variant={status === "supported" ? "secondary" : "outline"}>
-        {status === "supported" ? "Available" : "Not yet"}
-      </Badge>
-    </div>
-  );
-}
-
-function PriceRow({
-  model,
-  input,
-  output,
-  cached,
-}: {
-  model: string;
-  input: string;
-  output: string;
-  cached?: string;
-}) {
-  return (
-    <tr className="border-t border-zinc-200 dark:border-zinc-800">
-      <td className="py-2 pr-4 font-mono text-xs text-black dark:text-zinc-50">
-        {model}
-      </td>
-      <td className="py-2 pr-4 text-xs text-zinc-700 tabular-nums dark:text-zinc-300">
-        {input}
-      </td>
-      <td className="py-2 pr-4 text-xs text-zinc-700 tabular-nums dark:text-zinc-300">
-        {output}
-      </td>
-      <td className="py-2 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-        {cached ?? "—"}
-      </td>
-    </tr>
-  );
-}
-
 // --- Page ------------------------------------------------------------------
 
 const LEGACY_PAGE_HASH: Record<string, string> = {
   providers: "openai",
+  reliability: "retry",
+  "dashboard-overview": "quickstart",
+  playground: "quickstart",
+  "compare-models": "quickstart",
+  "request-logs-ui": "log-fields",
+  "roles-and-access": "quickstart",
+  team: "quickstart",
+  account: "quickstart",
+  setup: "quickstart",
+  install: "quickstart",
+  configure: "quickstart",
 };
 
 export function DocsView() {
@@ -546,937 +1292,1311 @@ export function DocsView() {
       {/* ------------------------------------------------------------------ */}
       <Section
         id="quickstart"
-        title="Quickstart"
-        description="Three commands and ten lines of code to your first call."
-      >
-        <ol className="ml-5 list-decimal text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-          <li>
-            Save your OpenAI{" "}
-            <code className="font-mono">sk-&hellip;</code> and/or Anthropic{" "}
-            <code className="font-mono">sk-ant-&hellip;</code> key under{" "}
-            <Link
-              href="/dashboard/provider-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Provider Keys
-            </Link>
-            {" "}(admins only).
-          </li>
-          <li>
-            Create a gateway API key under{" "}
-            <Link
-              href="/dashboard/api-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              API Keys
-            </Link>
-            {" "}(admins only). Copy the <code className="font-mono">ag_live_&hellip;</code>{" "}
-            value &mdash; it&apos;s shown once.
-          </li>
-        </ol>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="setup"
-        title="Setup"
-        description="Three one-time steps before your first request."
+        title="Quick Start"
+        description="Four steps from dashboard setup to your first completion."
       >
         <div className="flex flex-col gap-6">
-          <Step n={1} title="Confirm your organization">
-            You&apos;re already signed in. Make sure the right organization is
-            selected in the sidebar &mdash; provider keys, gateway keys, and
-            request logs are all scoped to an organization, never an
-            individual user.
+          <Step n={1} title="Configure Axion">
+            An administrator adds AI provider credentials and creates a
+            Gateway API key.
+            <CodeBlock language="text" code={QUICKSTART_CONFIGURE} />
           </Step>
 
-          <Step n={2} title="Add a provider key">
-            Go to{" "}
-            <Link
-              href="/dashboard/provider-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Provider Keys
-            </Link>
-            , click <span className="font-medium">Add key</span>, and paste
-            your OpenAI <code className="font-mono">sk-&hellip;</code> or
-            Anthropic <code className="font-mono">sk-ant-&hellip;</code> key.
-            The raw key is AES-256-GCM encrypted before storage; only a
-            preview like <code className="font-mono">sk-&hellip;AB12</code>{" "}
-            is visible afterwards. Each organization can store one key per
-            provider &mdash; saving a new one for the same provider replaces
-            the old. Store both to route across providers from a single
-            gateway key.
+          <Step n={2} title="Install the OpenAI SDK">
+            <CodeBlock language="bash" code={QUICKSTART_INSTALL} />
           </Step>
 
-          <Step n={3} title="Generate a gateway API key">
-            Go to{" "}
-            <Link
-              href="/dashboard/api-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              API Keys
-            </Link>
-            , click <span className="font-medium">Create key</span>, and give
-            it a name (for example{" "}
-            <code className="font-mono">production</code>). Copy the{" "}
-            <code className="font-mono">ag_live_&hellip;</code> value from
-            the reveal panel &mdash; it&apos;s the only time it&apos;s shown.
-            We store a SHA-256 hash, not the key itself; if you lose it,
-            revoke it and issue a new one.
+          <Step n={3} title="Point your SDK to Axion">
+            <CodeBlock language="typescript" code={QUICKSTART_CLIENT} />
+          </Step>
+
+          <Step n={4} title="Make your first request">
+            <CodeBlock language="typescript" code={QUICKSTART_REQUEST} />
           </Step>
         </div>
-        <Callout tone="info" title="Why two keys?">
-          Your OpenAI key lives once in the dashboard, encrypted. Apps and
-          environments authenticate with disposable{" "}
-          <code className="font-mono">ag_live_&hellip;</code> keys you can
-          revoke individually &mdash; no need to rotate the underlying OpenAI
-          credentials when a deploy target changes.
-        </Callout>
-        <Callout tone="info" title="Admin setup required">
-          Connecting provider keys and creating gateway API keys requires the{" "}
-          <strong>Admin</strong> role. Members can use the playground, view logs,
-          and call the API with keys an admin has already created. See{" "}
-          <a href="#roles-and-access" className="font-medium underline underline-offset-2">
-            Roles &amp; access
-          </a>
-          .
-        </Callout>
-      </Section>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="install"
-        title="Install the SDK"
-        description="Axion speaks the OpenAI API natively. Any official OpenAI SDK works as-is."
-      >
+        <p className="text-sm font-semibold text-foreground">That&apos;s it.</p>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Use the official OpenAI package for your language. Python and Node.js
-          install commands are in the Usage example above.
+          Your application now automatically benefits from:
         </p>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="configure"
-        title="Configure your client"
-        description="Two lines change in your existing OpenAI setup: baseURL and apiKey."
-      >
-        <CodeBlock language="python" code={CONFIG_PY} />
-        <Callout tone="info">
-          Store the gateway key in your environment as{" "}
-          <code className="font-mono">AI_GATE_API_KEY</code> and never ship it
-          to a browser bundle &mdash; treat it the same as a raw OpenAI key.
-          Replace <code className="font-mono">localhost:5000</code> with your
-          deployed Axion URL in staging and production.
-        </Callout>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FeatureItem title="Intelligent model routing">
+            Route with <code className="font-mono">model: &quot;auto&quot;</code>{" "}
+            and feature-based policies.
+          </FeatureItem>
+          <FeatureItem title="Multi-provider support">
+            OpenAI and Anthropic through one SDK and one gateway key.
+          </FeatureItem>
+          <FeatureItem title="Automatic retries and fallbacks">
+            Transient failures are retried; optional cross-provider failover.
+          </FeatureItem>
+          <FeatureItem title="Guardrails and policy enforcement">
+            PII, injection, and budget controls at the edge.
+          </FeatureItem>
+          <FeatureItem title="Request logging and observability">
+            Every call is logged with metadata, latency, and cost.
+          </FeatureItem>
+          <FeatureItem title="Cost tracking and analytics">
+            Per-request <code className="font-mono">cost_usd</code> in the API
+            response and in your logs.
+          </FeatureItem>
+        </ul>
+        <p className="text-sm font-medium text-foreground">
+          No SDK rewrites. No vendor lock-in.
+        </p>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="first-chat"
         title="Your first chat completion"
-        description="A non-streaming request returns the same response shape as calling OpenAI directly — message content, finish_reason, and usage. The gateway also injects cost_usd into the usage object on every successful response."
+        description="Send your first request through Axion using the official OpenAI SDK. The response is fully OpenAI-compatible, with the addition of usage.cost_usd so you can track the cost of every successful request automatically."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The response shape is identical to calling OpenAI directly &mdash;
-          message content, <code className="font-mono">finish_reason</code>, and{" "}
-          <code className="font-mono">usage</code> are all present. The gateway
-          additionally injects <code className="font-mono">cost_usd</code> into the{" "}
-          <code className="font-mono">usage</code> object so you can read the per-request
-          cost directly from the API response without querying request logs.
-        </p>
-        <CodeBlock language="typescript" code={COST_USD_TS} />
-        <Callout tone="info">
-          Axion proxies{" "}
-          <code className="font-mono">POST /v1/chat/completions</code> (OpenAI
-          + Anthropic) and{" "}
-          <code className="font-mono">POST /v1/responses</code> (OpenAI only
-          &mdash; see{" "}
-          <a
-            href="#responses"
-            className="font-medium underline underline-offset-2"
-          >
-            Responses API
-          </a>
-          ). Other OpenAI endpoints (embeddings, audio, images, batch) return
-          501 until those routes ship. See{" "}
-          <a
-            href="#endpoints"
-            className="font-medium underline underline-offset-2"
-          >
-            Endpoints
-          </a>
-          .
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure the client
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Point the official OpenAI SDK at your Axion gateway.
+          </p>
+          <CodeBlock language="typescript" code={FIRST_CHAT_CLIENT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Send a chat completion
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The request is identical to calling OpenAI directly.
+          </p>
+          <CodeBlock language="typescript" code={FIRST_CHAT_COMPLETION} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Read request cost
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically adds <code className="font-mono">cost_usd</code>{" "}
+            to the <code className="font-mono">usage</code> object, allowing you
+            to read the cost of each request directly from the response.
+          </p>
+          <CodeBlock language="typescript" code={FIRST_CHAT_COST} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Response compatibility
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion returns the same response shape as the OpenAI API, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">choices</code>
+            </li>
+            <li>
+              <code className="font-mono">message</code>
+            </li>
+            <li>
+              <code className="font-mono">finish_reason</code>
+            </li>
+            <li>
+              <code className="font-mono">usage</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The only addition is:
+          </p>
+          <ul className="ml-5 list-disc text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">usage.cost_usd</code> &mdash; the
+              estimated cost of the request in USD.
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="streaming"
         title="Streaming responses"
-        description="Set stream: true and iterate. OpenAI routes passthrough upstream SSE bytes verbatim; Anthropic routes translate each event into OpenAI-shaped SSE before writing — your async iterator always sees the OpenAI chunk shape."
+        description="Stream AI responses exactly as you would with the OpenAI SDK. Enable stream: true, iterate over the response, and Axion handles provider compatibility, token usage, and streaming telemetry automatically."
       >
-        <Callout tone="info" title="Token usage is captured automatically">
-          Axion sets{" "}
-          <code className="font-mono">stream_options.include_usage: true</code>{" "}
-          for you when it isn&apos;t already set, then reads the final SSE
-          chunk to log token counts. You don&apos;t have to set the flag, and
-          your <code className="font-mono">for await</code> loop sees the
-          same chunk shape it always has.
-        </Callout>
-        <Callout tone="info" title="Cost in streaming responses — gateway_metadata event">
-          After the stream ends, the gateway emits a custom{" "}
-          <code className="font-mono">gateway_metadata</code> SSE event carrying{" "}
-          <code className="font-mono">cost_usd</code> and the final token counts:
-          <CodeBlock language="text" code={GATEWAY_METADATA_SSE} />
-          <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure the client
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the same OpenAI-compatible client as non-streaming requests.
+          </p>
+          <CodeBlock language="typescript" code={FIRST_CHAT_CLIENT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Stream a response
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Enable <code className="font-mono">stream: true</code> and iterate
+            over the response.
+          </p>
+          <CodeBlock language="typescript" code={STREAMING_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            That&apos;s all you need to stream responses through Axion.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            OpenAI-compatible streaming
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application always receives the standard OpenAI streaming
+            response format, regardless of which AI provider is selected.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>OpenAI streams are passed through unchanged.</li>
             <li>
-              <strong>Anthropic (translate mode):</strong> injected immediately{" "}
-              <em>before</em> <code className="font-mono">data: [DONE]</code> —
-              visible to all compliant SSE parsers.
+              Anthropic streams are translated into the OpenAI streaming format.
             </li>
             <li>
-              <strong>OpenAI (passthrough mode):</strong> injected{" "}
-              <em>after</em> <code className="font-mono">data: [DONE]</code>.
-              Standard OpenAI SDKs stop consuming the stream at{" "}
-              <code className="font-mono">[DONE]</code> and will not see this
-              event. Custom clients that read past the sentinel will. For
-              non-streaming requests, <code className="font-mono">cost_usd</code>{" "}
-              is always present in the response (see above).
+              Your existing <code className="font-mono">for await...of</code>{" "}
+              loop works without modification.
             </li>
           </ul>
-        </Callout>
-      </Section>
+        </div>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="dashboard-overview"
-        title="Analytics"
-        description="Your home page shows spend, reliability, and performance at a glance — filterable by date range, provider, model, and the metadata tags you attach to requests."
-      >
-        <h3 className="text-sm font-semibold text-foreground">
-          What you can see
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Summary KPIs">
-            Total cost, request count, error rate, average latency (with p95/p99),
-            total tokens, and cache hit rate for the selected period.
-          </FeatureItem>
-          <FeatureItem title="Cost charts">
-            Spend over time, breakdown by provider/model/env/feature, and spend
-            insights highlighting trends.
-          </FeatureItem>
-          <FeatureItem title="Reliability">
-            Requests over time, failure charts, rate-limit events by provider,
-            and a rate-limit headroom panel showing how close you are to provider
-            limits.
-          </FeatureItem>
-          <FeatureItem title="Performance">
-            Latency trends over the selected window.
-          </FeatureItem>
-          <FeatureItem title="Budget widget">
-            When Cost Governance is enabled, a summary of monthly spend vs limit
-            appears at the top with a link to configure budgets (admins only).
-          </FeatureItem>
-        </ul>
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Filters
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Choose a date range (24 hours, 7, 30, or 90 days) and optionally narrow
-          by provider, model, or metadata tags such as{" "}
-          <code className="font-mono">env</code> and{" "}
-          <code className="font-mono">feature</code>. Tag your API calls with{" "}
-          <a href="#metadata" className="font-medium underline underline-offset-2">
-            metadata
-          </a>{" "}
-          to make these filters useful.
-        </p>
-      </Section>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Automatic usage tracking
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically enables usage reporting for streaming requests
+            when needed and captures the final token counts after the stream
+            completes.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No additional configuration is required.
+          </p>
+        </div>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="playground"
-        title="Playground"
-        description="Test models interactively without writing code — streaming chat, tools, vision, and gateway settings in one place."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Chat">
-            Multi-turn conversations with streaming or non-streaming responses.
-            Stop generation mid-stream or clear the conversation.
-          </FeatureItem>
-          <FeatureItem title="Model selection">
-            Pick any model from connected providers, or use{" "}
-            <strong>Auto (Intelligent Routing)</strong> — resolved by your
-            org&apos;s Feature Routing Policies (set a <code className="font-mono">feature</code>{" "}
-            metadata tag to select one).
-          </FeatureItem>
-          <FeatureItem title="Capabilities">
-            Attach images (URL or upload), define tools, choose structured output
-            modes, and switch between Chat Completions and the OpenAI Responses
-            API.
-          </FeatureItem>
-          <FeatureItem title="Settings panel">
-            Configure retries, timeouts, fallback targets, metadata tags, and
-            Anthropic-specific options like extended thinking.
-          </FeatureItem>
-          <FeatureItem title="Inspect & code">
-            View raw request/response bodies and gateway headers (routing, cost,
-            rate limits). Copy ready-to-use client code snippets.
-          </FeatureItem>
-          <FeatureItem title="Prompt templates">
-            Save and reload named setting snapshots for repeated testing.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info">
-          Playground calls go through the same gateway as production API keys,
-          so guardrails, budgets, and logging all apply.
-        </Callout>
-      </Section>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming cost information
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Unlike non-streaming requests, the response body cannot include{" "}
+            <code className="font-mono">cost_usd</code> because tokens are
+            delivered incrementally.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Instead, Axion emits a{" "}
+            <code className="font-mono">gateway_metadata</code> Server-Sent
+            Event containing:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">cost_usd</code>
+            </li>
+            <li>Prompt tokens</li>
+            <li>Completion tokens</li>
+            <li>Total tokens</li>
+            <li>Cached tokens (when available)</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Example:</p>
+          <CodeBlock language="text" code={GATEWAY_METADATA_SSE} />
+        </div>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="compare-models"
-        title="Compare models"
-        description="Run the same prompt against up to six models side by side and compare quality, latency, and cost."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Per-column metrics">
-            Usage, latency, time-to-first-token, cost, and tool calls for each
-            model.
-          </FeatureItem>
-          <FeatureItem title="Shared settings">
-            The same settings panel as the Playground applies to all columns
-            (metadata, reliability options, etc.).
-          </FeatureItem>
-          <FeatureItem title="Inspect & export">
-            Inspect request/response per column and copy or export comparison
-            results.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info">
-          Compare mode uses Chat Completions only so you can evaluate OpenAI and
-          Anthropic models in one view.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="request-logs-ui"
-        title="Browsing request logs"
-        description="Every proxied API call writes a log row you can browse, filter, and inspect in the dashboard."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Browse & paginate">
-            25, 50, or 100 rows per page. Sort by time, tokens, cost, or latency.
-          </FeatureItem>
-          <FeatureItem title="Filters">
-            Provider, status (ok/error), model substring, and metadata{" "}
-            <code className="font-mono">env</code> /{" "}
-            <code className="font-mono">feature</code> /{" "}
-            <code className="font-mono">customer_user_id</code>. Filter state
-            syncs to the URL so you can bookmark a view.
-          </FeatureItem>
-          <FeatureItem title="Detail sheet">
-            Click a row to see full metadata, error info, rate-limit snapshot,
-            retry events, and routing decision (for{" "}
-            <code className="font-mono">auto</code> requests).
-          </FeatureItem>
-          <FeatureItem title="Payload tab">
-            When{" "}
-            <a href="#payload-logging" className="font-medium underline underline-offset-2">
-              payload logging
-            </a>{" "}
-            is enabled, view full request and response bodies in the detail
-            sheet.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info">
-          Column definitions live in{" "}
-          <a href="#log-fields" className="font-medium underline underline-offset-2">
-            Request log fields
-          </a>
-          .
-        </Callout>
-        <Callout tone="warning" title="Guardrail blocks are not here">
-          Requests blocked by{" "}
-          <a href="#guardrails" className="font-medium underline underline-offset-2">
-            guardrails
-          </a>{" "}
-          before reaching a provider do not create request log rows. Review
-          those under Guardrails &rarr; Recent violations.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="roles-and-access"
-        title="Roles & access"
-        description="Two organization roles control who can configure the gateway and who can use it."
-      >
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              <tr>
-                <th className="px-4 py-2 font-medium">Feature</th>
-                <th className="px-4 py-2 font-medium">Member</th>
-                <th className="px-4 py-2 font-medium">Admin</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-              {[
-                ["Dashboard analytics", "Yes", "Yes"],
-                ["Playground & Compare", "Yes", "Yes"],
-                ["Request logs", "Yes", "Yes"],
-                ["Documentation", "Yes", "Yes"],
-                ["Account settings", "Yes", "Yes"],
-                ["Provider keys", "—", "Yes"],
-                ["API keys", "—", "Yes"],
-                ["Intelligent routing", "—", "Yes"],
-                ["Guardrails", "—", "Yes"],
-                ["Cost governance", "—", "Yes"],
-                ["Team management", "—", "Yes"],
-                ["Organization settings", "—", "Yes"],
-              ].map(([feature, member, admin]) => (
-                <tr key={feature}>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider behavior
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Streaming behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
                   <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                    {feature}
+                    OpenAI
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    {member}
-                  </td>
-                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    {admin}
+                    Streams are passed through unchanged. Standard OpenAI SDKs
+                    stop reading after <code className="font-mono">data: [DONE]</code>
+                    , so they won&apos;t receive the optional{" "}
+                    <code className="font-mono">gateway_metadata</code> event.
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Streams are translated into the OpenAI format. The{" "}
+                    <code className="font-mono">gateway_metadata</code> event is
+                    emitted before <code className="font-mono">data: [DONE]</code>
+                    , making it available to compliant SSE clients.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <Callout tone="info">
-          The person who creates an organization becomes its first admin. Admins
-          can invite others as Admin or Member from{" "}
-          <Link
-            href="/dashboard/team"
-            className="font-medium underline underline-offset-2"
-          >
-            Team
-          </Link>
-          .
-        </Callout>
-      </Section>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="team"
-        title="Team management"
-        description="Admins invite colleagues, assign roles, and manage membership."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Invite by email">
-            Send an invitation as Admin or Member. Pending invites appear until
-            accepted or revoked.
-          </FeatureItem>
-          <FeatureItem title="Change roles">
-            Promote a member to admin or demote an admin to member.
-          </FeatureItem>
-          <FeatureItem title="Remove members">
-            Remove someone from the organization. You cannot remove or demote
-            the last remaining admin.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info">
-          New users accept invites at the sign-up/sign-in flow and land in your
-          organization&apos;s dashboard.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="account"
-        title="Account settings"
-        description="Manage your personal profile, email addresses, and password."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Profile">
-            Update your name, username, and profile image.
-          </FeatureItem>
-          <FeatureItem title="Email">
-            View linked email addresses; remove non-primary addresses.
-          </FeatureItem>
-          <FeatureItem title="Password">
-            Change your password, or set one if you signed up with a social
-            provider only.
-          </FeatureItem>
-          <FeatureItem title="Delete account">
-            Permanently delete your account with typed confirmation.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Notes</h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Streaming uses the same OpenAI SDK as non-streaming requests.</li>
+            <li>No changes are required to your streaming code.</li>
+            <li>Token usage is captured automatically.</li>
+            <li>Responses remain OpenAI-compatible across supported providers.</li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="openai"
         title="OpenAI"
-        description="Model names matching gpt-*, o-series, and chatgpt-* patterns route to OpenAI automatically. Your OpenAI SDK call passes through unchanged — same request shape, response shape, and streaming format."
+        description="Use OpenAI models through Axion with the official OpenAI SDK. Requests, responses, and streaming remain fully OpenAI-compatible, while Axion adds routing, observability, cost tracking, and reliability."
       >
-        <Callout tone="info">
-          Use the same client and gateway key as every other route — pick an OpenAI
-          model by name. For Claude routes and translation behavior, see{" "}
-          <a href="#anthropic" className="font-medium underline underline-offset-2">
-            Anthropic
-          </a>
-          .
-        </Callout>
-
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Route to OpenAI
+            Getting started
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Model names matching <code className="font-mono">gpt-*</code>,{" "}
-            <code className="font-mono">o&lt;digit&gt;</code>,{" "}
-            <code className="font-mono">chatgpt-*</code>, or the legacy{" "}
-            <code className="font-mono">davinci-*</code> /{" "}
-            <code className="font-mono">babbage-*</code> patterns are routed
-            to OpenAI automatically &mdash; no SDK changes. To force the
-            route for a custom or ambiguous name, prefix it with{" "}
-            <code className="font-mono">openai/</code>; the prefix is
-            stripped before the request reaches the upstream.
+            Store your OpenAI API key in the Axion dashboard.
+          </p>
+          <CodeBlock language="text" code={OPENAI_PROVIDER_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application authenticates with an Axion Gateway API key, not
+            your OpenAI API key.
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Forward organization &amp; project headers
+            Make your first request
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            If you scope your OpenAI usage by org/project, set the headers
-            on the SDK request &mdash; Axion forwards them to OpenAI
-            unchanged.
+            Use the official OpenAI SDK exactly as you normally would.
           </p>
+          <CodeBlock language="typescript" code={OPENAI_FIRST_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No request or response changes are required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Routing</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically routes OpenAI model names to the OpenAI
+            provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Supported patterns include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">gpt-*</code>
+            </li>
+            <li>
+              <code className="font-mono">o*</code>
+            </li>
+            <li>
+              <code className="font-mono">chatgpt-*</code>
+            </li>
+            <li>
+              Legacy models such as <code className="font-mono">davinci-*</code>{" "}
+              and <code className="font-mono">babbage-*</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            To explicitly route a request to OpenAI, prefix the model name:
+          </p>
+          <p className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
+            openai/gpt-4o-mini
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The prefix is removed before the request reaches OpenAI.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported features
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            OpenAI requests retain their native behavior while gaining
+            Axion&apos;s production features.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>OpenAI-compatible request and response format</li>
+            <li>Streaming support</li>
+            <li>Intelligent routing</li>
+            <li>Automatic retries and fallbacks</li>
+            <li>Cost tracking</li>
+            <li>Request logging</li>
+            <li>Guardrails</li>
+            <li>Observability</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            OpenAI headers
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion forwards the following OpenAI headers unchanged:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">OpenAI-Organization</code>
+            </li>
+            <li>
+              <code className="font-mono">OpenAI-Project</code>
+            </li>
+            <li>
+              <code className="font-mono">OpenAI-Beta</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Example:</p>
           <CodeBlock language="typescript" code={OPENAI_HEADERS_TS} />
-          <Callout tone="info">
-            Only{" "}
-            <code className="font-mono">OpenAI-Organization</code>,{" "}
-            <code className="font-mono">OpenAI-Project</code>, and{" "}
-            <code className="font-mono">OpenAI-Beta</code> are forwarded.
-            Arbitrary <code className="font-mono">X-*</code> headers are not
-            &mdash; use the{" "}
-            <a href="#metadata" className="font-medium underline underline-offset-2">
-              metadata field
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Custom request tagging should use the{" "}
+            <a
+              href="#metadata"
+              className="font-medium underline underline-offset-2"
+            >
+              metadata
             </a>{" "}
-            on the request body for custom tagging.
-          </Callout>
+            field instead of custom HTTP headers.
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Reasoning models &amp; prompt caching
+            Reasoning models
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Reasoning models (o-series and GPT-5 reasoning) and prompt cache
-            hits are both surfaced as separate token counts on the request
-            log.
+            Axion fully supports OpenAI reasoning models such as the o-series.
           </p>
           <CodeBlock language="typescript" code={REASONING_TS} />
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Reasoning tokens">
-              Logged as <code className="font-mono">reasoning_tokens</code>.
-              Already included in <code className="font-mono">completion_tokens</code>{" "}
-              and billed at the output rate &mdash; this column lets you audit
-              how much spend is invisible &ldquo;thinking&rdquo;.
-            </FeatureItem>
-            <FeatureItem title="Prompt cache hits">
-              OpenAI caches prompts ≥ 1024 tokens automatically. Cached input
-              is logged as <code className="font-mono">cached_input_tokens</code>{" "}
-              and billed at the cached rate (about 50% of the standard input
-              price for most models).
-            </FeatureItem>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Request Logs automatically record:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Reasoning tokens</li>
+            <li>Cached prompt tokens</li>
+            <li>Request cost</li>
           </ul>
-          <Callout tone="info" title="Long reasoning calls">
-            The proxy allows up to <span className="font-medium">5 minutes</span>{" "}
-            per request by default (raise it to 10 via{" "}
-            <a href="#reliability" className="font-medium underline underline-offset-2">
-              timeout.totalMs
-            </a>
-            ). If you use <code className="font-mono">o1-pro</code> or other
-            slow reasoning configs, bump the SDK&apos;s request{" "}
-            <code className="font-mono">timeout</code> to match.
-          </Callout>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Reasoning tokens are already included in output billing and are
+            exposed separately for observability.
+          </p>
         </div>
 
-        <Callout tone="info" title="Supported models &amp; pricing">
-          Per-model rates, the cost formula, and worked examples live in one
-          place:{" "}
-          <a href="#cost-calculation" className="font-medium underline underline-offset-2">
-            Cost calculation
-          </a>
-          . Any chat model OpenAI accepts is proxied; models not in the
-          pricing table are accepted but log{" "}
-          <code className="font-mono">cost_usd = NULL</code>.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Prompt caching
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When OpenAI serves prompt cache hits, Axion automatically records:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Cached input tokens</li>
+            <li>Reduced cached token cost</li>
+            <li>Total request cost</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No additional configuration is required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Long-running requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Reasoning models may take longer to complete.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion supports requests up to 5 minutes by default. Increase the
+            gateway timeout if your workload requires longer-running requests.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#auto-routing"
+                className="font-medium underline underline-offset-2"
+              >
+                Intelligent Routing
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="anthropic"
         title="Anthropic"
-        description="Claude models route to Anthropic automatically. The gateway translates your OpenAI-shaped request, response, and streaming SSE into the Anthropic Messages API — your client code stays the OpenAI SDK."
+        description="Use Claude models through the official OpenAI SDK. Axion automatically translates OpenAI-compatible requests into Anthropic's Messages API, so your application doesn't need a separate Anthropic SDK."
       >
-        <Callout tone="info">
-          OpenAI routes pass through unchanged; Claude routes are translated on
-          the fly. For passthrough OpenAI behavior, see{" "}
-          <a href="#openai" className="font-medium underline underline-offset-2">
-            OpenAI
-          </a>
-          .
-        </Callout>
-
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Route to Anthropic
+            Getting started
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            A model name starting with <code className="font-mono">claude-</code>{" "}
-            auto-routes to Anthropic and is translated to the Messages API.
-            Your client code stays the OpenAI SDK.
+            Add your Anthropic API key to Axion.
           </p>
-
-          <h4 className="mt-2 text-sm font-semibold text-foreground">
-            Force the route with a namespaced model id
-          </h4>
+          <CodeBlock language="text" code={ANTHROPIC_PROVIDER_NAV} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Prefix the model with <code className="font-mono">anthropic/</code>{" "}
-            to bypass auto-routing when a custom or ambiguous model name
-            doesn&apos;t match the routing regex. The prefix is stripped
-            before the request reaches the upstream.
+            Your application authenticates using an Axion Gateway API key, not
+            your Anthropic API key.
           </p>
-          <CodeBlock language="typescript" code={ROUTING_NAMESPACED_TS} />
-
-          <h4 className="mt-2 text-sm font-semibold text-foreground">
-            Pass provider-specific fields via{" "}
-            <code className="font-mono">provider_options</code>
-          </h4>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            The <code className="font-mono">provider_options</code> envelope
-            serves two purposes: its sole top-level key forces the routing
-            target, and its value carries provider-specific request fields
-            that don&apos;t exist in the OpenAI shape. Only an allowlist of
-            fields is forwarded &mdash; anything that would clobber a
-            translated field (<code className="font-mono">model</code>,{" "}
-            <code className="font-mono">messages</code>,{" "}
-            <code className="font-mono">system</code>,{" "}
-            <code className="font-mono">tools</code>,{" "}
-            <code className="font-mono">max_tokens</code>) is dropped. This
-            field is gateway-only and not in the OpenAI SDK types.
-          </p>
-          <CodeBlock language="typescript" code={ROUTING_OPTIONS_TS} />
-          <Callout tone="info" title="Store an Anthropic key first">
-            Calls to a <code className="font-mono">claude-*</code> model
-            require an Anthropic key stored under{" "}
-            <Link
-              href="/dashboard/provider-keys"
-              className="font-medium underline underline-offset-2"
-            >
-              Provider Keys
-            </Link>
-            . Without one the gateway returns{" "}
-            <code className="font-mono">400 missing_provider_key</code>.
-            Each organization can store one key per provider.
-          </Callout>
         </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Translation caveats
+            Make your first request
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            OpenAI-shaped requests are translated into the Anthropic Messages
-            API. A handful of fields behave differently on Claude routes:
+            Use the OpenAI SDK exactly as you would with OpenAI.
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Anthropic passthrough fields">
-              <code className="font-mono">thinking</code>,{" "}
-              <code className="font-mono">top_k</code>,{" "}
-              <code className="font-mono">metadata</code>,{" "}
-              <code className="font-mono">service_tier</code>,{" "}
-              <code className="font-mono">container</code>,{" "}
-              <code className="font-mono">inference_geo</code>,{" "}
-              <code className="font-mono">output_config</code>,{" "}
-              <code className="font-mono">cache_control</code>.
-            </FeatureItem>
-            <FeatureItem title="OpenAI-only fields when routing to Anthropic">
-              Silently dropped:{" "}
-              <code className="font-mono">seed</code>,{" "}
-              <code className="font-mono">logprobs</code>,{" "}
-              <code className="font-mono">n</code>,{" "}
-              <code className="font-mono">parallel_tool_calls</code>,{" "}
-              <code className="font-mono">frequency_penalty</code>,{" "}
-              <code className="font-mono">presence_penalty</code>,{" "}
-              <code className="font-mono">logit_bias</code>. Anthropic
-              doesn&apos;t support them and the translator doesn&apos;t emulate.
-            </FeatureItem>
-            <FeatureItem title="Temperature is clamped">
-              OpenAI accepts <code className="font-mono">[0, 2]</code>;
-              Anthropic accepts <code className="font-mono">[0, 1]</code>. The
-              gateway clamps to <code className="font-mono">[0, 1]</code> for
-              Claude routes so you don&apos;t get an opaque upstream 400.
-            </FeatureItem>
-            <FeatureItem title="JSON mode is best-effort"><code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code> has no native
-              Anthropic equivalent. The gateway appends &ldquo;Respond with
-              valid JSON only&rdquo; to the system prompt. Use Anthropic&apos;s
-              native tool-use JSON for guarantees.
-            </FeatureItem>
-            <FeatureItem title="Stop reason mapping">
-              Anthropic <code className="font-mono">end_turn</code>,{" "}
-              <code className="font-mono">stop_sequence</code> &rarr;{" "}
-              <code className="font-mono">stop</code>;{" "}
-              <code className="font-mono">max_tokens</code> &rarr;{" "}
-              <code className="font-mono">length</code>;{" "}
-              <code className="font-mono">tool_use</code> &rarr;{" "}
-              <code className="font-mono">tool_calls</code>;{" "}
-              <code className="font-mono">refusal</code> &rarr;{" "}
-              <code className="font-mono">content_filter</code>.
-            </FeatureItem>
-            <FeatureItem title="max_tokens defaults to 4096">
-              Anthropic requires <code className="font-mono">max_tokens</code>;
-              OpenAI doesn&apos;t. If you omit it, the gateway sends 4096 so
-              requests don&apos;t fail upstream.
-            </FeatureItem>
-            <FeatureItem title="Prompt caching activation differs">
-              OpenAI caches prompts ≥ 1024 tokens automatically. Anthropic
-              requires explicit <code className="font-mono">cache_control</code>{" "}
-              markers on individual message blocks &mdash; the OpenAI-shape
-              translator doesn&apos;t add them. To use Anthropic caching today,
-              send native Anthropic messages via{" "}
-              <code className="font-mono">provider_options.anthropic</code>{" "}
-              with the cache markers in place.
-            </FeatureItem>
+          <CodeBlock language="typescript" code={ANTHROPIC_FIRST_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No Anthropic SDK is required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How translation works
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically translates between the OpenAI Chat Completions
+            API and Anthropic&apos;s Messages API.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The following features are translated automatically:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Messages</li>
+            <li>System prompts</li>
+            <li>Vision inputs</li>
+            <li>Tool calling</li>
+            <li>Streaming responses</li>
+            <li>Token usage</li>
           </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application always works with the OpenAI request and response
+            format.
+          </p>
         </div>
 
-        <Callout tone="info" title="Supported models &amp; pricing">
-          Per-model rates, the cost formula, and worked examples live in one
-          place:{" "}
-          <a href="#cost-calculation" className="font-medium underline underline-offset-2">
-            Cost calculation
-          </a>
-          . Any Claude model is accepted; models not in the pricing table
-          are accepted but log{" "}
-          <code className="font-mono">cost_usd = NULL</code>.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="reliability"
-        title="Reliability: retry, fallback & timeout"
-        description="Three gateway-only request fields harden a call against transient upstream failures. retry tunes how aggressively a single provider is retried; fallback transparently fails over to other providers; timeout bounds how long the gateway waits — per attempt and for the whole request. All three are stripped from the body before it reaches any upstream — providers never see them."
-      >
-        <Callout tone="info" title="Gateway-only fields">
-          <code className="font-mono">retry</code>,{" "}
-          <code className="font-mono">fallback</code>,{" "}
-          <code className="font-mono">timeout</code>, and{" "}
-          <code className="font-mono">provider_options</code> are Axion
-          extensions &mdash; not part of the OpenAI SDK types. Add them to
-          your request body as shown; TypeScript projects may need a type
-          assertion.
-        </Callout>
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Retry a single provider
+            Anthropic-specific features
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Every call already retries transient upstream failures &mdash; 429
-            and 5xx (except <code className="font-mono">501</code>) &mdash; with
-            jittered exponential backoff that honors{" "}
-            <code className="font-mono">Retry-After</code>. Set{" "}
-            <code className="font-mono">retry.maxAttempts</code> to change the
-            ceiling. Values are clamped to{" "}
-            <code className="font-mono">1&ndash;5</code>; anything outside that
-            (or omitted)             falls back to the default of{" "}
-            <code className="font-mono">3</code>.
+            Claude-specific options can be passed through{" "}
+            <code className="font-mono">provider_options.anthropic</code>.
+          </p>
+          <CodeBlock language="typescript" code={ANTHROPIC_PROVIDER_OPTIONS} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This allows you to use Anthropic features without leaving the OpenAI
+            SDK.
           </p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Fail over to another provider
-          </h3>
+          <h3 className="text-sm font-semibold text-foreground">Routing</h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Set <code className="font-mono">fallback.enabled: true</code> and
-            list ordered <code className="font-mono">targets</code>. When the
-            primary exhausts its retries on a transient failure, the gateway
-            replays the same request against each target in turn and returns the
-            first success &mdash; all before a single byte reaches your client,
-            so a failover is invisible to your code. Store a{" "}
-            <Link
-              href="/dashboard/provider-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              provider key
-            </Link>{" "}
-            for every provider you target.
+            Any model beginning with:
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="When it fails over">
-              On <code className="font-mono">429</code>,{" "}
-              <code className="font-mono">5xx</code> (except{" "}
-              <code className="font-mono">501</code>), or a network error after
-              the primary&apos;s per-provider retries are exhausted &mdash; the
-              same transient class <code className="font-mono">retry</code>{" "}
-              already covers.
-            </FeatureItem>
-            <FeatureItem title="When it does NOT">
-              Permanent client errors are terminal:{" "}
-              <code className="font-mono">400</code>,{" "}
-              <code className="font-mono">401</code>,{" "}
-              <code className="font-mono">403</code>,{" "}
-              <code className="font-mono">404</code> &hellip; A bad or revoked
-              key won&apos;t be fixed by another provider, so the gateway
-              surfaces it immediately rather than masking a broken
-              configuration.
-            </FeatureItem>
-            <FeatureItem title="Pre-first-byte only">
-              Failover happens only before the response starts. Once a stream
-              has begun, a mid-stream error is terminal &mdash; the gateway
-              can&apos;t un-send bytes already delivered. Non-streaming calls can
-              fail over right up to the response.
-            </FeatureItem>
-            <FeatureItem title="Up to 5 targets">
-              <code className="font-mono">targets</code> is capped at{" "}
-              <span className="font-medium">5</span>; extra entries are dropped
-              (a server warning is logged). Malformed entries missing{" "}
-              <code className="font-mono">provider</code> or{" "}
-              <code className="font-mono">model</code> are skipped.
-            </FeatureItem>
-            <FeatureItem title="Skipped targets don't abort the chain">
-              A target naming an unknown model, an unsupported provider, or a
-              provider you haven&apos;t stored a key for is skipped (and logged),
-              and the gateway moves to the next target instead of failing the
-              request.
-            </FeatureItem>
-            <FeatureItem title="One log row per attempt">
-              Each failed-over or skipped attempt writes its own{" "}
-              <code className="font-mono">request_logs</code> row with{" "}
-              <code className="font-mono">status: error</code>, zero tokens, and
-              an <code className="font-mono">error_message</code> prefixed{" "}
-              <code className="font-mono">fallback_failover:</code> /{" "}
-              <code className="font-mono">fallback_skipped:</code>. The terminal
-              attempt is logged normally &mdash; expect multiple rows for one
-              client call when fallback engages.
-            </FeatureItem>
-          </ul>
-          <Callout tone="warning" title="Retries and failover can bill twice">
-            If a provider actually processed your request but the response was
-            lost in transit (an edge 5xx or a dropped socket), the retry &mdash;
-            or the next fallback target &mdash; runs it again, and you&apos;re
-            billed for both. This is the standard tradeoff for automatic
-            failover; keep it in mind for expensive models and set{" "}
-            <code className="font-mono">maxAttempts</code> deliberately.
-          </Callout>
+          <p className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
+            claude-*
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            is routed automatically to Anthropic.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            To explicitly select Anthropic, prefix the model:
+          </p>
+          <p className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
+            anthropic/claude-sonnet-4-6
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The prefix is removed before the request reaches Anthropic.
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Bound how long the gateway waits
+          <h3 className="text-sm font-semibold text-foreground">
+            Translation differences
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            The optional <code className="font-mono">timeout</code> field sets
-            two independent ceilings.{" "}
-            <code className="font-mono">totalMs</code> is the whole-request
-            budget &mdash; the primary attempt plus every fallback target plus
-            every internal retry must all complete within it.{" "}
-            <code className="font-mono">perAttemptMs</code> bounds a single
-            provider on its own &mdash; one target, <em>including</em> that
-            provider&apos;s own{" "}
-            <code className="font-mono">retry.maxAttempts</code> retries and
-            their backoff waits &mdash; measured from the start of the attempt
-            until its response headers arrive. (That&apos;s a different sense of
-            &ldquo;attempt&rdquo; than{" "}
-            <code className="font-mono">retry.maxAttempts</code>, which counts
-            retries <em>within</em> one provider.) It exists so one slow or
-            hanging provider can&apos;t consume the entire budget and starve the
-            remaining fallback targets. Both fields are stripped from the body
-            before forwarding.
+            Most OpenAI requests translate automatically, but a few behaviors
+            differ.
           </p>
           <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Field</th>
-                  <th className="px-4 py-2 font-medium">Default</th>
-                  <th className="px-4 py-2 font-medium">Min</th>
-                  <th className="px-4 py-2 font-medium">Max</th>
+                  <th className="px-4 py-2 font-medium">Feature</th>
+                  <th className="px-4 py-2 font-medium">Behavior</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 <tr>
-                  <td className="px-4 py-2 font-mono">totalMs</td>
-                  <td className="px-4 py-2">300s</td>
-                  <td className="px-4 py-2">1s</td>
-                  <td className="px-4 py-2">600s</td>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Temperature
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Automatically clamped to Anthropic&apos;s supported range
+                    (0–1).
+                  </td>
                 </tr>
                 <tr>
-                  <td className="px-4 py-2 font-mono">perAttemptMs</td>
-                  <td className="px-4 py-2">150s*</td>
-                  <td className="px-4 py-2">1s</td>
-                  <td className="px-4 py-2 font-mono">totalMs</td>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    JSON mode
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Best-effort translation using system prompting.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    max_tokens
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Defaults to 4096 if omitted.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Stop reasons
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Mapped to OpenAI-compatible values.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Prompt caching
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Requires Anthropic cache_control markers.
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            * The <code className="font-mono">150s</code> per-attempt default
-            applies only when a fallback chain is active (more than one
-            attempt). A lone attempt with no fallback keeps the full{" "}
-            <code className="font-mono">totalMs</code> unless you set{" "}
-            <code className="font-mono">perAttemptMs</code> explicitly &mdash; so
-            slow non-streaming reasoning models aren&apos;t cut off early.
-            Values outside a field&apos;s range are clamped; invalid or omitted
-            values fall back to the default.
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Unsupported OpenAI parameters
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The following OpenAI-only parameters are ignored when routing to
+            Anthropic:
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Per-attempt covers headers, not the stream">
-              The per-attempt timer stops the instant response headers arrive.
-              A long streaming body read is then governed only by{" "}
-              <code className="font-mono">totalMs</code> &mdash; so a slow
-              token stream is never cut off by the per-attempt budget.
-            </FeatureItem>
-            <FeatureItem title="Timeouts surface as 504">
-              When the last remaining attempt exceeds{" "}
-              <code className="font-mono">perAttemptMs</code>, or the whole
-              request exceeds <code className="font-mono">totalMs</code>, the
-              gateway returns <code className="font-mono">504</code>. A
-              per-attempt timeout with a later target still to try just fails
-              over instead.
-            </FeatureItem>
-            <FeatureItem title="Always &le; totalMs">
-              <code className="font-mono">perAttemptMs</code> is clamped to{" "}
-              <code className="font-mono">totalMs</code>; a per-attempt limit
-              larger than the whole-request budget is meaningless because the
-              global deadline fires first.
-            </FeatureItem>
-            <FeatureItem title="Works on the Responses API too">
-              The same <code className="font-mono">timeout</code> field is
-              honored on{" "}
-              <code className="font-mono">/v1/responses</code>. That route has
-              no fallback chain, so <code className="font-mono">perAttemptMs</code>{" "}
-              simply tightens its single attempt.
-            </FeatureItem>
+          <ul className="ml-5 list-disc space-y-1 font-mono text-sm text-zinc-600 dark:text-zinc-400">
+            <li>seed</li>
+            <li>logprobs</li>
+            <li>n</li>
+            <li>parallel_tool_calls</li>
+            <li>frequency_penalty</li>
+            <li>presence_penalty</li>
+            <li>logit_bias</li>
           </ul>
-          <Callout tone="info" title="One shared deadline">
-            All attempts share the single{" "}
-            <code className="font-mono">totalMs</code> deadline (default{" "}
-            <span className="font-medium">5 minutes</span>). A slow primary
-            leaves less time for fallbacks; the gateway will not extend{" "}
-            <code className="font-mono">totalMs</code> to fit the whole chain.
-            Keep your SDK&apos;s client-side timeout &ge;{" "}
-            <code className="font-mono">totalMs</code> so the gateway&apos;s
-            response isn&apos;t cut off by your own client first.
-          </Callout>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            These options are not supported by Anthropic and cannot be
+            translated.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Prompt caching
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Prompt caching works differently on Anthropic.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Unlike OpenAI, Claude requires explicit cache_control markers.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If you want to use Anthropic prompt caching, configure it through{" "}
+            <code className="font-mono">provider_options.anthropic</code>.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported features
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion adds the same production capabilities to Claude requests as
+            every other provider:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request logging</li>
+            <li>Cost tracking</li>
+            <li>Streaming</li>
+            <li>Intelligent routing</li>
+            <li>Reliability</li>
+            <li>Guardrails</li>
+            <li>Observability</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#auto-routing"
+                className="font-medium underline underline-offset-2"
+              >
+                Intelligent Routing
+              </a>
+            </li>
+            <li>Provider Options</li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="retry"
+        title="Retry"
+        description="Automatically retry transient AI provider failures without changing your application code. Retries are enabled by default and help recover from temporary errors such as rate limits and provider outages."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request is automatically retried when the provider returns:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>HTTP 429 (Rate Limited)</li>
+            <li>
+              HTTP 5xx (except{" "}
+              <code className="font-mono">501 Not Implemented</code>)
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion uses exponential backoff with jitter and automatically honors
+            the provider&apos;s <code className="font-mono">Retry-After</code>{" "}
+            header when available.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No configuration is required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure retries
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Override the default retry behavior for an individual request.
+          </p>
+          <CodeBlock language="typescript" code={RETRY_CONFIGURE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configuration
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Option</th>
+                  <th className="px-4 py-2 font-medium">Default</th>
+                  <th className="px-4 py-2 font-medium">Range</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    retry.maxAttempts
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    3
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    1–5
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Values outside the supported range are automatically clamped.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How retries work
+          </h3>
+          <CodeBlock language="text" code={RETRY_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Gateway-only option
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">retry</code> is an Axion extension and
+            is not part of the official OpenAI API.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When using TypeScript, you may need a type assertion until your
+            project includes Axion-specific types.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeouts
+              </a>
+            </li>
+            <li>
+              <a
+                href="#circuit-breaker"
+                className="font-medium underline underline-offset-2"
+              >
+                Circuit Breaker
+              </a>
+            </li>
+            <li>Reliability</li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="fallback"
+        title="Fallback"
+        description="Automatically switch to another AI model when the primary provider cannot complete a request. Fallback helps keep your application available during provider outages, rate limits, and transient failures."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When the primary request fails after all retry attempts are
+            exhausted, Axion automatically retries the same request against the
+            next configured fallback target.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Fallback occurs only for transient failures, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>HTTP 429 (Rate Limited)</li>
+            <li>
+              HTTP 5xx (except{" "}
+              <code className="font-mono">501 Not Implemented</code>)
+            </li>
+            <li>Network errors</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No changes to your application code are required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure fallback
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Enable fallback and provide an ordered list of backup models.
+          </p>
+          <CodeBlock language="typescript" code={FALLBACK_CONFIGURE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How fallback works
+          </h3>
+          <CodeBlock language="text" code={FALLBACK_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configuration
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Option</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    enabled
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Enables automatic failover.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    targets
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Ordered list of fallback provider/model pairs.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Maximum targets
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    5
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Targets are attempted in the order they are defined.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When fallback occurs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Fallback is triggered only after retries are exhausted for transient
+            failures, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Rate limits (429)</li>
+            <li>Provider errors (5xx)</li>
+            <li>Network failures</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Permanent client errors such as 400, 401, 403, and 404 are returned
+            immediately because retrying another provider will not resolve
+            invalid requests or authentication problems.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Fallback only occurs before the response begins.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Once streaming starts, the gateway cannot switch providers because
+            part of the response has already been sent to the client.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Skipped targets
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically skips fallback targets that:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Don&apos;t have a configured provider key</li>
+            <li>Reference an unsupported provider</li>
+            <li>Reference an unknown model</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Skipped targets do not stop the fallback chain.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request logging
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each fallback attempt is recorded independently in Request Logs.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You&apos;ll see:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Initial request</li>
+            <li>Retry attempts</li>
+            <li>Fallback attempts</li>
+            <li>Final successful or failed request</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This provides a complete audit trail for every failover.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Billing considerations
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Fallback may execute the same request more than once.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For example, if a provider generates tokens but the connection fails
+            before the response reaches your application, the retry or fallback
+            request may also be processed by another provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            In these cases, both providers may bill for the work they performed.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This behavior is common across systems that implement automatic
+            retries and failover. Consider it when configuring fallback for
+            expensive models.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeout
+              </a>
+            </li>
+            <li>
+              <a
+                href="#circuit-breaker"
+                className="font-medium underline underline-offset-2"
+              >
+                Circuit Breaker
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="timeout"
+        title="Timeout"
+        description="Control how long Axion waits for AI providers to respond. Configure a timeout for the entire request or limit how long a single provider attempt can run."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request has a maximum execution time.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            By default:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Setting</th>
+                  <th className="px-4 py-2 font-medium">Default</th>
+                  <th className="px-4 py-2 font-medium">Maximum</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    totalMs
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    300 seconds
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    600 seconds
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    perAttemptMs
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    150 seconds*
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    totalMs
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            *<code className="font-mono">perAttemptMs</code> only applies when
+            retries or fallback attempts are possible. A single provider request
+            uses the full <code className="font-mono">totalMs</code> by default.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure timeouts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Override the default timeout for an individual request.
+          </p>
+          <CodeBlock language="typescript" code={TIMEOUT_CONFIGURE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Timeout settings are handled entirely by Axion and are never
+            forwarded to the AI provider.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Understanding the timeouts
+          </h3>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-medium text-foreground">totalMs</p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                The maximum time allowed for the entire request, including:
+              </p>
+              <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>Initial provider request</li>
+                <li>Retry attempts</li>
+                <li>Fallback providers</li>
+              </ul>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Once this deadline is reached, the request ends.
+              </p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                perAttemptMs
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                The maximum time allowed for a single provider attempt.
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                This prevents one slow provider from consuming the entire request
+                budget before retries or fallback providers have a chance to run.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <CodeBlock language="text" code={TIMEOUT_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For streaming responses:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <code className="font-mono">perAttemptMs</code> ends once response
+              headers are received.
+            </li>
+            <li>
+              The remainder of the stream is governed by{" "}
+              <code className="font-mono">totalMs</code>.
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This allows long-running streams to continue without being
+            interrupted by the per-attempt timeout.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Timeout responses
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If the timeout is exceeded, Axion returns:
+          </p>
+          <p className="font-mono text-sm text-zinc-700 dark:text-zinc-300">
+            HTTP 504 Gateway Timeout
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If additional fallback targets remain, Axion automatically moves to
+            the next provider before returning an error.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Best practices
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Keep your application&apos;s HTTP client timeout greater than or
+              equal to <code className="font-mono">totalMs</code>.
+            </li>
+            <li>Increase totalMs for long-running reasoning models.</li>
+            <li>
+              Use perAttemptMs when you want faster failover to backup
+              providers.
+            </li>
+            <li>
+              Leave the defaults unless your workload has specific latency
+              requirements.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#circuit-breaker"
+                className="font-medium underline underline-offset-2"
+              >
+                Circuit Breaker
+              </a>
+            </li>
+            <li>Reliability</li>
+          </ul>
         </div>
       </Section>
 
@@ -1484,161 +2604,160 @@ export function DocsView() {
       <Section
         id="circuit-breaker"
         title="Circuit Breaker"
-        description="The Circuit Breaker improves reliability by preventing the gateway from repeatedly sending requests to providers that are already known to be unhealthy. When a provider experiences server errors, timeouts, or network failures, the gateway temporarily marks it as unhealthy for 5 minutes and automatically routes requests to a fallback provider if one is available."
+        description="Prevent repeated requests to unhealthy AI providers. When a provider experiences repeated server errors, timeouts, or network failures, Axion temporarily marks it as unhealthy and automatically routes requests to a healthy fallback provider when available."
       >
-        {/* Benefits */}
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Faster failover during outages">
-            Unhealthy providers are skipped immediately — no wasted retry
-            budget against a provider that&apos;s already down.
-          </FeatureItem>
-          <FeatureItem title="Reduced latency">
-            Requests skip to a healthy fallback rather than waiting through
-            multiple retries on a failing provider.
-          </FeatureItem>
-          <FeatureItem title="Fewer wasted retry attempts">
-            Once a circuit is open, the gateway stops retrying the affected
-            provider for 5 minutes.
-          </FeatureItem>
-          <FeatureItem title="Improved reliability">
-            Works alongside fallback providers to keep requests succeeding
-            even during provider outages.
-          </FeatureItem>
-        </ul>
-
-        {/* Step 1 */}
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Step 1 — Retry logic runs first
+            Default behavior
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Every request uses the gateway&apos;s built-in retry system. If a
-            provider fails, the gateway automatically retries the request
-            before giving up. Only after all retry attempts are exhausted does
-            the circuit breaker evaluate the provider&apos;s health.
+            Circuit Breaker is enabled automatically for every request.
           </p>
-          <CodeBlock language="text" code={CB_RETRY_FLOW} />
-        </div>
-
-        {/* Step 2 */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Step 2 — Circuit opens
-          </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            A provider is marked unhealthy when a request ultimately fails.
-            The type of failure determines whether the circuit opens.
+            No configuration is required.
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-              <p className="mb-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                Opens the circuit
-              </p>
-              <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                <li>5xx server errors (except 501)</li>
-                <li>Request timeouts</li>
-                <li>Network failures</li>
-              </ul>
-            </div>
-            <div className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-              <p className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                Does not open the circuit
-              </p>
-              <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-                <li>Rate limits (429)</li>
-                <li>Quota exceeded errors</li>
-                <li>Invalid API keys (401)</li>
-                <li>Permission errors (403)</li>
-                <li>Other client-side 4xx errors</li>
-              </ul>
-            </div>
-          </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            When a qualifying failure occurs, the provider is marked unhealthy
-            for <span className="font-medium">5 minutes</span>.
-          </p>
-        </div>
-
-        {/* Step 3 */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Step 3 — Traffic is rerouted
-          </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            If a{" "}
-            <a href="#reliability" className="font-medium underline underline-offset-2">
-              fallback provider
-            </a>{" "}
-            is configured, unhealthy providers are skipped immediately.
-            This avoids unnecessary retries and reduces latency during
-            provider outages.
+            When a provider repeatedly fails, Axion:
           </p>
-          <CodeBlock language="text" code={CB_OPEN_FLOW} />
-        </div>
-
-        {/* Step 4 */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Step 4 — Automatic recovery
-          </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            After the 5-minute window expires, the gateway allows the provider
-            to receive traffic again. A single successful response immediately
-            closes the circuit and returns the provider to normal operation.
-          </p>
-          <CodeBlock language="text" code={CB_RECOVERY_FLOW} />
-        </div>
-
-        {/* Single provider behavior */}
-        <Callout tone="info" title="Single provider behavior">
-          If no fallback provider is configured, the gateway cannot reroute
-          requests. Requests are still sent to the unhealthy provider so that
-          recovery can be detected as soon as possible. If the provider
-          recovers before the 5-minute window expires, the next successful
-          request automatically closes the circuit.
-        </Callout>
-
-        {/* Shared state */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Shared health state
-          </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Circuit breaker state is tracked per provider and shared across
-            all requests handled by the same gateway instance. If a later
-            request successfully reaches a provider, it becomes healthy again
-            for all users on that instance.
-          </p>
-          <CodeBlock language="text" code={CB_SHARED_FLOW} />
-        </div>
-
-        {/* Request logging */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">
-            Request logging
-          </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Circuit breaker events are fully visible in request logs. When a
-            provider is skipped because its circuit is open, the log row shows:
-          </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <FeatureItem title="status: error">
-              The attempt is recorded as an error even though no upstream call
-              was made.
-            </FeatureItem>
-            <FeatureItem title='error_type: "circuit_open"'>
-              Indicates the provider was intentionally skipped because it was
-              previously marked unhealthy.
-            </FeatureItem>
-            <FeatureItem title="latency_ms: 0">
-              No upstream latency since the request was skipped before being
-              forwarded.
-            </FeatureItem>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Temporarily marks the provider as unhealthy</li>
+            <li>Skips it for 5 minutes</li>
+            <li>Automatically uses a fallback provider (if configured)</li>
+            <li>Restores the provider once it recovers</li>
           </ul>
         </div>
 
-        {/* Reference table */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure fallback
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Circuit Breaker works best with fallback providers.
+          </p>
+          <CodeBlock language="typescript" code={CB_FALLBACK_CONFIGURE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <CodeBlock language="text" code={CB_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When the circuit opens
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The circuit opens after retries are exhausted for:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>HTTP 5xx responses (except 501)</li>
+            <li>Request timeouts</li>
+            <li>Network failures</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The circuit does not open for:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>429 Rate Limits</li>
+            <li>401 Unauthorized</li>
+            <li>403 Forbidden</li>
+            <li>Other 4xx client errors</li>
+            <li>Quota exceeded errors</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Automatic recovery
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            After five minutes, Axion allows requests to reach the provider
+            again.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A successful request immediately closes the circuit and returns the
+            provider to normal operation.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No manual intervention is required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Without fallback
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If no fallback provider is configured:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>The circuit still tracks provider health.</li>
+            <li>Requests continue to use the primary provider.</li>
+            <li>
+              Recovery is detected automatically when the provider responds
+              successfully.
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Fallback is recommended for the best availability.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request Logs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Circuit Breaker activity is recorded in Request Logs.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Skipped providers include:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Field</th>
+                  <th className="px-4 py-2 font-medium">Value</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    status
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    error
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    error_type
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    circuit_open
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    latency_ms
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    0
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes it easy to identify when requests were rerouted because a
+            provider was unavailable.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
             Quick reference
           </h3>
@@ -1646,27 +2765,755 @@ export function DocsView() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Topic</th>
-                  <th className="px-4 py-2 font-medium">Detail</th>
+                  <th className="px-4 py-2 font-medium">Property</th>
+                  <th className="px-4 py-2 font-medium">Value</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Enabled by default
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Yes
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Supported providers
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI, Anthropic
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Circuit duration
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    5 minutes
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Shared state
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Per gateway instance
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Persists across restarts
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    No
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Requires fallback for automatic rerouting
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Yes
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeout
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>Reliability</li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="rate-limits"
+        title="Provider Rate Limits"
+        description="Monitor upstream rate limits and quota usage. Axion forwards provider rate-limit headers, captures them in Request Logs, and helps you diagnose throttling without changing provider behavior."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every response automatically includes the provider&apos;s rate-limit
+            headers when available.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion also:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Records a normalized rate-limit snapshot</li>
+            <li>Classifies throttling events</li>
+            <li>Preserves provider response headers</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No configuration is required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Read rate-limit headers
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the OpenAI SDK&apos;s{" "}
+            <code className="font-mono">.withResponse()</code> helper to access
+            response headers.
+          </p>
+          <CodeBlock language="typescript" code={RATE_LIMIT_READ} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What Axion records
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request log includes a normalized snapshot of provider
+            rate-limit information, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request limits</li>
+            <li>Token limits</li>
+            <li>Remaining quota</li>
+            <li>Reset timestamps</li>
+            <li>Retry-After values (when available)</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes it easy to investigate throttling and monitor remaining
+            capacity across providers.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported providers
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Headers</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    x-ratelimit-*
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    anthropic-ratelimit-*
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion forwards the original provider headers unchanged while storing
+            a normalized representation for analytics.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Throttling behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When a provider returns a 429 response:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Axion classifies the failure as either{" "}
+              <code className="font-mono">rate_limit</code> or{" "}
+              <code className="font-mono">quota_exceeded</code>.
+            </li>
+            <li>The event is recorded in Request Logs.</li>
+            <li>
+              Retry automatically honors the provider&apos;s Retry-After header.
+            </li>
+            <li>
+              Fallback may be used if retries are exhausted and a fallback
+              provider is configured.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Circuit Breaker
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Provider rate limits do not open the Circuit Breaker.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Rate limiting indicates capacity constraints, not provider health.
+            The provider remains eligible for future requests once capacity
+            becomes available.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#circuit-breaker"
+                className="font-medium underline underline-offset-2"
+              >
+                Circuit Breaker
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="auto-routing"
+        title="Intelligent Routing"
+        description="Let Axion choose the best AI model for every request. Set model: &quot;auto&quot; and Axion resolves it to the optimal provider and model using the Feature Routing Policies configured in your dashboard."
+      >
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Every routing decision is recorded in Request Logs for complete
+          transparency.
+        </p>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <ol className="ml-5 list-decimal space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Your application sends{" "}
+              <code className="font-mono">model: &quot;auto&quot;</code>.
+            </li>
+            <li>
+              Optionally tag the request with{" "}
+              <code className="font-mono">metadata.feature</code>.
+            </li>
+            <li>Axion loads the matching Feature Routing Policy.</li>
+            <li>The best provider and model are selected automatically.</li>
+            <li>The routing decision is stored in Request Logs.</li>
+          </ol>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure a routing policy
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Create one policy for each application feature.
+          </p>
+          <CodeBlock language="text" code={AUTO_ROUTING_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If no matching feature exists, Axion automatically uses your Default
+            Routing Policy.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Make a routed request
+          </h3>
+          <CodeBlock language="typescript" code={AUTO_ROUTING_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            That&apos;s all that&apos;s required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How models are selected
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each Feature Routing Policy can define:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Setting</th>
+                  <th className="px-4 py-2 font-medium">Purpose</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Pinned Model
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Always use one specific model.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Goal
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Optimize for cost, latency, quality, or balance.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Required Capabilities
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Require features such as vision, reasoning, or tool calling.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Preferred Providers
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Prefer specific AI providers when possible.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Preferred Models
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Prefer specific models when multiple options qualify.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Input Token Rule
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Automatically switch models for large prompts.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Routing priority
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion evaluates policies in the following order:
+          </p>
+          <CodeBlock language="text" code={AUTO_ROUTING_PRIORITY} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A pinned model always takes priority over every other routing rule.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If no feature is supplied:
+          </p>
+          <CodeBlock language="json" code={AUTO_ROUTING_DEFAULT} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion uses:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>The Default Routing Policy</li>
+            <li>
+              A built-in balanced strategy if no default policy exists
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This means <code className="font-mono">model: &quot;auto&quot;</code>{" "}
+            always produces a routing decision.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Inspect routing decisions
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every routed request records:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Requested model</li>
+            <li>Selected provider</li>
+            <li>Selected model</li>
+            <li>Routing goal</li>
+            <li>Routing reason</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Example:</p>
+          <CodeBlock language="json" code={AUTO_ROUTING_LOG_EXAMPLE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes every routing decision fully auditable.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider requirements
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Intelligent Routing only selects providers with configured API keys.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If a provider isn&apos;t connected, it is automatically excluded
+            from routing.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <Link
+                href="/dashboard/routing-policies"
+                className="font-medium underline underline-offset-2"
+              >
+                Feature Routing Policies
+              </Link>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Metadata
+              </a>
+            </li>
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="metadata"
+        title="Tag requests with metadata"
+        description="Attach metadata to every AI request to organize logs, filter analytics, attribute costs, and power Prompt Analytics."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported metadata
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion persists the following metadata fields for every request:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Field</th>
+                  <th className="px-4 py-2 font-medium">Purpose</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {[
-                  ["Supported providers", "OpenAI and Anthropic"],
-                  ["Supported endpoint", "POST /openai/v1/chat/completions"],
-                  ["Circuit duration", "5 minutes"],
-                  ["State storage", "In-memory"],
-                  ["Shared across users", "Yes (per gateway instance)"],
-                  ["Persists across restarts", "No"],
-                  ["Fallback required for rerouting", "Yes"],
-                  ["Maximum fallback targets", "5 per request"],
-                ].map(([topic, detail]) => (
-                  <tr key={topic}>
-                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
-                      {topic}
+                  ["env", "Environment (production, staging, local)"],
+                  ["feature", "Product feature or workflow"],
+                  [
+                    "customer_user_id",
+                    "Your application's stable user identifier",
+                  ],
+                  ["prompt_name", "Prompt Analytics grouping"],
+                  ["prompt_version", "Prompt Analytics version"],
+                ].map(([field, purpose]) => (
+                  <tr key={field}>
+                    <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                      {field}
                     </td>
                     <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      {detail}
+                      {purpose}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You can send additional metadata keys, but only these fields are
+            stored and used by Axion.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Add metadata to a request
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Include a <code className="font-mono">metadata</code> object with
+            your request.
+          </p>
+          <CodeBlock language="typescript" code={METADATA_REQUEST} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What Axion does
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When a request includes metadata, Axion automatically:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Stores supported metadata with the request log</li>
+            <li>Enables filtering across Request Logs and Analytics</li>
+            <li>
+              Attributes usage and cost by environment, feature, and customer
+            </li>
+            <li>
+              Powers Prompt Analytics using{" "}
+              <code className="font-mono">prompt_name</code> and{" "}
+              <code className="font-mono">prompt_version</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">prompt_name</code> and{" "}
+            <code className="font-mono">prompt_version</code> are platform-only
+            fields. They are stored by Axion but removed before forwarding the
+            request to the AI provider.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Best practices
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Use a stable identifier for{" "}
+              <code className="font-mono">customer_user_id</code> (database ID,
+              UUID, Clerk, Auth0, Firebase UID)
+            </li>
+            <li>Avoid names and email addresses</li>
+            <li>Keep <code className="font-mono">prompt_name</code> stable across prompt revisions</li>
+            <li>
+              Increment <code className="font-mono">prompt_version</code>{" "}
+              whenever the prompt changes
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Validation</h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Up to 16 metadata keys per request</li>
+            <li>Keys: 64 characters maximum</li>
+            <li>Values: 512 characters maximum</li>
+            <li>Primitive values are converted to strings automatically</li>
+            <li>Objects, arrays, and null values are ignored</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider compatibility
+          </h3>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-medium text-foreground">OpenAI</p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                The original <code className="font-mono">metadata</code> object
+                is forwarded to OpenAI, while Axion also stores the supported
+                fields for analytics and filtering.
+              </p>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Anthropic</p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                The OpenAI-style <code className="font-mono">metadata</code>{" "}
+                object is not forwarded. Axion stores the supported fields for
+                analytics, and Anthropic-specific metadata should be provided
+                through{" "}
+                <code className="font-mono">
+                  provider_options.anthropic.metadata
+                </code>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="log-fields"
+        title="Request Logs"
+        description="Every request sent through Axion is automatically logged with latency, tokens, cost, provider, routing decisions, and errors—giving you complete visibility into your AI traffic without adding request latency."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every proxied request creates a request log entry after the response
+            has been sent to your application.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Logging runs asynchronously in the background, so it:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Never increases request latency</li>
+            <li>Never blocks your application</li>
+            <li>Never fails your request if logging fails</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Simply send requests through Axion&mdash;no additional setup is
+            required.
+          </p>
+          <CodeBlock language="typescript" code={LOG_FIELDS_REQUEST} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Viewing logs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Open the dashboard and navigate to:
+          </p>
+          <CodeBlock language="text" code={LOG_FIELDS_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each request includes latency, cost, tokens, provider details,
+            routing decisions, retry history, rate limits, and errors.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What&apos;s recorded
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request log includes:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Field</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  ["Provider", "OpenAI, Anthropic, etc."],
+                  ["Model", "Model that served the request"],
+                  ["Status", "Success or failure"],
+                  ["Latency", "Upstream response time"],
+                  [
+                    "Tokens",
+                    "Input, output, cached, reasoning, and total",
+                  ],
+                  ["Cost", "Estimated request cost (USD)"],
+                  [
+                    "Metadata",
+                    "Environment, feature, customer, prompt tags",
+                  ],
+                  ["Errors", "Normalized error information"],
+                  ["Request ID", "Upstream provider request identifier"],
+                ].map(([field, description]) => (
+                  <tr key={field}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {field}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {description}
                     </td>
                   </tr>
                 ))}
@@ -1675,2040 +3522,4347 @@ export function DocsView() {
           </div>
         </div>
 
-        <Callout tone="info" title="One-line summary">
-          The Circuit Breaker remembers when a provider is unhealthy, skips it
-          when a fallback is available, automatically recovers when the provider
-          becomes healthy again, and helps reduce latency during provider
-          outages.
-        </Callout>
-      </Section>
-
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="auto-routing"
-        title="Intelligent routing"
-        description={
-          <>
-            Send <code className="font-mono">model: &quot;auto&quot;</code> and
-            the gateway resolves it to a concrete provider and model for you
-            &mdash; driven by the{" "}
-            <span className="font-medium">Feature Routing Policy</span> for your
-            request&apos;s <code className="font-mono">metadata.feature</code>,
-            configured in the dashboard, not a name you hardcode. The decision is
-            recorded on the request log so you can always see why a model was
-            picked.
-          </>
-        }
-      >
-        <Callout tone="info" title="The dashboard decides how to route">
-          Developers only declare <span className="font-medium">what</span> the
-          request is, via the <code className="font-mono">feature</code> tag in
-          the standard <code className="font-mono">metadata</code> object. The
-          dashboard decides <span className="font-medium">how</span> to route it.
-          The routing only takes effect when{" "}
-          <code className="font-mono">model</code> is{" "}
-          <code className="font-mono">&quot;auto&quot;</code>; any other model is
-          forwarded unchanged.
-        </Callout>
-
-        {/* How a model is chosen */}
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            How a model is chosen
+            Intelligent Routing
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            The gateway loads the policy for your{" "}
-            <code className="font-mono">metadata.feature</code>. With no feature
-            (or no matching policy) it uses the org&apos;s Default Routing Policy;
-            with no default policy it falls back to a balanced default.
+            When using:
           </p>
-          <CodeBlock language="text" code={AUTO_RESOLUTION_FLOW} />
+          <CodeBlock language="json" code={AUTO_ROUTING_LOG_JSON} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion additionally records:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Selected provider</li>
+            <li>Selected model</li>
+            <li>Routing goal</li>
+            <li>Routing decision</li>
+            <li>Routing explanation</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes every routing decision fully auditable.
+          </p>
         </div>
 
-        {/* What a policy contains */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            What a Feature Routing Policy contains
+          <h3 className="text-sm font-semibold text-foreground">
+            Cost Governance
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            There is exactly one policy per feature, plus one Default Routing
-            Policy per org. Manage them in{" "}
-            <Link
-              href="/dashboard/routing-policies"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Intelligent routing
-            </Link>
-            .
+            If Cost Governance is enabled, request logs also include:
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Goal">
-              Ranks eligible models &mdash; <code className="font-mono">cheapest</code>,{" "}
-              <code className="font-mono">fastest</code>,{" "}
-              <code className="font-mono">best_quality</code>, or{" "}
-              <code className="font-mono">balanced</code>.
-            </FeatureItem>
-            <FeatureItem title="Required capabilities">
-              A hard filter &mdash; a model must support every selected capability
-              (reasoning, coding, vision, tool calling) to be eligible.
-            </FeatureItem>
-            <FeatureItem title="Preferred providers / models">
-              A soft preference &mdash; the router narrows to them when at least
-              one is eligible, otherwise it falls back to all candidates.
-            </FeatureItem>
-            <FeatureItem title="Input-token rule">
-              Optional &mdash; when the estimated input size matches your
-              threshold, pin a specific model (this overrides the goal).
-            </FeatureItem>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Budget limit</li>
+            <li>Current budget usage</li>
+            <li>Applied budget policy</li>
+            <li>Budget action taken</li>
           </ul>
         </div>
 
-        {/* Worked example */}
         <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Worked example: a feature policy in action
+          <h3 className="text-sm font-semibold text-foreground">
+            Rate limits
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            The request names a feature; the dashboard policy for that feature
-            does the rest.
+            Whenever the provider exposes rate-limit information, Axion
+            records:
           </p>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                With a feature
-              </span>
-              <CodeBlock language="json" code={AUTO_EX_FEATURE_REQ} />
-              <CodeBlock language="text" code={AUTO_EX_FEATURE_POLICY} />
-              <CodeBlock language="text" code={AUTO_EX_FEATURE_FLOW} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                With no feature
-              </span>
-              <CodeBlock language="json" code={AUTO_EX_DEFAULT_REQ} />
-              <CodeBlock language="text" code={AUTO_EX_DEFAULT_FLOW} />
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                The Default Routing Policy applies, so bare{" "}
-                <code className="font-mono">model: &quot;auto&quot;</code> still
-                routes the way you configured.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Input-token rule */}
-        <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Routing large inputs to a specific model
-          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request limits</li>
+            <li>Token limits</li>
+            <li>Remaining quota</li>
+            <li>Reset timestamps</li>
+            <li>Retry-after values</li>
+          </ul>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            A policy can carry one input-token rule. When the estimated input
-            size matches, the gateway pins that model and skips goal ranking.
-          </p>
-          <CodeBlock language="text" code={AUTO_EX_TOKEN} />
-          <CodeBlock language="text" code={AUTO_EX_TOKEN_FLOW} />
-        </div>
-
-        {/* Visibility */}
-        <div className="flex flex-col gap-3">
-          <h3 className="mt-2 text-sm font-semibold text-foreground">
-            Seeing the decision
-          </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Every <code className="font-mono">auto</code> request records its
-            routing decision on the{" "}
-            <Link
-              href="/dashboard/request-logs"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              request log
-            </Link>{" "}
-            row: the requested model (<code className="font-mono">auto</code>),
-            the resolved provider and model, the goal that drove it (or{" "}
-            <code className="font-mono">input_token</code> when a token rule
-            pinned the model), and a human-readable reason. The resolved model is
-            also what the response and cost are billed against.
-          </p>
-          <CodeBlock language="json" code={AUTO_EX_LOG} />
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            So &ldquo;why did <code className="font-mono">claude-opus-4-8</code>{" "}
-            get picked?&rdquo; is always answerable after the fact &mdash; the
-            decision is on the row.
+            This makes it easy to diagnose throttling and capacity issues.
           </p>
         </div>
 
-        <Callout tone="warning" title="Configure a provider key first">
-          The gateway only routes to providers you&apos;ve stored a{" "}
-          <Link
-            href="/dashboard/provider-keys"
-            className="font-medium underline underline-offset-2"
-          >
-            provider key
-          </Link>{" "}
-          for. With keys for multiple providers, <code className="font-mono">auto</code>{" "}
-          can pick the best across all of them; with none configured the request
-          surfaces the usual missing-key error.
-        </Callout>
-      </Section>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Errors</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Failed requests include normalized error information for analytics.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Examples include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Rate limit</li>
+            <li>Quota exceeded</li>
+            <li>Timeout</li>
+            <li>Network error</li>
+            <li>Provider error</li>
+            <li>Invalid request</li>
+            <li>Configuration error</li>
+            <li>Circuit breaker open</li>
+            <li>Client disconnected</li>
+          </ul>
+        </div>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="metadata"
-        title="Tag requests with metadata"
-        description="Send any OpenAI-style metadata object. We persist three supported keys and surface them on the request log row and dashboard filters."
-      >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The gateway officially supports three metadata keys for storage and
-          dashboard filtering:
-        </p>
-        <ul className="ml-4 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-          <li>
-            <code className="font-mono">env</code> &mdash; environment, e.g.{" "}
-            <code className="font-mono">production</code> /{" "}
-            <code className="font-mono">staging</code> /{" "}
-            <code className="font-mono">development</code>.
-          </li>
-          <li>
-            <code className="font-mono">feature</code> &mdash; the product
-            feature making the call, e.g.{" "}
-            <code className="font-mono">chatbot</code>.
-          </li>
-          <li>
-            <code className="font-mono">customer_user_id</code> &mdash; your
-            own application&apos;s user identifier.
-          </li>
-        </ul>
-        <Callout tone="info" title="customer_user_id should be a stable ID — not a name or email">
-          Use a stable, unique identifier for one of your users &mdash; a
-          database user id, UUID, or an auth provider id (Clerk, Auth0,
-          Firebase UID). Avoid names and email addresses: they change and may
-          contain PII.
-        </Callout>
-        <Callout tone="info" title="Send anything — we store only the supported keys">
-          You can include any keys you like (e.g.{" "}
-          <code className="font-mono">tenant</code>,{" "}
-          <code className="font-mono">experiment</code>) and the request is
-          never rejected for unsupported metadata. When logging, the gateway
-          persists only <code className="font-mono">env</code>,{" "}
-          <code className="font-mono">feature</code>, and{" "}
-          <code className="font-mono">customer_user_id</code> &mdash; all other
-          keys are ignored for storage.
-        </Callout>
-        <Callout tone="warning" title="Validation rules">
-          Up to <span className="font-medium">16 keys</span> accepted per
-          request. Keys must be ≤ 64 chars, values ≤ 512 chars (longer values
-          are truncated). Non-string primitives are coerced to strings;
-          objects, arrays, and <code className="font-mono">null</code> are
-          dropped.
-        </Callout>
-        <Callout tone="info" title="OpenAI vs Anthropic routes">
-          On <strong>OpenAI</strong> chat routes, your original{" "}
-          <code className="font-mono">metadata</code> object is forwarded to
-          OpenAI&apos;s <code className="font-mono">metadata</code> field{" "}
-          <em>and</em> the supported keys are stored on the log row. On{" "}
-          <strong>Anthropic</strong> routes, the OpenAI-shaped{" "}
-          <code className="font-mono">metadata</code> field is stripped before
-          translation and the supported keys are stored on the log row only
-          &mdash; use{" "}
-          <code className="font-mono">provider_options.anthropic.metadata</code>{" "}
-          for Anthropic-native tags.
-        </Callout>
-      </Section>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For streaming responses, Axion automatically captures the final
+            token usage from the completed stream.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No additional configuration is required.
+          </p>
+        </div>
 
-      {/* ------------------------------------------------------------------ */}
-      <Section
-        id="log-fields"
-        title="Request log fields"
-        description="Every proxied call writes one row. Logging is fire-and-forget — it's scheduled off the request hot path after your response is flushed, so it never adds latency, and a failed or dropped write never breaks your request."
-      >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="provider · model">
-            Provider id (<code className="font-mono">openai</code> /{" "}
-            <code className="font-mono">anthropic</code>) and the upstream
-            model name (without any namespacing prefix).
-          </FeatureItem>
-          <FeatureItem title="input_tokens · output_tokens · total_tokens">
-            From the upstream <code className="font-mono">usage</code> field,
-            including the final SSE chunk for streamed calls.
-          </FeatureItem>
-          <FeatureItem title="cached_input_tokens">
-            Subset of <code className="font-mono">input_tokens</code> on both
-            providers. OpenAI: from{" "}
-            <code className="font-mono">prompt_tokens_details.cached_tokens</code>.
-            Anthropic: the adapter folds{" "}
-            <code className="font-mono">cache_read_input_tokens</code> into{" "}
-            <code className="font-mono">input_tokens</code> so the same subset
-            contract holds for cost calculation.
-          </FeatureItem>
-          <FeatureItem title="reasoning_tokens">
-            For o-series / GPT-5 reasoning. Already included in{" "}
-            <code className="font-mono">output_tokens</code>; surfaced
-            separately so you can audit hidden &ldquo;thinking&rdquo; spend.
-          </FeatureItem>
-          <FeatureItem title="cost_usd">
-            Computed from the per-1K rates in the gateway pricing table. NULL
-            for unknown models or pure failures with zero tokens; can be set
-            when an errored call already carried billable usage (e.g. a
-            mid-stream disconnect after tokens were counted). See{" "}
-            <a href="#cost-calculation" className="font-medium underline underline-offset-2">
-              Cost calculation
-            </a>{" "}
-            for the formula and worked examples.
-          </FeatureItem>
-          <FeatureItem title="latency_ms">
-            Upstream time only &mdash; from just before the provider fetch to
-            the response (or stream) finishing.{" "}
-            <code className="font-mono">0</code> on pre-upstream failures
-            (unknown model, missing key).
-          </FeatureItem>
-          <FeatureItem title="status · error_message">
-            <code className="font-mono">ok</code> or{" "}
-            <code className="font-mono">error</code>. Errors capture the
-            upstream status + 500-char message, including streaming
-            disconnects (<code className="font-mono">client_disconnected</code>)
-            and translator errors.
-          </FeatureItem>
-          <FeatureItem title="provider_status_code">
-            The upstream HTTP status of the terminal attempt (e.g.{" "}
-            <code className="font-mono">200</code>,{" "}
-            <code className="font-mono">429</code>,{" "}
-            <code className="font-mono">503</code>). NULL when no HTTP response
-            reached the gateway &mdash; a timeout, client disconnect, network
-            error, or pre-upstream failure. Lets you count{" "}
-            <code className="font-mono">429</code>s and provider{" "}
-            <code className="font-mono">5xx</code> directly instead of parsing{" "}
-            <code className="font-mono">error_message</code>.
-          </FeatureItem>
-          <FeatureItem title="error_type">
-            Normalized failure class for analytics:{" "}
-            <code className="font-mono">rate_limit</code>,{" "}
-            <code className="font-mono">quota_exceeded</code>,{" "}
-            <code className="font-mono">upstream_error</code>,{" "}
-            <code className="font-mono">upstream_client_error</code>,{" "}
-            <code className="font-mono">timeout</code>,{" "}
-            <code className="font-mono">client_disconnect</code>,{" "}
-            <code className="font-mono">network_error</code>,{" "}
-            <code className="font-mono">invalid_request</code>,{" "}
-            <code className="font-mono">configuration</code>, or{" "}
-            <code className="font-mono">circuit_open</code> when a provider was
-            skipped because its circuit breaker was open. NULL on success.
-            Distinct from the client-facing{" "}
-            <a href="#errors" className="font-medium underline underline-offset-2">
-              error type
-            </a>{" "}
-            &mdash; this one slices failures in the logs.
-          </FeatureItem>
-          <FeatureItem title="rate_limit (JSONB)">
-            Normalized snapshot of the provider&apos;s rate-limit headers at the
-            response &mdash; requests &amp; tokens limit/remaining/reset (plus
-            Anthropic input/output token windows) and{" "}
-            <code className="font-mono">retry-after</code>. Reset times are
-            normalized to absolute timestamps (OpenAI durations &amp; Anthropic
-            RFC 3339 alike). NULL when the provider sent none. Powers headroom
-            and throttling views &mdash; expand a row in{" "}
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Performance</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Request logging is completely asynchronous.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            After your response is returned, Axion schedules the log write in
+            the background.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This means:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Logging never increases request latency.</li>
+            <li>Database slowdowns never delay API responses.</li>
+            <li>Logging failures never affect client requests.</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Under extreme database pressure or during shutdown, a log entry may
+            be dropped to protect gateway performance. This only affects
+            observability&mdash;the client response has already been delivered
+            successfully.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Guardrails</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Requests blocked by Guardrails before reaching an AI provider are
+            not recorded in Request Logs.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Instead, they appear in the{" "}
             <Link
-              href="/dashboard/request-logs"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
+              href="/dashboard/guardrails"
+              className="font-medium underline underline-offset-2"
             >
-              Request logs
+              Guardrails
             </Link>{" "}
-            to see it.
-          </FeatureItem>
-          <FeatureItem title="provider_request_id">
-            Upstream <code className="font-mono">x-request-id</code> (when
-            available). Cite this in OpenAI / Anthropic support tickets to
-            look up a specific call.
-          </FeatureItem>
-          <FeatureItem title="metadata (JSONB)">
-            The supported keys extracted from your request body &mdash;{" "}
-            <code className="font-mono">env</code>,{" "}
-            <code className="font-mono">feature</code>, and{" "}
-            <code className="font-mono">customer_user_id</code> &mdash; to slice usage in the{" "}
-            <Link
-              href="/dashboard"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              dashboard
-            </Link>{" "}
-            analytics views.
-          </FeatureItem>
-          <FeatureItem title="Routing (auto requests)">
-            When <code className="font-mono">model</code> was{" "}
-            <code className="font-mono">auto</code>:{" "}
-            <code className="font-mono">requested_model</code>, resolved provider
-            and model, <code className="font-mono">routing_goal</code>, and{" "}
-            <code className="font-mono">routing_reason</code> explaining why that
-            model was picked.
-          </FeatureItem>
-          <FeatureItem title="Budget context">
-            When Cost Governance is enabled:{" "}
-            <code className="font-mono">budget_limit_usd</code>,{" "}
-            <code className="font-mono">budget_usage_percent</code>,{" "}
-            <code className="font-mono">budget_policy</code>, and{" "}
-            <code className="font-mono">budget_action</code>.
-          </FeatureItem>
-        </ul>
-        <Callout tone="warning" title="Guardrail blocks are excluded">
-          Requests blocked by guardrails before a provider is called do{" "}
-          <strong>not</strong> create request log rows. Those appear under{" "}
-          <Link
-            href="/dashboard/guardrails"
-            className="font-medium underline underline-offset-2"
-          >
-            Guardrails
-          </Link>{" "}
-          &rarr; Recent violations instead.
-        </Callout>
-        <Callout tone="info" title="Logging never blocks your call">
-          The log write (and its payload, if{" "}
-          <a href="#payload-logging" className="font-medium underline underline-offset-2">
-            payload logging
-          </a>{" "}
-          is on) is scheduled in the background <em>after</em> your response is
-          flushed &mdash; the gateway never holds your call open waiting on the
-          database, so logging adds no latency even when the database is slow.
-          Because it&apos;s best-effort, a row can be dropped in two cases: under
-          extreme database backpressure (the gateway caps concurrent background
-          writes and sheds load rather than growing memory without bound), or if
-          an in-flight write doesn&apos;t land within the short drain window when
-          the server is restarting or being redeployed. A dropped row never
-          affects the response your client already received. When{" "}
-          <a href="#reliability" className="font-medium underline underline-offset-2">
-            fallback
-          </a>{" "}
-          engages, each per-attempt row is scheduled the same way.
-        </Callout>
+            dashboard under Recent Violations.
+          </p>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="cost-calculation"
         title="Cost calculation"
-        description="The gateway computes cost_usd on every request from per-1K-token rates and the token counts returned by each provider. The cost is returned directly in the API response and stored in the request log — both reflect the same computed value."
+        description="Axion automatically calculates the cost of every request using provider token usage and model pricing. The calculated cost_usd is returned in API responses and stored in Request Logs, so you always see the same value everywhere."
       >
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Cost is calculated automatically for every successful request.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No configuration is required.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion uses:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Input tokens</li>
+            <li>Output tokens</li>
+            <li>Cached input tokens (when supported)</li>
+            <li>Model-specific pricing</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The result is returned as{" "}
+            <code className="font-mono">usage.cost_usd</code> and stored with
+            the request log.
+          </p>
+        </div>
 
-          {/* Cost in API responses */}
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Cost in API responses
-            </h3>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              For non-streaming requests,{" "}
-              <code className="font-mono">cost_usd</code> is injected directly
-              into the <code className="font-mono">usage</code> object of the
-              response. For streaming requests,{" "}
-              <code className="font-mono">cost_usd</code> arrives in the custom{" "}
-              <code className="font-mono">gateway_metadata</code> SSE event
-              emitted after the stream completes (see{" "}
-              <a href="#streaming" className="font-medium underline underline-offset-2">
-                Streaming responses
-              </a>
-              ).
-            </p>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              The value stored in{" "}
-              <code className="font-mono">request_logs.cost_usd</code> is always
-              the same number returned to the caller — no recalculation happens
-              server-side after the fact.{" "}
-              <code className="font-mono">cost_usd</code> is{" "}
-              <code className="font-mono">null</code> when the model is not in
-              the pricing table (see below).
-            </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Reading request cost
+          </h3>
+          <p className="text-sm font-medium text-foreground">Non-streaming</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">cost_usd</code> is included directly in
+            the response.
+          </p>
+          <CodeBlock language="typescript" code={COST_READ_NON_STREAMING} />
+          <p className="text-sm font-medium text-foreground">Streaming</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Streaming responses return cost through the{" "}
+            <code className="font-mono">gateway_metadata</code> Server-Sent
+            Event after the stream completes.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            See{" "}
+            <a href="#streaming" className="font-medium underline underline-offset-2">
+              Streaming responses
+            </a>{" "}
+            for details.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Token types
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion uses the following token categories when calculating request
+            cost.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Token</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  ["Input", "Prompt tokens sent to the model"],
+                  ["Output", "Completion tokens returned by the model"],
+                  [
+                    "Cached Input",
+                    "Prompt tokens served from the provider cache",
+                  ],
+                  [
+                    "Reasoning",
+                    "Hidden reasoning tokens (included in output billing)",
+                  ],
+                ].map(([token, description]) => (
+                  <tr key={token}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {token}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {description}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Anthropic cache creation tokens are not currently tracked.
+          </p>
+        </div>
 
-          {/* Pricing tables */}
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Pricing tables
-            </h3>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Rates come from the gateway&apos;s maintained pricing table — the
-              source used to compute <code className="font-mono">cost_usd</code>{" "}
-              on every request log row. Models not listed are accepted and proxied normally but
-              log <code className="font-mono">cost_usd = NULL</code> until their rates are added.
-            </p>
-            <Tabs defaultValue="openai">
-              <TabsList>
-                <TabsTrigger value="openai">OpenAI</TabsTrigger>
-                <TabsTrigger value="anthropic">Anthropic</TabsTrigger>
-              </TabsList>
-
-              {/* ---- OpenAI -------------------------------------------- */}
-              <TabsContent value="openai" className="pt-3">
-                <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                  <table className="w-full text-left">
-                    <thead className="bg-zinc-50 dark:bg-zinc-950">
-                      <tr>
-                        <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Model</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Input / 1K</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Output / 1K</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Cached / 1K</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <PriceRow model="gpt-5.5" input="$0.005" output="$0.030" cached="$0.0005" />
-                      <PriceRow model="gpt-5.5-pro" input="$0.030" output="$0.180" />
-                      <PriceRow model="gpt-5.4" input="$0.0025" output="$0.015" cached="$0.00025" />
-                      <PriceRow model="gpt-5.4-mini" input="$0.00075" output="$0.0045" cached="$0.000075" />
-                      <PriceRow model="gpt-5.4-nano" input="$0.0002" output="$0.00125" cached="$0.00002" />
-                      <PriceRow model="gpt-5.4-pro" input="$0.030" output="$0.180" />
-                      <PriceRow model="gpt-4.1" input="$0.002" output="$0.008" cached="$0.0005" />
-                      <PriceRow model="gpt-4.1-mini" input="$0.0002" output="$0.0008" cached="$0.0001" />
-                      <PriceRow model="gpt-4.1-nano" input="$0.00005" output="$0.0002" cached="$0.000025" />
-                      <PriceRow model="gpt-4o" input="$0.0025" output="$0.010" cached="$0.00125" />
-                      <PriceRow model="gpt-4o-mini" input="$0.00015" output="$0.0006" cached="$0.000075" />
-                      <PriceRow model="o1" input="$0.015" output="$0.060" cached="$0.0075" />
-                      <PriceRow model="o1-mini" input="$0.00055" output="$0.0022" cached="$0.000275" />
-                      <PriceRow model="o1-pro" input="$0.150" output="$0.600" cached="$0.075" />
-                      <PriceRow model="o3" input="$0.002" output="$0.008" cached="$0.0005" />
-                      <PriceRow model="o3-mini" input="$0.0011" output="$0.0044" cached="$0.00055" />
-                      <PriceRow model="o3-pro" input="$0.020" output="$0.080" />
-                      <PriceRow model="o4-mini" input="$0.0011" output="$0.0044" cached="$0.000275" />
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                  Legacy <code className="font-mono">gpt-4</code>,{" "}
-                  <code className="font-mono">gpt-4-turbo</code>, and{" "}
-                  <code className="font-mono">gpt-3.5-turbo</code> are also priced (no
-                  prompt-cache discount). &ldquo;Cached / 1K&rdquo; is blank for models that
-                  predate prompt caching — the default 50% fallback applies if hits are
-                  ever reported. Date-versioned aliases (e.g.{" "}
-                  <code className="font-mono">gpt-4o-2024-08-06</code>,{" "}
-                  <code className="font-mono">gpt-4.1-2025-04-14</code>,{" "}
-                  <code className="font-mono">o3-2025-04-16</code>) are individually priced
-                  in the gateway pricing table.
-                </p>
-              </TabsContent>
-
-              {/* ---- Anthropic ------------------------------------------ */}
-              <TabsContent value="anthropic" className="pt-3">
-                <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                  <table className="w-full text-left">
-                    <thead className="bg-zinc-50 dark:bg-zinc-950">
-                      <tr>
-                        <th className="py-2 pl-4 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Model</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Input / 1K</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Output / 1K</th>
-                        <th className="py-2 pr-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">Cache read / 1K</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <PriceRow model="claude-opus-4-7" input="$0.015" output="$0.075" cached="$0.0015" />
-                      <PriceRow model="claude-opus-4-6" input="$0.015" output="$0.075" cached="$0.0015" />
-                      <PriceRow model="claude-opus-4-5" input="$0.015" output="$0.075" cached="$0.0015" />
-                      <PriceRow model="claude-sonnet-4-6" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-sonnet-4-5" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-haiku-4-5" input="$0.001" output="$0.005" cached="$0.0001" />
-                      <PriceRow model="claude-3-7-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-3-7-sonnet-20250219" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-3-5-sonnet-latest" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-3-5-haiku-latest" input="$0.0008" output="$0.004" cached="$0.00008" />
-                      <PriceRow model="claude-3-opus-latest" input="$0.015" output="$0.075" cached="$0.0015" />
-                      <PriceRow model="claude-3-sonnet-20240229" input="$0.003" output="$0.015" cached="$0.0003" />
-                      <PriceRow model="claude-3-haiku-20240307" input="$0.00025" output="$0.00125" cached="$0.00003" />
-                    </tbody>
-                  </table>
-                </div>
-                <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                  &ldquo;Cache read / 1K&rdquo; is Anthropic&apos;s{" "}
-                  <code className="font-mono">cache_read_input_tokens</code> rate — about
-                  10% of the standard input rate. Cache <em>write</em> tokens carry a
-                  1.25×–2× premium that the gateway does not yet track (see Known
-                  limitations below).
-                </p>
-              </TabsContent>
-            </Tabs>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Cost formula
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Both OpenAI and Anthropic use the same calculation model.
+          </p>
+          <CodeBlock language="text" code={COST_FORMULA} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The cache discount differs by provider:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Cached Input Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ~50% of input price
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ~10% of input price
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The final value is rounded to six decimal places before being
+            returned.
+          </p>
+        </div>
 
-          {/* Token categories */}
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Token categories
-            </h3>
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <FeatureItem title="input_tokens">
-                All prompt tokens sent to the model, including any that were
-                served from the provider&apos;s prompt cache.
-              </FeatureItem>
-              <FeatureItem title="output_tokens">
-                Completion tokens returned by the model. For o-series and GPT-5
-                reasoning models, hidden &ldquo;thinking&rdquo; tokens are
-                already included here and billed at the standard output rate.
-              </FeatureItem>
-              <FeatureItem title="cached_input_tokens">
-                Subset of <code className="font-mono">input_tokens</code> that
-                were served from the provider cache. Billed at a discounted
-                rate &mdash; about 50% of the input rate for OpenAI, 10% for
-                Anthropic. Zero when no cache hit occurred.
-              </FeatureItem>
-              <FeatureItem title="reasoning_tokens">
-                Subset of <code className="font-mono">output_tokens</code> for
-                o-series / GPT-5 extended thinking. Surfaced separately so you
-                can audit hidden &ldquo;thinking&rdquo; spend. Billed at the
-                standard output rate — there is no separate reasoning premium.
-              </FeatureItem>
-              <FeatureItem title="cache_creation (Anthropic only)">
-                Anthropic&apos;s{" "}
-                <code className="font-mono">cache_creation_input_tokens</code>{" "}
-                are billed by Anthropic at a 1.25×–2× write premium. The
-                gateway does not yet capture these tokens &mdash; see Known
-                limitations below.
-              </FeatureItem>
-            </ul>
-          </div>
-
-          {/* Formulas */}
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Cost formulas
-            </h3>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Both providers use the same algebraic shape. The only difference
-              is the cache discount rate: OpenAI&apos;s cached rate is ~50% of
-              the input rate; Anthropic&apos;s cache-read rate is ~10%.
-            </p>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                  OpenAI
-                </p>
-                <CodeBlock language="text" code={`cost = ((input_tokens - cached_input_tokens) / 1000) × input_rate
-     + (cached_input_tokens / 1000) × cached_rate
-     + (output_tokens / 1000) × output_rate
-
-cached_rate = table value  OR  input_rate × 0.50 (default)`} />
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                  Anthropic
-                </p>
-                <CodeBlock language="text" code={`cost = ((input_tokens - cached_input_tokens) / 1000) × input_rate
-     + (cached_input_tokens / 1000) × cache_read_rate
-     + (output_tokens / 1000) × output_rate
-
-cache_read_rate = table value  OR  input_rate × 0.10 (default)
-
-Note: Anthropic reports cache_read_input_tokens separately; the
-adapter folds it into input_tokens so both providers share the
-same formula and NormalizedUsage shape.`} />
-              </div>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Examples</h3>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-medium text-foreground">OpenAI</p>
+              <CodeBlock language="text" code={COST_EXAMPLE_OPENAI} />
             </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              The result is rounded to 6 decimal places before being stored in
-              the <code className="font-mono">cost_usd</code> column (type{" "}
-              <code className="font-mono">numeric(12,&nbsp;6)</code>).
-            </p>
-          </div>
-
-          {/* Worked examples */}
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Worked examples
-            </h3>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                  OpenAI gpt-4o with 50% cache hit
-                </p>
-                <CodeBlock language="text" code={`Model:  gpt-4o
-Rates:  input = $0.0025/1K   output = $0.010/1K   cached = $0.00125/1K
-
-input_tokens         = 2,000
-cached_input_tokens  = 1,000   (50% served from cache)
-output_tokens        =   200
-
-fresh input  = 2,000 − 1,000 = 1,000 tokens
-
-cost = (1,000 / 1,000) × $0.002500
-     + (1,000 / 1,000) × $0.001250
-     + (  200 / 1,000) × $0.010000
-     = $0.002500 + $0.001250 + $0.002000
-     = $0.005750`} />
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                  Anthropic claude-3-5-sonnet with cache read
-                </p>
-                <CodeBlock language="text" code={`Model:  claude-3-5-sonnet-latest
-Rates:  input = $0.003/1K   output = $0.015/1K   cache_read = $0.0003/1K
-
-input_tokens         = 3,000   (includes 500 cache-read tokens folded in)
-cached_input_tokens  =   500
-output_tokens        =   150
-
-fresh input  = 3,000 − 500 = 2,500 tokens
-
-cost = (2,500 / 1,000) × $0.003000
-     + (  500 / 1,000) × $0.000300
-     + (  150 / 1,000) × $0.015000
-     = $0.007500 + $0.000150 + $0.002250
-     = $0.009900`} />
-              </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Anthropic</p>
+              <CodeBlock language="text" code={COST_EXAMPLE_ANTHROPIC} />
             </div>
           </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The examples illustrate how cached tokens reduce request cost.
+          </p>
+        </div>
 
-          {/* NULL cost */}
-          <Callout tone="info" title="When cost_usd is NULL">
-            <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
-              <li>
-                <strong>Unknown model</strong> &mdash; the model is not in the
-                gateway pricing table. Cost tracking is unavailable until rates
-                are added for that model.
-              </li>
-              <li>
-                <strong>Pure failure with zero tokens</strong> &mdash; auth
-                errors, validation failures, and network errors that complete
-                before any tokens are billed produce NULL cost. If a partial
-                response was streamed and tokens were already counted before the
-                error, <code className="font-mono">cost_usd</code> is set.
-              </li>
-            </ul>
-            <p className="mt-2 text-sm">
-              NULL coalesces to{" "}
-              <code className="font-mono">$0</code> in analytics aggregates.
-              The raw column is NULL so you can filter for &ldquo;requests with
-              no trackable cost&rdquo; using{" "}
-              <code className="font-mono">cost_usd IS NULL</code>.
-            </p>
-          </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When cost is unavailable
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">cost_usd</code> is null when:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              The model doesn&apos;t exist in Axion&apos;s pricing table.
+            </li>
+            <li>
+              The request fails before any billable tokens are generated.
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If billable tokens were produced before an error occurred, Axion
+            still calculates and returns the request cost.
+          </p>
+        </div>
 
-          {/* Known limitations */}
-          <Callout tone="warning" title="Anthropic cache-creation not tracked">
-            Anthropic bills{" "}
-            <code className="font-mono">cache_creation_input_tokens</code> at a
-            1.25× premium (5-minute TTL) or 2× premium (1-hour TTL) above the
-            standard input rate. The gateway does not yet capture these tokens,
-            so the <em>first</em> request that warms a cache will show a
-            slightly lower <code className="font-mono">cost_usd</code> than
-            Anthropic&apos;s invoice. All subsequent requests that{" "}
-            <em>read</em> from the cache are tracked correctly via{" "}
-            <code className="font-mono">cached_input_tokens</code> and billed
-            at the 10% cache-read rate.
-          </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider differences
+          </h3>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-medium text-foreground">OpenAI</p>
+              <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>
+                  Cached prompt tokens are billed at approximately 50% of the
+                  normal input price.
+                </li>
+                <li>Reasoning tokens are included in output billing.</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Anthropic</p>
+              <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>
+                  Cached prompt reads are billed at approximately 10% of the
+                  normal input price.
+                </li>
+                <li>
+                  Cache creation tokens are not currently included in cost
+                  calculations.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
 
-          {/* Pricing sources */}
-          <Callout tone="info" title="Pricing sources">
-            <ul className="mt-1 list-inside list-disc space-y-1 text-sm">
-              <li>
-                OpenAI rates:{" "}
-                <code className="font-mono">openai.com/api/pricing</code>
-              </li>
-              <li>
-                Anthropic rates:{" "}
-                <code className="font-mono">anthropic.com/pricing</code>
-              </li>
-            </ul>
-            <p className="mt-2 text-sm">
-              The gateway&apos;s pricing table is updated periodically from
-              provider rate cards. Always cross-check against the live provider page
-              for billing-critical accuracy; unknown models store{" "}
-              <code className="font-mono">cost_usd = NULL</code> until
-              their rates are added.
-            </p>
-          </Callout>
-
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Pricing data
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion periodically synchronizes its pricing table with provider
+            pricing.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For billing-critical applications, always verify current pricing
+            against the provider&apos;s official pricing pages.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Unknown models return <code className="font-mono">cost_usd = null</code>{" "}
+            until pricing information is available.
+          </p>
         </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="payload-logging"
-        title="Request & response payload logging"
-        description="Opt in to store the full request and response body alongside the token and cost metrics. Off by default — payloads can hold sensitive data and grow storage quickly."
+        title="Request & Response Payload Logging"
+        description="Store complete request and response bodies alongside request logs for debugging, auditing, and development. Payload logging is disabled by default to protect privacy and reduce storage costs."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          By default a request log row captures only metadata &mdash; tokens,
-          cost, latency, model. Turn on{" "}
-          <span className="font-medium">payload logging</span> and the gateway
-          additionally persists the full request body (prompts and messages)
-          and the full response body for every call your organization makes.
-          An org admin enables it under{" "}
-          <Link
-            href="/dashboard/settings"
-            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-          >
-            Organization settings
-          </Link>
-          ; the change takes effect within about a minute (the gateway caches
-          the flag with a ~60s TTL).
-        </p>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Admin opt-in, org-wide">
-            Only organization admins can toggle it, and it applies to every
-            request made with the organization&apos;s gateway keys. It is{" "}
-            <span className="font-medium">disabled by default</span> &mdash;
-            nothing is captured until you opt in.
-          </FeatureItem>
-          <FeatureItem title="Stored separately">
-            Payloads live in their own table, keyed 1:1 to the request log row,
-            so the hot analytics table stays lean and bodies can be retained or
-            purged independently. Deleting a request log removes its payload
-            automatically.
-          </FeatureItem>
-          <FeatureItem title="request_body">
-            The original client request, OpenAI-shaped: messages / prompt,
-            parameters, and caller metadata. Can be large when vision images
-            are base64-inlined.
-          </FeatureItem>
-          <FeatureItem title="response_body">
-            Non-streaming calls store the OpenAI-shaped response JSON. Streaming
-            calls store{" "}
-            <code className="font-mono">&#123; stream: true, body: &quot;&lt;raw SSE&gt;&quot; &#125;</code>
-            , capped at 2&nbsp;MB with{" "}
-            <code className="font-mono">truncated: true</code> when the stream
-            exceeds the limit. Failed calls store{" "}
-            <code className="font-mono">&#123; error: &quot;&lt;message&gt;&quot; &#125;</code>.
-          </FeatureItem>
-        </ul>
-        <Callout tone="warning" title="Payloads may contain sensitive data">
-          Request and response bodies can include personal or confidential
-          content from your prompts and completions, and they add meaningful
-          storage cost. Only enable this if your organization is comfortable
-          retaining full prompt and completion content. Turning it back off
-          stops new capture; rows already written are kept until deleted.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Enable payload logging
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An organization administrator can enable payload logging from the
+            dashboard.
+          </p>
+          <CodeBlock language="text" code={PAYLOAD_LOGGING_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Changes typically take effect within 60 seconds.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            View captured payloads
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Once enabled, continue sending requests as normal.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Open any request in{" "}
+            <Link
+              href="/dashboard/request-logs"
+              className="font-medium underline underline-offset-2"
+            >
+              Request Logs
+            </Link>{" "}
+            and select the Payload tab to inspect the original request and
+            response.
+          </p>
+          <CodeBlock language="typescript" code={PAYLOAD_LOGGING_REQUEST} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What gets stored
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When payload logging is enabled, Axion stores:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Payload</th>
+                  <th className="px-4 py-2 font-medium">Contents</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Request
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Messages, prompts, parameters, and supported metadata
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Response
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Full OpenAI-compatible response body or streaming payload
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every payload is linked to its corresponding Request Log.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Streaming responses are stored as raw Server-Sent Events (SSE).
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            To prevent excessive storage usage:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Responses are limited to 2 MB</li>
+            <li>Larger streams are automatically truncated</li>
+            <li>Truncated payloads are marked accordingly</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Organization-wide setting
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Payload logging is:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Enabled by organization administrators</li>
+            <li>Applied to all Gateway API keys</li>
+            <li>Disabled by default</li>
+            <li>Effective for new requests only</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Disabling payload logging stops future payload capture but does not
+            remove previously stored payloads.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Privacy considerations
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Request and response payloads may contain:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>User prompts</li>
+            <li>AI responses</li>
+            <li>Personal information</li>
+            <li>Confidential business data</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Only enable payload logging if your organization is comfortable
+            retaining this information.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Storage behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Payloads are stored separately from Request Logs.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This keeps analytics fast while allowing payloads to be managed
+            independently. Removing a request log also removes its associated
+            payload.
+          </p>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="request-id"
-        title="Read request ids and rate-limit headers"
-        description="Axion returns its own correlation id on every response, echoes the provider's request id and rate-limit headers, and records them in your logs."
+        title="Read Request IDs"
+        description="Every response returned by Axion includes request identifiers that help you trace requests across Axion and AI providers."
       >
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          <strong>Gateway id:</strong>{" "}
-          <code className="font-mono">x-gateway-request-id</code> (format{" "}
-          <code className="font-mono">req_&hellip;</code>) — cite this when
-          contacting Axion support; it matches the id stored on your request
-          log row. <strong>Provider ids:</strong>{" "}
-          <code className="font-mono">x-request-id</code> (OpenAI) /{" "}
-          <code className="font-mono">request-id</code> (Anthropic),{" "}
-          <code className="font-mono">retry-after</code>, and the full set of
-          OpenAI <code className="font-mono">x-ratelimit-*</code> and Anthropic{" "}
-          <code className="font-mono">anthropic-ratelimit-*</code> headers
-          (limit/remaining/reset for requests and tokens).
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Use these IDs when debugging issues, contacting Axion support, or
+          escalating requests to OpenAI or Anthropic.
         </p>
-        <Callout tone="info" title="Also recorded, not just forwarded">
-          Axion is rate-limit aware: it doesn&apos;t enforce or replicate
-          provider limits &mdash; the provider stays the source of truth &mdash;
-          but it captures a normalized snapshot of these headers on every log
-          row (<code className="font-mono">rate_limit</code>), records the
-          upstream status (<code className="font-mono">provider_status_code</code>),
-          and classifies throttling as{" "}
-          <code className="font-mono">rate_limit</code> vs{" "}
-          <code className="font-mono">quota_exceeded</code> in{" "}
-          <code className="font-mono">error_type</code>. So a{" "}
-          <code className="font-mono">429</code> retried away mid-call still
-          leaves a trail. See{" "}
-          <a href="#log-fields" className="font-medium underline underline-offset-2">
-            Request log fields
-          </a>{" "}
-          and expand any row in{" "}
-          <Link
-            href="/dashboard/request-logs"
-            className="font-medium underline underline-offset-2"
-          >
-            Request logs
-          </Link>
-          .
-        </Callout>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Read request IDs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the OpenAI SDK&apos;s{" "}
+            <code className="font-mono">.withResponse()</code> helper to access
+            the response headers.
+          </p>
+          <CodeBlock language="typescript" code={REQUEST_ID_READ} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Response headers
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Header</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-gateway-request-id
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Axion request ID. Matches the Request Log entry and should
+                    be included when contacting Axion support.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-request-id
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI request ID returned by the upstream provider.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    request-id
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Anthropic request ID returned by the upstream provider.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request tracing
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every request receives a unique Axion request ID.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The same ID is:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Returned in the response headers</li>
+            <li>Stored in Request Logs</li>
+            <li>Used by Axion support for troubleshooting</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When a provider returns its own request ID, Axion forwards it
+            unchanged so you can reference the original request when contacting
+            the provider.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When to use each ID
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Use case</th>
+                  <th className="px-4 py-2 font-medium">Request ID</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Debugging in Axion
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-gateway-request-id
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Finding a request in Request Logs
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-gateway-request-id
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Contacting Axion support
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-gateway-request-id
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Contacting OpenAI support
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    x-request-id
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Contacting Anthropic support
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                    request-id
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>{" "}
+              — View request details in the dashboard.
+            </li>
+            <li>
+              <a
+                href="#rate-limits"
+                className="font-medium underline underline-offset-2"
+              >
+                Rate Limits
+              </a>{" "}
+              — Read provider rate-limit headers.
+            </li>
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>{" "}
+              — Streaming request behavior.
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="guardrails"
         title="Guardrails"
-        description="Organization-wide safety and privacy controls applied automatically to every request. Configured in the dashboard — no code changes, and nothing to add to your request body. When a guardrail blocks a request, your caller gets a clear error and the request never reaches the provider."
+        description="Protect every AI request with organization-wide safety, privacy, and compliance policies. Configure Guardrails once in the dashboard, and Axion automatically enforces them across every request. No application changes required."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Guardrails are <strong>off by default</strong> and fully opt-in. An admin
-          enables them once in the dashboard; from then on they run on every call made
-          with your organization&apos;s gateway keys — for both{" "}
-          <code className="font-mono">chat/completions</code> and{" "}
-          <code className="font-mono">responses</code>. While disabled, requests behave
-          exactly as before.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Guardrails are disabled by default.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Once enabled, every request made with your organization&apos;s
+            Gateway API keys is evaluated automatically before reaching the AI
+            provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No changes to your application code are required.
+          </p>
+        </div>
 
-        <Callout tone="info" title="When each control runs">
-          Safety checks (PII, prompt injection, keywords, custom regex rules, max input
-          tokens, content moderation) run <em>before</em> the model is chosen, so a
-          blocked request costs nothing.
-          Response checks (PII on the assistant output) run on the way back — mask or
-          block on non-streaming responses; detect-only on streams.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure Guardrails
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An organization administrator configures Guardrails from the
+            dashboard.
+          </p>
+          <CodeBlock language="text" code={GUARDRAILS_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each policy can be configured independently.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          What each setting does
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="PII detection">
-            Finds personal data in the prompt &mdash; <strong>email, phone, SSN, credit
-            card</strong> (validated), and <strong>IP address</strong>. Choose which types
-            to scan. Actions: <code className="font-mono">Detect</code> (log only),{" "}
-            <code className="font-mono">Mask</code> (redact before sending upstream), or{" "}
-            <code className="font-mono">Block</code>. Also scans the model&apos;s response.
-          </FeatureItem>
-          <FeatureItem title="Prompt injection protection">
-            Flags jailbreak / instruction-override attempts such as &ldquo;ignore previous
-            instructions&rdquo; or &ldquo;reveal the system prompt&rdquo;. Actions:{" "}
-            <code className="font-mono">Warn</code> (log only) or{" "}
-            <code className="font-mono">Block</code>.
-          </FeatureItem>
-          <FeatureItem title="Keyword blocking">
-            Match requests against your own list of blocked terms (case-insensitive). Add
-            keywords as chips in the dashboard. Actions:{" "}
-            <code className="font-mono">Warn</code> or{" "}
-            <code className="font-mono">Block</code>.
-          </FeatureItem>
-          <FeatureItem title="Maximum allowed input tokens">
-            Hard limit: reject a request whose estimated input size exceeds your limit &mdash; before
-            any provider call, so oversized prompts cost nothing. Set the token limit and
-            toggle it on.
-          </FeatureItem>
-          <FeatureItem title="Content moderation">
-            Screens the prompt for unsafe content &mdash; <strong>hate, violence, sexual,
-            harassment, self-harm</strong>, and related categories &mdash; using OpenAI&apos;s
-            moderation classifier. Pick which categories to enforce and a{" "}
-            <strong>sensitivity threshold</strong> (lower is stricter). Actions:{" "}
-            <code className="font-mono">Detect</code> (log only) or{" "}
-            <code className="font-mono">Block</code>.
-          </FeatureItem>
-          <FeatureItem title="Custom regex rules">
-            Define your own patterns for org-specific tokens &mdash; <strong>Employee IDs,
-            internal project names, API keys, customer numbers, proprietary codes</strong>.
-            Add a list of rules in the dashboard, each with a label, pattern, optional flags,
-            and its own action: <code className="font-mono">Detect</code>,{" "}
-            <code className="font-mono">Mask</code> (redact to{" "}
-            <code className="font-mono">[REDACTED_LABEL]</code>), or{" "}
-            <code className="font-mono">Block</code>. Patterns are validated on save (they
-            must compile and pass a safety check) and matched locally &mdash; nothing leaves
-            the gateway.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Available Guardrails
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion includes built-in protection for:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Guardrail</th>
+                  <th className="px-4 py-2 font-medium">Purpose</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    PII Detection
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Detect, mask, or block sensitive information
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Prompt Injection
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Detect jailbreak and prompt injection attempts
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Keyword Rules
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Block organization-specific keywords
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Custom Regex Rules
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Match internal identifiers, secrets, and custom patterns
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Maximum Input Tokens
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Reject oversized prompts before they reach the provider
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Content Moderation
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Detect or block unsafe content using OpenAI Moderation
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each guardrail can be configured independently.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          The actions, explained
-        </h3>
-        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-          <li>
-            <strong>Disabled</strong> &mdash; the control doesn&apos;t run.
-          </li>
-          <li>
-            <strong>Detect / Warn</strong> &mdash; allow the request through unchanged, but
-            record a violation so you can review what&apos;s happening before enforcing.
-          </li>
-          <li>
-            <strong>Mask</strong> (PII and custom regex rules) &mdash; redact the matches and
-            continue, so the provider never sees the sensitive value.
-          </li>
-          <li>
-            <strong>Block</strong> &mdash; reject the request. Your caller gets an error and
-            the provider is never called.
-          </li>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Actions</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each guardrail supports one of the following actions:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Action</th>
+                  <th className="px-4 py-2 font-medium">Behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Disabled
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Guardrail does not run
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Detect
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Log the violation but allow the request
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Mask
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Redact matching content before sending it upstream (supported
+                    where applicable)
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Block
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Reject the request before it reaches the AI provider
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          What masking looks like
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          With PII (or a custom regex rule) set to{" "}
-          <code className="font-mono">Mask</code>, matches are replaced before the request
-          leaves the gateway. A custom rule masks to a placeholder built from its label:
-        </p>
-        <CodeBlock
-          language="text"
-          code={`You send:      "Email me at jane@acme.com about ticket EMP-123456"
-Provider sees: "Email me at [REDACTED_EMAIL] about ticket [REDACTED_EMPLOYEE_ID]"`}
-        />
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request lifecycle
+          </h3>
+          <CodeBlock language="text" code={GUARDRAILS_LIFECYCLE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If a request is blocked, the AI provider is never called.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          What your callers see when blocked
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          A blocked request returns a standard OpenAI-style error. Safety and policy
-          blocks use HTTP <code className="font-mono">403</code>:
-        </p>
-        <CodeBlock
-          language="json"
-          code={`{
-  "error": {
-    "message": "Request blocked by organization guardrail: pii",
-    "type": "guardrail_blocked",
-    "code": "pii"
-  }
-}`}
-        />
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Usage limit blocks (max input tokens) use HTTP{" "}
-          <code className="font-mono">400</code>:
-        </p>
-        <CodeBlock
-          language="json"
-          code={`{
-  "error": {
-    "message": "Request exceeds organization guardrail limit (max_input_tokens): ...",
-    "type": "guardrail_limit_exceeded",
-    "code": "max_input_tokens"
-  }
-}`}
-        />
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Policy Simulator
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the built-in Policy Simulator to test prompts against your current
+            Guardrail configuration.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The simulator:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Evaluates every enabled Guardrail</li>
+            <li>Shows which policies matched</li>
+            <li>Displays the final decision</li>
+            <li>Never contacts an AI provider</li>
+            <li>Never creates Request Logs</li>
+            <li>Never records violations</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This lets you validate policies before enforcing them in production.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Streaming responses">
-          On <strong>streamed</strong> responses, output PII checks are{" "}
-          <strong>detect-only</strong> &mdash; they log a violation but can&apos;t mask or
-          block, because the text has already been sent to your app. Request-side checks
-          (PII, injection, keywords, limits) and non-streaming response masking work fully.
-        </Callout>
-        <Callout tone="info" title="Violations are logged with privacy in mind">
-          Every detect / warn / mask / block is recorded under{" "}
-          <span className="font-medium">Recent violations</span> on the Guardrails page.
-          Reasons are <strong>redacted</strong> &mdash; a PII violation reads like
-          &ldquo;2 email, 1 ssn&rdquo;, never the actual values &mdash; so the audit log
-          never becomes a place sensitive data leaks.
-        </Callout>
-        <Callout tone="warning" title="Blocked requests skip request logs">
-          When a guardrail <strong>blocks</strong> a request, it never reaches a
-          provider and does <strong>not</strong> write a row to Request Logs.
-          Review blocks in Recent violations on the Guardrails page.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Violations</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every Detect, Mask, or Block action creates a Guardrail violation.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Violations include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Triggered policy</li>
+            <li>Action taken</li>
+            <li>Timestamp</li>
+            <li>Request metadata</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Sensitive values are always redacted before being stored.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Blocked requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Blocked requests never reach the AI provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            As a result:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>No provider cost is incurred</li>
+            <li>No Request Log is created</li>
+            <li>
+              The request appears only in Guardrails → Recent Violations
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Error responses
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Blocked requests return standard OpenAI-compatible error responses.
+          </p>
+          <p className="text-sm font-medium text-foreground">Policy block</p>
+          <CodeBlock language="json" code={GUARDRAILS_ERROR_POLICY_BLOCK} />
+          <p className="text-sm font-medium text-foreground">Usage limit</p>
+          <CodeBlock language="json" code={GUARDRAILS_ERROR_USAGE_LIMIT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming responses
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Request-side Guardrails behave the same for streaming and
+            non-streaming requests.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For streamed responses:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Output PII detection operates in Detect mode only.</li>
+            <li>
+              Streaming responses cannot be masked or blocked after data has
+              already been sent.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>PII Detection</li>
+            <li>Prompt Injection Protection</li>
+            <li>Content Moderation</li>
+            <li>Custom Regex Rules</li>
+            <li>
+              <Link
+                href="/dashboard/guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Policy Simulator
+              </Link>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="hallucination"
-        title="Hallucination detection"
-        description="Score a sampled share of your responses for how factually grounded they are. An LLM-as-a-Judge runs in the background after each response is returned — it never blocks, changes, regenerates, or delays a response."
+        title="Hallucination Detection"
+        description="Automatically evaluate AI responses for factual reliability using an LLM-as-a-Judge. Evaluations run asynchronously after a response is returned, so they never add latency or modify the response sent to your application."
       >
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-foreground">How it works</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            When detection is enabled, the gateway samples a configurable
-            percentage of <strong>successful</strong> responses. For each sampled
-            response, a judge model reviews the prompt and the answer and returns
-            a <strong>Confidence Score</strong> (0&ndash;100), a{" "}
-            <strong>Risk Level</strong>, and a short explanation. All of this
-            happens <em>after</em> your caller already has its response, so there
-            is zero added latency.
+            Hallucination Detection is disabled by default.
           </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When enabled:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Responses are evaluated asynchronously</li>
+            <li>Only a configurable sample of successful responses is checked</li>
+            <li>Evaluations never delay or modify responses</li>
+            <li>Your provider API keys and quota are never used</li>
+          </ul>
         </div>
-
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Confidence score (0–100)">
-            How trustworthy / well-grounded the answer is. <strong>Higher is
-            better</strong> &mdash; 100 means fully grounded, low scores suggest
-            possible fabrication.
-          </FeatureItem>
-          <FeatureItem title="Risk level">
-            <code className="font-mono">Low</code> /{" "}
-            <code className="font-mono">Medium</code> /{" "}
-            <code className="font-mono">High</code> &mdash; the inverse of
-            confidence. Shown as a colored pill for quick scanning.
-          </FeatureItem>
-          <FeatureItem title="Sampling rate">
-            Any whole <code className="font-mono">1&ndash;100%</code> (with
-            1/5/10/25/50/100 presets). Lower rates cut evaluation cost; 100%
-            evaluates every successful response.
-          </FeatureItem>
-          <FeatureItem title="Explanation">
-            One or two sentences from the judge naming the main concern (or
-            confirming the answer looks well-grounded).
-          </FeatureItem>
-        </ul>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Reviewing evaluations
+            Enable Hallucination Detection
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Open{" "}
-            <Link
-              href="/dashboard/hallucination"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              Hallucination Detection
-            </Link>{" "}
-            (admins only). The page shows summary stats &mdash; total evaluated,
-            average confidence, and the low/medium/high risk breakdown &mdash; and
-            a paginated table of recent evaluations. Click any row to open a
-            detail drawer with the full verdict and the captured request and
-            response bodies.
+            An organization administrator can enable Hallucination Detection from
+            the dashboard.
+          </p>
+          <CodeBlock language="text" code={HALLUCINATION_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No changes to your application code are required.
           </p>
         </div>
 
-        <Callout tone="info" title="Platform model, not your keys">
-          The judge always runs on the platform&apos;s own model &mdash; it{" "}
-          <strong>never</strong> uses your connected provider keys or consumes
-          your provider quota. The judge&apos;s own cost is absorbed by the
-          platform and is not added to your request&apos;s{" "}
-          <code className="font-mono">cost_usd</code>.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Make requests as usual
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Continue sending requests normally.
+          </p>
+          <CodeBlock language="typescript" code={HALLUCINATION_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If the request is selected by the configured sampling rate, Axion
+            evaluates the response automatically after it has been returned.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Seeing request & response bodies">
-          The detail drawer shows the prompt and completion only when{" "}
-          <a href="#payload-logging" className="font-medium underline underline-offset-2">
-            payload logging
-          </a>{" "}
-          is enabled for your organization &mdash; the verdict is always stored,
-          but the bodies come from the same capture the Request Logs viewer uses.
-          Enable it under Organization settings to see them (it applies to new
-          calls only).
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Evaluation results
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each evaluation includes:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Result</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Confidence Score
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    A score from 0–100 indicating how factually grounded the
+                    response appears.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Risk Level
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Low, Medium, or High risk of hallucination.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Explanation
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    A short explanation describing why the response received its
+                    score.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Higher confidence scores indicate responses that appear more factually
+            reliable.
+          </p>
+        </div>
 
-        <Callout tone="warning" title="Only successful responses are sampled">
-          Errored, blocked, and disconnected requests are never evaluated. When
-          detection is disabled or a request isn&apos;t selected by sampling, the
-          feature is skipped entirely &mdash; no judge call, nothing stored.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Sampling</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Hallucination Detection evaluates only a configurable percentage of
+            successful responses.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Choose any sampling rate between 1% and 100%.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Common presets include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>1%</li>
+            <li>5%</li>
+            <li>10%</li>
+            <li>25%</li>
+            <li>50%</li>
+            <li>100%</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Lower sampling rates reduce evaluation costs while still providing
+            representative quality insights.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Dashboard</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Hallucination Detection dashboard provides:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Total evaluations</li>
+            <li>Average confidence score</li>
+            <li>Risk distribution</li>
+            <li>Recent evaluations</li>
+            <li>Detailed explanations</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Selecting an evaluation displays the full verdict and, when available,
+            the associated request and response.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request &amp; Response payloads
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If Request &amp; Response Payload Logging is enabled, evaluation
+            details also include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Original prompt</li>
+            <li>AI response</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Otherwise, only the evaluation results are stored.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <CodeBlock language="text" code={HALLUCINATION_FLOW} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The evaluation always happens after the client receives the response,
+            so it never affects request latency.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Platform-managed evaluations
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Hallucination Detection runs using Axion&apos;s own evaluation model.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This means:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Your provider API keys are never used.</li>
+            <li>Your provider quota is never consumed.</li>
+            <li>
+              Evaluation costs are not included in your request&apos;s{" "}
+              <code className="font-mono">cost_usd</code>.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Limitations</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Only successful responses are evaluated.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The following requests are not evaluated:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Failed requests</li>
+            <li>Blocked requests</li>
+            <li>Disconnected requests</li>
+            <li>Requests not selected by the sampling rate</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#payload-logging"
+                className="font-medium underline underline-offset-2"
+              >
+                Request &amp; Response Payload Logging
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>Response Score</li>
+            <li>AI Quality Score (future)</li>
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrails
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="cost-governance"
         title="Cost Governance"
-        description="Cap and monitor your organization's AI spend with a monthly budget. Set a dollar limit, choose what happens when you hit it, and get email alerts as you approach it — all configured in the dashboard, with nothing to add to your request body."
+        description="Control your AI spending with organization-wide monthly budgets. Monitor usage, receive email alerts, and automatically block or reroute requests when your budget is exceeded. No application changes are required."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Budgets are <strong>off by default</strong> and fully opt-in. An admin sets a
-          monthly limit once in the dashboard; from then on the gateway tracks your
-          organization&apos;s spend for the current calendar month and enforces the limit on
-          every call made with your gateway keys. While disabled, requests behave exactly as
-          before, with zero added latency.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Cost Governance is disabled by default.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Once enabled, Axion automatically tracks your organization&apos;s AI
+            spend for the current calendar month and enforces the budget policy
+            you configure.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No application changes are required.
+          </p>
+        </div>
 
-        <Callout tone="info" title="How enforcement decides — before the model runs">
-          The budget check runs <em>before</em> the provider is called, using your{" "}
-          <strong>already-recorded</strong> spend. So the request that <em>tips</em> you over
-          the limit is always allowed (its cost isn&apos;t known until the provider responds)
-          &mdash; it&apos;s the <em>next</em> requests that are blocked or rerouted. Example:
-          budget <code className="font-mono">$100</code>, recorded spend{" "}
-          <code className="font-mono">$99.90</code> &rarr; the request is allowed because
-          you&apos;re still under budget. After it completes, your spend is updated and
-          subsequent requests follow your policy.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Configure a monthly budget
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An organization administrator can configure Cost Governance from the
+            dashboard.
+          </p>
+          <CodeBlock language="text" code={COST_GOVERNANCE_NAV} />
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          The three enforcement policies
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Notify Only">
-            Requests always continue. You still get threshold alert emails &mdash; useful for
-            visibility without ever interrupting traffic.
-          </FeatureItem>
-          <FeatureItem title="Hard Stop">
-            Once over budget, further requests are rejected with{" "}
-            <code className="font-mono">403 budget_exceeded</code> before reaching any
-            provider, so they cost nothing.
-          </FeatureItem>
-          <FeatureItem title="Fallback Model">
-            Once over budget, requests are automatically rerouted to a cheaper model you
-            configure &mdash; so traffic keeps flowing at lower cost instead of being blocked.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Continue sending requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application continues using the gateway normally.
+          </p>
+          <CodeBlock language="typescript" code={COST_GOVERNANCE_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically tracks spend and applies your configured budget
+            policy.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          What your callers see when blocked
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Under <strong>Hard Stop</strong>, an over-budget request returns a standard
-          OpenAI-style error and never reaches the provider:
-        </p>
-        <CodeBlock
-          language="json"
-          code={`HTTP 403
-{ "error": { "message": "Organization monthly budget exceeded.",
-             "type": "budget_exceeded", "code": "budget_exceeded" } }`}
-        />
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Enforcement policies
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Choose how Axion responds after your monthly budget has been
+            exceeded.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Policy</th>
+                  <th className="px-4 py-2 font-medium">Behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Notify Only
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Continue processing requests while sending budget alerts.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Hard Stop
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Reject new requests before they reach the AI provider.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Fallback Model
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Automatically route requests to a lower-cost model.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Fallback Model — safe by design
-        </h3>
-        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-          <li>
-            Pick the fallback from the model list on the Cost Governance page. The gateway
-            only ever reroutes to a provider your organization has{" "}
-            <Link
-              href="/dashboard/provider-keys"
-              className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-            >
-              configured a key
-            </Link>{" "}
-            for &mdash; it never calls a provider you haven&apos;t set up.
-          </li>
-          <li>
-            If the configured fallback isn&apos;t available (no key, or an unknown model),
-            the request is <strong>allowed through</strong> to its original model rather than
-            failed &mdash; budget control never takes your app down.
-          </li>
-          <li>
-            Reroutes are recorded as a <code className="font-mono">fallback_applied</code>{" "}
-            action and shown under <span className="font-medium">Recent alerts &amp; actions</span>.
-          </li>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Budget lifecycle
+          </h3>
+          <CodeBlock language="text" code={COST_GOVERNANCE_LIFECYCLE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The budget check occurs before the provider is called.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Spend alerts
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          When your spend crosses an alert threshold, the gateway emails your{" "}
-          <strong>organization admins</strong>. Each threshold fires{" "}
-          <strong>once per billing period</strong>, so you won&apos;t be spammed &mdash;
-          crossing 80%, then 90%, then 100% sends three emails total for the month.
-        </p>
-        <Callout tone="info" title="Enforcement never depends on email">
-          Alerts are best-effort. If email delivery isn&apos;t configured or fails, budget
-          tracking and enforcement still work exactly the same &mdash; you simply don&apos;t
-          get the notification.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Email alerts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion can notify organization administrators as spending approaches
+            the monthly budget.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Common alert thresholds include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>80%</li>
+            <li>90%</li>
+            <li>100%</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each threshold is triggered only once per billing period to avoid
+            duplicate notifications.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Budget enforcement continues even if email delivery fails.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Budget status &amp; dashboard
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The Cost Governance page shows your monthly budget, current spend, remaining
-          budget, usage percentage, the active enforcement policy, and recent alerts. A
-          summary also appears on your main dashboard. The status reads at a glance:
-        </p>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Healthy">
-            Under 80% of the monthly budget used.
-          </FeatureItem>
-          <FeatureItem title="Near budget limit">
-            80% or more used &mdash; a heads-up before you hit the cap.
-          </FeatureItem>
-          <FeatureItem title="Budget exceeded">
-            Over 100%. A prominent warning shows the amount exceeded, the active policy, and
-            whether requests are currently <strong>Allowed</strong>,{" "}
-            <strong>Blocked</strong>, or <strong>Routed to a fallback model</strong>.
-          </FeatureItem>
-          <FeatureItem title="Raise the limit to recover">
-            Increasing the monthly limit takes effect right away &mdash; if you raise it
-            above your current spend, requests resume immediately under any policy.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Dashboard</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Cost Governance dashboard provides:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Current monthly spend</li>
+            <li>Remaining budget</li>
+            <li>Budget utilization</li>
+            <li>Active enforcement policy</li>
+            <li>Recent alerts and actions</li>
+            <li>Billing history</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A budget summary is also displayed on the main dashboard.
+          </p>
+        </div>
 
-        <Callout tone="info" title="In your request logs">
-          Requests from a budget-enabled org carry budget context for reporting:{" "}
-          <code className="font-mono">budget_limit_usd</code>,{" "}
-          <code className="font-mono">budget_usage_percent</code>,{" "}
-          <code className="font-mono">budget_policy</code>, and{" "}
-          <code className="font-mono">budget_action</code> (one of{" "}
-          <code className="font-mono">none</code>,{" "}
-          <code className="font-mono">alert_sent</code>,{" "}
-          <code className="font-mono">fallback_applied</code>,{" "}
-          <code className="font-mono">request_blocked</code>). Your full request history
-          remains the source of truth for spend reconciliation.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Budget status
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your organization is automatically classified as:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium">Meaning</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Healthy
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Less than 80% of the monthly budget has been used.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Near Budget
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Budget usage has reached the configured warning threshold.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Budget Exceeded
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Monthly budget has been exceeded and the selected policy is
+                    active.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-        <Callout tone="info" title="V1 scope">
-          Budgets are <strong>organization-level</strong> for now. Per-project and per-API-key
-          budgets aren&apos;t available yet.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Hard Stop</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When Hard Stop is enabled, requests exceeding the monthly budget are
+            rejected before reaching the AI provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Example:</p>
+          <CodeBlock language="json" code={COST_GOVERNANCE_ERROR_HARD_STOP} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Because the provider is never called, blocked requests incur no
+            additional AI cost.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Billing history
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The Cost Governance page includes a <span className="font-medium">Billing history</span>{" "}
-          table showing past calendar months: total spend, budget limit, usage percentage,
-          and whether the period ended over budget. Use it to reconcile monthly spend
-          after each period closes.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Fallback Model
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Instead of rejecting requests, Axion can automatically switch to a
+            lower-cost model after the monthly budget has been exceeded.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If the configured fallback model cannot be used, Axion continues with
+            the original request instead of failing it.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This ensures budget controls never reduce application availability.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request Logs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When Cost Governance is enabled, Request Logs include additional
+            budget information, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Budget limit</li>
+            <li>Budget usage</li>
+            <li>Active policy</li>
+            <li>Budget action</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes budget decisions fully auditable.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Billing period
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Budgets are tracked per organization and reset automatically at the
+            start of each calendar month (UTC).
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Historical spending remains available through Billing History.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>AI Cost Insights</li>
+            <li>
+              <Link
+                href="/dashboard/cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Billing History
+              </Link>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="cost-forecast"
-        title="Cost forecast"
-        description="A daily projection of your organization's month-end AI spend — overall and by provider/model — compared against your Cost Governance budget target, with proactive alerts when you're on track to cross a threshold before the month ends."
+        title="Cost Forecast"
+        description="Project your organization's month-end AI spend, compare it against your monthly budget, and receive proactive alerts before projected spending exceeds configured thresholds."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Budgets tell you what you&apos;ve <em>already</em> spent; the forecast
-          tells you where you&apos;re <em>headed</em>. Once a day a background sweep
-          reads your request history, projects your total spend for the current
-          billing month, and stores a snapshot. The result appears on the{" "}
-          <Link
-            href="/dashboard/cost-governance"
-            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-          >
-            Cost Governance
-          </Link>{" "}
-          page as a &ldquo;Spend forecast&rdquo; panel: projected month-end spend,
-          percentage of your budget target, projected overage or headroom, and
-          per-provider and per-model breakdowns. The budget target and alert
-          thresholds are shared with Cost Governance.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Spend Forecast
+          </h3>
+          <CodeBlock language="text" code={COST_FORECAST_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The forecast refreshes once per day.
+          </p>
+        </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            How the projection is calculated
+            What you&apos;ll see
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Two methods are computed from your spend so far this month; the more
-            trustworthy one is shown (the label on the panel tells you which).
+            Each forecast includes:
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FeatureItem title="Run-rate (the floor)">
-              Spend so far ÷ days elapsed, extended across the full month. Simple
-              and dependable &mdash; used when there isn&apos;t enough history for a
-              trend.
-            </FeatureItem>
-            <FeatureItem title="Trend">
-              A regression over your recent daily spend (default trailing 30 days,
-              quiet days counted as $0), extrapolated across the remaining days.
-              Captures ramping or declining usage.
-            </FeatureItem>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Metric</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Projected Spend
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Estimated month-end AI spend
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Budget Usage
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Projected percentage of your monthly budget
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Remaining Budget / Overage
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Expected remaining budget or projected overspend
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Confidence
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Reliability of the forecast
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Provider Breakdown
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Projected spend by provider
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Model Breakdown
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Projected spend by model
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Forecast confidence
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Every forecast includes a confidence level based on available usage
+            history.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Confidence</th>
+                  <th className="px-4 py-2 font-medium">Meaning</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    High
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Sufficient historical data with a reliable trend.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Medium
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Moderate usage history with a reasonable projection.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Low
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Limited historical data. Forecast uses a simple run-rate
+                    estimate.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Confidence helps you understand how much trust to place in the
+            prediction.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How forecasts are calculated
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically chooses the most reliable forecasting method.
+          </p>
+          <div className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-medium text-foreground">Run Rate</p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Projects your month-end spend using your current average daily
+                spend.
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Best for:
+              </p>
+              <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>New organizations</li>
+                <li>Early in the month</li>
+                <li>Limited usage history</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                Trend Analysis
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Uses recent daily spending patterns to project future usage.
+              </p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Best for:
+              </p>
+              <ul className="ml-5 mt-1 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>Established workloads</li>
+                <li>Growing or declining usage</li>
+                <li>Organizations with sufficient historical data</li>
+              </ul>
+            </div>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically selects the most appropriate method for each
+            forecast.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Proactive budget alerts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When a monthly budget is configured, Cost Forecast can notify
+            organization administrators before projected spending exceeds
+            configured thresholds.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Common forecast alert thresholds include:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>80%</li>
+            <li>90%</li>
+            <li>100%</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Forecast alerts are independent of the real-time budget alerts
+            provided by Cost Governance.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Dashboard</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Spend Forecast dashboard helps you answer questions such as:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Are we on track to exceed our budget?</li>
+            <li>Which provider will generate the highest cost?</li>
+            <li>Which models contribute most to projected spend?</li>
+            <li>How much budget is likely to remain at month end?</li>
           </ul>
         </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Confidence
+            Availability
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Every forecast carries a confidence label so you know how much to trust
-            it &mdash; thin history is surfaced honestly rather than presented as
-            precise.
+            Cost Forecast requires historical usage data.
           </p>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <FeatureItem title="High">
-              ≥ 14 days of usage this window and a good regression fit. Uses the
-              trend projection.
-            </FeatureItem>
-            <FeatureItem title="Medium">
-              ≥ 7 days of usage. Uses the trend projection.
-            </FeatureItem>
-            <FeatureItem title="Low">
-              Sparse history (or the first day of the month). Falls back to the
-              run-rate projection.
-            </FeatureItem>
-          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If insufficient usage exists, the dashboard displays an empty state
+            until enough data has been collected to generate a reliable forecast.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Forecasts are updated once per day and should be used for planning
+            rather than real-time spend monitoring.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For current spending, refer to{" "}
+            <a
+              href="#cost-governance"
+              className="font-medium underline underline-offset-2"
+            >
+              Cost Governance
+            </a>
+            .
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Proactive alerts
+            Related documentation
           </h3>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            When your Cost Governance budget is enabled, the sweep also warns you{" "}
-            <em>before</em> you overspend. The first time you&apos;re projected to
-            cross one of your budget&apos;s alert thresholds (e.g. 80% / 90% / 100%)
-            this month, org admins get an email and a{" "}
-            <code className="font-mono">forecast_alert</code> entry is added to the
-            &ldquo;Recent alerts &amp; actions&rdquo; list on the Cost Governance
-            page. Each threshold alerts at most once per billing period, separate from
-            the actual-spend alerts your budget already sends.
-          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>AI Cost Insights</li>
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <Link
+                href="/dashboard/cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Billing History
+              </Link>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
         </div>
-
-        <Callout tone="info" title="What you need for a forecast">
-          The forecast needs some request history in the current month to project
-          from &mdash; a brand-new month or org shows nothing until usage
-          accumulates, and the panel shows an empty state until the first daily
-          snapshot exists. Target comparison (percentage, overage, cross-date, and
-          proactive alerts) requires a Cost Governance budget to be configured.
-          Without a budget, the spend projection is still shown, just without target
-          context.
-        </Callout>
-
-        <Callout tone="warning" title="Updated once a day">
-          The forecast is a projection, not live spend, and refreshes on a daily
-          schedule &mdash; the spend-to-date it&apos;s based on can be up to a day
-          old. For your authoritative current spend, use the Cost Governance budget
-          status. Forecasting is enabled by your gateway operator; if no forecast
-          appears, the daily sweep may not be turned on for your deployment.
-        </Callout>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="cost-anomaly"
-        title="Cost anomaly detection"
-        description="A daily check that flags days when your AI spend spikes far above normal — for example a typical $18/day organization that suddenly spends $420 (23× normal). It catches runaway loops, leaked keys, and bad deploys long before a monthly budget would notice."
+        title="Cost Anomaly Detection"
+        description="Detect unexpected spikes in AI spending before they become expensive incidents. Cost Anomaly Detection automatically identifies abnormal daily spend and alerts your team about potential runaway loops, leaked API keys, or faulty deployments."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Budgets watch your monthly total and the forecast predicts where the
-          month is headed &mdash; but neither reacts to a sudden one-day jump.
-          Anomaly detection fills that gap. Once a day a background sweep compares{" "}
-          <strong>yesterday&apos;s</strong> spend against your{" "}
-          <strong>typical daily spend</strong>, and when the day is a configured
-          multiple above normal it records an anomaly and emails your organization
-          admins: &ldquo;AI spending increased 23× compared to normal.&rdquo;
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Cost Anomaly Detection is disabled by default.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When enabled, Axion analyzes your daily AI spending once per day and
+            automatically detects unusual increases compared to your historical
+            usage.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No application changes are required.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Independent of your budget">
-          Anomaly detection works whether or not you&apos;ve set a monthly budget.
-          It&apos;s configured on the same{" "}
-          <Link
-            href="/dashboard/cost-governance"
-            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-          >
-            Cost Governance
-          </Link>{" "}
-          page but has its own toggle &mdash; useful even for teams that don&apos;t
-          want a hard spend cap.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Enable Cost Anomaly Detection
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An organization administrator can configure anomaly detection from the
+            dashboard.
+          </p>
+          <CodeBlock language="text" code={COST_ANOMALY_NAV} />
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          How a spike is detected
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The sweep evaluates the <strong>previous complete day</strong> (a full 24
-          hours, UTC), so there are no noisy half-day readings. It compares that
-          day to a baseline and flags it when the ratio clears your threshold.
-        </p>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Typical daily spend (baseline)">
-            The average of your daily spend over the trailing 30 days, with quiet
-            days counted as $0. This is your &ldquo;normal.&rdquo;
-          </FeatureItem>
-          <FeatureItem title="Increase (the ratio)">
-            Yesterday&apos;s spend ÷ the baseline. A day is flagged when this is at
-            least your <strong>threshold multiplier</strong> (default{" "}
-            <code className="font-mono">3×</code>).
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How anomaly detection works
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Once per day, Axion compares yesterday&apos;s total AI spend with your
+            normal daily spending.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If spending exceeds your configured threshold, an anomaly is recorded
+            and administrators are notified.
+          </p>
+          <CodeBlock language="text" code={COST_ANOMALY_FLOW} />
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Settings you control
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <FeatureItem title="Enable detection">
-            A single toggle on the Cost Governance page&apos;s{" "}
-            <span className="font-medium">Anomaly detection</span> section. Off by
-            default.
-          </FeatureItem>
-          <FeatureItem title="Alert threshold (× average)">
-            How many times above normal counts as an anomaly. Lower is more
-            sensitive; the default <code className="font-mono">3×</code> catches
-            real spikes without noise.
-          </FeatureItem>
-          <FeatureItem title="Minimum daily spend">
-            An absolute floor (default <code className="font-mono">$1</code>). Days
-            below it are never flagged, so a jump from $0.01 to $0.10 won&apos;t
-            alert.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Detection settings
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Setting</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Alert Threshold
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    The multiplier above your normal daily spend required to
+                    trigger an alert (default: 3×).
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Minimum Daily Spend
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Ignore unusually small spending changes below a configured
+                    amount (default: $1).
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            These settings help reduce false positives while still detecting
+            meaningful spending spikes.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Built-in noise control">
-          Beyond the minimum-spend floor, detection also waits until you have{" "}
-          <strong>at least 7 days of usage</strong> before flagging anything &mdash;
-          so a brand-new or sporadic organization won&apos;t get false alarms while
-          its baseline is still forming.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Built-in noise reduction
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            To improve accuracy, Axion automatically:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Uses the previous complete day for analysis.</li>
+            <li>
+              Requires at least 7 days of historical usage before detecting
+              anomalies.
+            </li>
+            <li>Ignores very small spending amounts.</li>
+            <li>Generates at most one alert per day.</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This prevents alerts caused by normal day-to-day fluctuations.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Where anomalies appear
-        </h3>
-        <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-          <li>
-            A <span className="font-medium">Detected anomalies</span> feed in the{" "}
-            <span className="font-medium">Anomaly detection</span> section of the
-            Cost Governance page &mdash; each row shows the day, its spend, your
-            typical daily spend, and the increase (e.g.{" "}
-            <span className="font-medium">23× normal</span>).
-          </li>
-          <li>
-            A compact alert on your <span className="font-medium">main dashboard</span>{" "}
-            surfacing the most recent spike, so you notice it without digging.
-          </li>
-          <li>
-            An <code className="font-mono">anomaly_detected</code> entry under{" "}
-            <span className="font-medium">Recent alerts &amp; actions</span>, plus an
-            email to your organization admins.
-          </li>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Dashboard</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Detected anomalies appear in:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Cost Governance → Anomaly Detection</li>
+            <li>Dashboard alerts</li>
+            <li>Recent Alerts &amp; Actions</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each anomaly includes:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Date</li>
+            <li>Daily spend</li>
+            <li>Typical daily spend</li>
+            <li>Increase multiplier (for example, 23× normal)</li>
+          </ul>
+        </div>
 
-        <Callout tone="info" title="One alert per spike">
-          Each day can produce at most one anomaly. If the daily check runs more
-          than once for the same day, it won&apos;t create duplicate records or send
-          duplicate emails &mdash; you get exactly one notification per spike.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Notifications
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When an anomaly is detected, Axion notifies organization
+            administrators by email.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each spending spike generates only one notification, even if anomaly
+            detection runs multiple times for the same day.
+          </p>
+        </div>
 
-        <Callout tone="warning" title="Runs once a day">
-          Detection is a daily background check on the previous complete day, not a
-          live monitor &mdash; a spike is reported the following day, not in real
-          time. Email alerts are best-effort and require your operator to have email
-          configured; detection is enabled by your gateway operator, so if nothing
-          appears the daily sweep may not be turned on for your deployment.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Budget independence
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Cost Anomaly Detection works independently of Cost Governance.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You can use it:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>With a monthly budget</li>
+            <li>Without a monthly budget</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This makes it useful for teams that want visibility into unusual
+            spending without enforcing spending limits.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When to use each feature
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Feature</th>
+                  <th className="px-4 py-2 font-medium">Purpose</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Cost Governance
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Control monthly spending with budgets and enforcement policies.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Cost Forecast
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Predict month-end spending based on current usage trends.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Cost Anomaly Detection
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Detect unexpected daily spending spikes.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Together, these features provide both proactive planning and rapid
+            detection of unusual spending.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-forecast"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Forecast
+              </a>
+            </li>
+            <li>AI Cost Insights</li>
+            <li>
+              <Link
+                href="/dashboard/cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Billing History
+              </Link>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="what-if"
-        title="What-if calculator"
-        description="Estimate how much you'd save by moving a feature's traffic to a cheaper model — for example, 'if all chat traffic on GPT-5 had run on GPT-4.1 Mini, how much would we have saved this month?' It reprices your real request history against another model, without touching live traffic."
+        title="What-If Calculator"
+        description="Estimate how much you could save by switching a feature to a different AI model. Using your historical request data, Axion simulates what the same traffic would have cost on another model—without changing your live application."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Budgets, forecasts, and anomaly detection tell you about the spend you{" "}
-          <em>have</em>. The what-if calculator helps you decide what to change: it
-          takes a slice of your past requests &mdash; one feature running on one
-          model over a time range &mdash; and reprices it at a different model&apos;s
-          rates. You see what you actually paid next to what it would have cost, so a
-          model swap becomes a number instead of a guess. It lives as the{" "}
-          <Link
-            href="/dashboard/cost-governance"
-            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-          >
-            Cost Governance
-          </Link>{" "}
-          page&apos;s <span className="font-medium">What-if calculator</span> tab.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The What-If Calculator is a read-only simulation.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">It:</p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Uses historical request data</li>
+            <li>Never changes routing</li>
+            <li>Never affects live traffic</li>
+            <li>Never adds latency</li>
+            <li>Requires no application changes</li>
+          </ul>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          What you choose
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="Time range">
-            The window to simulate &mdash; last 7 / 30 / 90 days, or this month
-            (month-to-date, UTC).
-          </FeatureItem>
-          <FeatureItem title="Feature">
-            Which feature&apos;s traffic to simulate. The list is built from the{" "}
-            <code className="font-mono">feature</code> tags on your logged requests.
-          </FeatureItem>
-          <FeatureItem title="Current model">
-            The model that actually served that feature. Only models that really ran
-            for the chosen feature are offered.
-          </FeatureItem>
-          <FeatureItem title="Switch to">
-            The model to reprice against &mdash; any model in the catalog.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Tag your requests
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            To group traffic by feature, include a{" "}
+            <code className="font-mono">metadata.feature</code> tag in your
+            requests.
+          </p>
+          <CodeBlock language="typescript" code={WHAT_IF_TAG_REQUEST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Requests without a feature tag can&apos;t be grouped for simulation.
+          </p>
+        </div>
 
-        <h3 className="mt-2 text-sm font-semibold text-foreground">
-          Reading the result
-        </h3>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <FeatureItem title="Actual (baseline)">
-            What you actually paid for that slice &mdash; the sum of recorded costs.
-          </FeatureItem>
-          <FeatureItem title="Projected on target">
-            What the same traffic would have cost at the target model&apos;s rates.
-          </FeatureItem>
-          <FeatureItem title="Estimated savings">
-            Baseline minus projected. If the target is more expensive it flips to{" "}
-            <span className="font-medium">extra cost</span> rather than hiding it.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Run a simulation
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Open the What-If Calculator in the dashboard.
+          </p>
+          <CodeBlock language="text" code={WHAT_IF_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Select:</p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Time range</li>
+            <li>Feature</li>
+            <li>Current model</li>
+            <li>Target model</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically calculates the projected cost.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Needs feature-tagged traffic">
-          The calculator groups by the <code className="font-mono">feature</code> tag
-          you attach via request <code className="font-mono">metadata</code> (e.g.{" "}
-          <code className="font-mono">{`metadata: { feature: "chat" }`}</code>).
-          Requests without a feature tag won&apos;t show up in the picker &mdash; see{" "}
-          <Link
-            href="#metadata"
-            className="font-medium text-black underline underline-offset-4 dark:text-zinc-50"
-          >
-            Metadata &amp; tags
-          </Link>
-          . Only successful requests are counted; a target model with no pricing
-          can&apos;t be simulated.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Simulation results
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each simulation shows:
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Metric</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Actual Cost
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    What you actually paid.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Projected Cost
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    What the same requests would have cost on another model.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Estimated Savings
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Difference between actual and projected cost.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Savings (%)
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Percentage reduction in spending.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If the target model is more expensive, Axion reports the additional
+            projected cost instead of savings.
+          </p>
+        </div>
 
-        <Callout tone="warning" title="A directional estimate, not a quote">
-          The simulation reuses the token counts from your original requests.
-          Different models tokenize text differently, vary in how much they output,
-          cache differently, and reasoning models spend hidden reasoning tokens &mdash;
-          so treat the figure as a well-grounded estimate, not an exact bill. For
-          reasoning-model sources (o-series / GPT-5) the projected cost is slightly
-          overstated, so your real savings are likely a little higher than shown.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <CodeBlock language="text" code={WHAT_IF_FLOW} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The simulation never sends requests to an AI provider.
+          </p>
+        </div>
 
-        <Callout tone="info" title="Read-only and admin-only">
-          The calculator only reads historical logs &mdash; it never changes routing,
-          adds latency, or affects live requests. Like the rest of Cost Governance,
-          it&apos;s available to organization admins.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Accuracy</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The What-If Calculator provides a realistic estimate based on your
+            historical usage.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The calculation reuses the recorded token counts from your original
+            requests and applies the selected model&apos;s pricing.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Actual costs may differ because models vary in:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Tokenization</li>
+            <li>Response length</li>
+            <li>Prompt caching</li>
+            <li>Reasoning token usage</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Treat the results as a planning tool rather than an exact invoice.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Requirements
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The What-If Calculator requires:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Historical Request Logs</li>
+            <li>Feature-tagged requests (metadata.feature)</li>
+            <li>Pricing information for the selected target model</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Only successful requests are included in simulations.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Read-only</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The What-If Calculator never:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Changes routing</li>
+            <li>Modifies Feature Routing Policies</li>
+            <li>Sends requests to AI providers</li>
+            <li>Affects production traffic</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            It only analyzes historical request data.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Metadata
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-forecast"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Forecast
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="vision"
         title="Vision"
-        description="Pass image_url parts as you would with OpenAI directly. Base64 data URLs work too."
+        description="Analyze images using vision-capable AI models through the OpenAI SDK. Axion supports both remote image URLs and Base64-encoded images without changing your application code."
       >
-        <Callout tone="warning" title="Body size cap: 25 MB">
-          The proxy accepts request bodies up to 25 MB to fit base64-encoded
-          images. If you&apos;re sending several large images in one call,
-          send remote URLs instead of inlining the bytes.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported image formats
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Vision requests support:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Remote image URLs</li>
+            <li>Base64-encoded data URLs</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use any vision-capable model, such as GPT-4o or Claude Sonnet.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Encode a local image
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Convert a local image to a Base64 data URL.
+          </p>
+          <CodeBlock language="typescript" code={VISION_ENCODE_IMAGE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Analyze an image
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Include an <code className="font-mono">image_url</code> content block
+            alongside your prompt.
+          </p>
+          <CodeBlock language="typescript" code={VISION_ANALYZE_IMAGE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application uses the same OpenAI request format regardless of
+            which provider serves the request.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported inputs
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Input</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Remote image URLs
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Base64 data URLs
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request size limit
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Vision requests support request bodies up to 25 MB.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            For large images or multiple images, prefer remote URLs instead of
+            embedding Base64 data to reduce request size and improve
+            performance.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="tools"
-        title="Tool calling"
-        description="Function/tool calling on OpenAI routes passes your tools array and the model's tool_calls response through unchanged. On Anthropic routes, tools are translated to the Messages API schema (OpenAI tools[].function → Anthropic input_schema) and tool_calls are translated back."
+        title="Tool Calling"
+        description="Enable AI models to call your application functions using the OpenAI SDK. Axion automatically translates tool definitions and tool calls across supported providers, so the same code works with both OpenAI and Anthropic."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          When the model returns <code className="font-mono">tool_calls</code>,
-          run your function locally and continue the conversation with a{" "}
-          <code className="font-mono">tool</code> role message containing the
-          result.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <ol className="ml-5 list-decimal space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Define your tools.</li>
+            <li>Send them with your request.</li>
+            <li>The model decides when to call a tool.</li>
+            <li>Execute the function in your application.</li>
+            <li>Send the tool result back to continue the conversation.</li>
+          </ol>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Define a tool
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Create a tool using the standard OpenAI function calling format.
+          </p>
+          <CodeBlock language="typescript" code={TOOLS_DEFINE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Send the request
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Pass the tools with your request.
+          </p>
+          <CodeBlock language="typescript" code={TOOLS_SEND_REQUEST} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Handle tool calls
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When the model requests a tool, execute it in your application and
+            continue the conversation.
+          </p>
+          <CodeBlock language="typescript" code={TOOLS_HANDLE_CALLS} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider compatibility
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically handles provider differences.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Tools are forwarded unchanged.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI tool definitions are translated to the Anthropic
+                    Messages API and tool results are translated back into the
+                    OpenAI format.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application always works with the OpenAI SDK.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request flow
+          </h3>
+          <CodeBlock language="text" code={TOOLS_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Best practices
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Keep tool names descriptive and stable.</li>
+            <li>Use JSON Schema to validate tool arguments.</li>
+            <li>Execute tool calls in your application—not inside Axion.</li>
+            <li>Return structured data whenever possible.</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+            <li>MCP</li>
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="structured"
-        title="Structured outputs & JSON mode"
-        description="response_format and parse() helpers (including zodResponseFormat) pass through unchanged."
+        title="Structured Outputs & JSON Mode"
+        description="Generate reliable, structured responses using JSON mode, JSON Schema, or the OpenAI SDK's parse() helpers. Axion forwards structured output requests unchanged and automatically translates them for supported providers, so your application code stays the same."
       >
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          <code className="font-mono">message.parsed</code> is fully typed from
-          your Zod schema. Plain JSON mode (
-          <code className="font-mono">response_format: &#123; type: &quot;json_object&quot; &#125;</code>
-          ), tool-augmented JSON, and the full structured-outputs schema flow
-          all work the same way they do against OpenAI directly.
-        </p>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported formats
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion supports all standard OpenAI structured output features,
+            including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>JSON Mode (response_format)</li>
+            <li>JSON Schema</li>
+            <li>
+              <code className="font-mono">chat.completions.parse()</code>
+            </li>
+            <li>
+              <code className="font-mono">zodResponseFormat()</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application continues using the official OpenAI SDK.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Define a schema
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Create a Zod schema describing the response you expect.
+          </p>
+          <CodeBlock language="typescript" code={STRUCTURED_DEFINE_SCHEMA} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Generate structured output
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the OpenAI SDK&apos;s <code className="font-mono">parse()</code>{" "}
+            helper exactly as you would with OpenAI.
+          </p>
+          <CodeBlock language="typescript" code={STRUCTURED_GENERATE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The returned object is fully typed from your Zod schema.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported features
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Feature</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    JSON Mode (response_format)
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    JSON Schema
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    chat.completions.parse()
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    zodResponseFormat()
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Typed message.parsed
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider compatibility
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion automatically handles provider differences.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Behavior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Structured output requests are forwarded unchanged.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Structured output requests are translated automatically while
+                    preserving the OpenAI SDK experience.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application continues using the OpenAI SDK regardless of which
+            provider serves the request.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Request flow
+          </h3>
+          <CodeBlock language="text" code={STRUCTURED_FLOW} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Best practices
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Prefer Zod schemas for end-to-end type safety.</li>
+            <li>
+              Use JSON Schema when sharing schemas across languages or services.
+            </li>
+            <li>
+              Keep schemas focused and validate only the fields your application
+              needs.
+            </li>
+            <li>
+              Use <code className="font-mono">parse()</code> whenever possible
+              to avoid manual JSON parsing.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+            <li>
+              <a
+                href="#tools"
+                className="font-medium underline underline-offset-2"
+              >
+                Tool Calling
+              </a>
+            </li>
+            <li>
+              <a
+                href="#vision"
+                className="font-medium underline underline-offset-2"
+              >
+                Vision
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="responses"
         title="Responses API"
-        description="Axion also fronts OpenAI's Responses API at POST /v1/responses. Use the same client — call openai.responses.create() instead of chat.completions.create(). This route is OpenAI-only: it's a pure passthrough with no translation, so your Responses SDK sees OpenAI's native shape unchanged."
+        description="Use OpenAI's Responses API through Axion with the same OpenAI SDK and request format. Axion proxies the Responses API unchanged, adding request logging, cost tracking, retries, guardrails, and observability without modifying your application code."
       >
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Streaming
+            Default behavior
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Set <code className="font-mono">stream: true</code> and iterate the
-            typed event stream. Axion forwards OpenAI&apos;s SSE bytes
-            verbatim, so first-token latency matches calling OpenAI directly.
+            The Responses API is OpenAI-only.
           </p>
-          <CodeBlock language="typescript" code={RESPONSES_STREAM_TS} />
-          <Callout tone="info" title="Usage is captured without a flag">
-            Unlike <code className="font-mono">chat/completions</code> &mdash;
-            where the gateway injects{" "}
-            <code className="font-mono">stream_options.include_usage</code>{" "}
-            &mdash; the Responses API always reports token usage on the
-            terminal <code className="font-mono">response.completed</code>{" "}
-            event. Axion reads it from there to write the log row; you
-            don&apos;t set anything.
-          </Callout>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion forwards requests and responses without translation, preserving
+            the native OpenAI Responses API experience.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the same gateway URL and API key as Chat Completions.
+          </p>
         </div>
-
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="OpenAI models only">
-            A <code className="font-mono">claude-*</code> model (or any
-            non-OpenAI route) returns{" "}
-            <code className="font-mono">400 unsupported_provider</code> before
-            any upstream call &mdash; only OpenAI has a Responses API. Force
-            the route for a custom name with an{" "}
-            <code className="font-mono">openai/</code> prefix.
-          </FeatureItem>
-          <FeatureItem title="Native metadata">
-            The Responses API supports{" "}
-            <code className="font-mono">metadata</code> natively, so your tags
-            are forwarded to OpenAI <em>and</em> stored on the request log row.
-            Same 16-key / 64-char / 512-char limits as{" "}
-            <a href="#metadata" className="font-medium underline underline-offset-2">
-              chat metadata
-            </a>
-            .
-          </FeatureItem>
-          <FeatureItem title="Same logging & cost">
-            Each call writes a <code className="font-mono">request_logs</code>{" "}
-            row with <code className="font-mono">input_tokens</code>,{" "}
-            <code className="font-mono">output_tokens</code>,{" "}
-            <code className="font-mono">cached_input_tokens</code>,{" "}
-            <code className="font-mono">reasoning_tokens</code>, and{" "}
-            <code className="font-mono">cost_usd</code> &mdash; identical
-            pricing table to chat completions.
-          </FeatureItem>
-          <FeatureItem title="Same operational guarantees">
-            Bring-your-own OpenAI key, a configurable upstream timeout
-            (5-minute default; <code className="font-mono">timeout.perAttemptMs</code>{" "}
-            / <code className="font-mono">totalMs</code>), automatic 429/5xx
-            retries, and forwarded{" "}
-            <code className="font-mono">x-gateway-request-id</code>,{" "}
-            <code className="font-mono">x-request-id</code> /{" "}
-            <code className="font-mono">x-ratelimit-*</code> headers &mdash;
-            all work as on the chat route. There is{" "}
-            <strong>no provider fallback chain</strong> on this route (single
-            upstream attempt only).
-          </FeatureItem>
-        </ul>
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
-            Retrieve, cancel, and delete
+            Create a response
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Stateful Responses sub-resources are supported for polling background
-            jobs and managing stored responses:
+            Store an OpenAI provider key, then call{" "}
+            <code className="font-mono">responses.create()</code>.
           </p>
-          <ul className="ml-5 list-disc text-sm text-zinc-700 marker:text-zinc-400 dark:text-zinc-300">
-            <li>
-              <code className="font-mono">GET /v1/responses/&#123;id&#125;</code>{" "}
-              — retrieve or poll (supports{" "}
-              <code className="font-mono">?stream=true&amp;starting_after=N</code>)
-            </li>
-            <li>
-              <code className="font-mono">POST /v1/responses/&#123;id&#125;/cancel</code>{" "}
-              — cancel a background response
-            </li>
-            <li>
-              <code className="font-mono">DELETE /v1/responses/&#123;id&#125;</code>{" "}
-              — delete a stored response
-            </li>
-          </ul>
-          <Callout tone="warning" title="Background mode billing">
-            Sub-resource calls (retrieve, cancel, delete) log zero tokens and no
-            cost. For <code className="font-mono">background: true</code> creates,
-            usage may not be captured on the initial create when OpenAI returns{" "}
-            <code className="font-mono">queued</code> — poll until completion to
-            see full usage on a retrieve.
-          </Callout>
-          <Callout tone="info" title="Guardrails">
-            Organization guardrails apply to{" "}
-            <code className="font-mono">POST /v1/responses</code> creates, not to
-            retrieve/cancel/delete sub-resources (they carry no user prompt).
-          </Callout>
+          <CodeBlock language="typescript" code={RESPONSES_CREATE} />
         </div>
 
-        <Callout tone="info">
-          The gateway-only{" "}
-          <code className="font-mono">provider_options</code> envelope is
-          stripped before forwarding; every other field on the body is the
-          Responses API&apos;s own schema and passes through untouched. An
-          OpenAI key must be stored under{" "}
-          <Link
-            href="/dashboard/provider-keys"
-            className="font-medium underline underline-offset-2"
-          >
-            Provider Keys
-          </Link>{" "}
-          or the call returns{" "}
-          <code className="font-mono">400 missing_provider_key</code>.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Streaming</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Enable streaming with <code className="font-mono">stream: true</code>
+            .
+          </p>
+          <CodeBlock language="typescript" code={RESPONSES_STREAM_TS} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Streaming behaves exactly as it does when calling OpenAI directly.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported operations
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion supports the complete Responses API lifecycle.
+          </p>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Operation</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Create Response
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Streaming
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Retrieve Response
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Cancel Response
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Delete Response
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Background Responses
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What Axion adds
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            While the request and response format remain unchanged, Axion
+            automatically provides:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request logging</li>
+            <li>Cost calculation</li>
+            <li>Token usage tracking</li>
+            <li>Guardrails</li>
+            <li>Automatic retries</li>
+            <li>Configurable timeouts</li>
+            <li>Request IDs</li>
+            <li>Rate-limit visibility</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No additional SDK changes are required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Background responses
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Background responses can be retrieved using the standard Responses
+            API endpoints.
+          </p>
+          <CodeBlock language="text" code={RESPONSES_BACKGROUND_ENDPOINTS} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Background management operations do not consume additional model
+            tokens.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider support
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ❌
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Responses API currently supports OpenAI models only.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Requests using non-OpenAI models return an{" "}
+            <code className="font-mono">unsupported_provider</code> error before
+            any provider request is made.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Operational behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Responses API requests inherit the same platform capabilities as Chat
+            Completions, including:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request Logs</li>
+            <li>Cost Calculation</li>
+            <li>Guardrails</li>
+            <li>Retry</li>
+            <li>Timeout</li>
+            <li>Request IDs</li>
+            <li>Rate-limit headers</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Provider fallback is not supported because the Responses API currently
+            has a single upstream provider.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Metadata</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Responses API supports metadata natively.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Metadata is:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Forwarded to OpenAI</li>
+            <li>Stored in Request Logs</li>
+            <li>Available for analytics and filtering</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The same metadata limits apply as Chat Completions.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#first-chat"
+                className="font-medium underline underline-offset-2"
+              >
+                Chat Completions
+              </a>
+            </li>
+            <li>
+              <a
+                href="#streaming"
+                className="font-medium underline underline-offset-2"
+              >
+                Streaming Responses
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-calculation"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Calculation
+              </a>
+            </li>
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrails
+              </a>
+            </li>
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Metadata
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="models"
-        title="List models"
-        description="GET /v1/models lets you call openai.models.list() against the gateway. It forwards your organization's OpenAI key to OpenAI's live model list and returns the response verbatim — a handy way to confirm a stored key still works."
+        title="List Models"
+        description="Retrieve the list of models available to your organization's OpenAI provider key. Axion proxies the OpenAI Models API unchanged, making it easy to verify your provider key and discover available models."
       >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="OpenAI only">
-            Only OpenAI exposes a native{" "}
-            <code className="font-mono">/v1/models</code> endpoint, so this
-            route always uses your OpenAI key. There is no Anthropic
-            equivalent through the gateway.
-          </FeatureItem>
-          <FeatureItem title="Not logged">
-            A models call is a control-plane read with no tokens, model, or
-            cost &mdash; so it does <em>not</em> write a{" "}
-            <code className="font-mono">request_logs</code> row. It won&apos;t
-            appear in your request history.
-          </FeatureItem>
-          <FeatureItem title="Live key check">
-            The list reflects exactly what your stored OpenAI key can access.
-            A revoked or wrong key surfaces as OpenAI&apos;s own{" "}
-            <code className="font-mono">401</code>, forwarded verbatim &mdash;
-            so this is the cheapest way to validate a provider key.
-          </FeatureItem>
-          <FeatureItem title="List only">
-            Only <code className="font-mono">GET /v1/models</code> (list) is
-            proxied. Retrieving a single model by id
-            (<code className="font-mono">/v1/models/&#123;id&#125;</code>) is
-            not routed yet and returns 501.
-          </FeatureItem>
-        </ul>
-        <Callout tone="info">
-          Requires an OpenAI key under{" "}
-          <Link
-            href="/dashboard/provider-keys"
-            className="font-medium underline underline-offset-2"
-          >
-            Provider Keys
-          </Link>
-          ; without one the gateway returns{" "}
-          <code className="font-mono">400 missing_provider_key</code>. This is a
-          body-less route, so the timeout is the fixed 5-minute default (not
-          caller-configurable here); the same{" "}
-          <code className="font-mono">x-gateway-request-id</code>, forwarded{" "}
-          <code className="font-mono">x-request-id</code> /{" "}
-          <code className="font-mono">x-ratelimit-*</code> headers apply as on
-          the chat route.
-        </Callout>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Default behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The Models API is OpenAI-only.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion forwards your stored OpenAI provider key to OpenAI and returns
+            the response unchanged.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            No application changes are required.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            List available models
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Store an OpenAI provider key, then call{" "}
+            <code className="font-mono">models.list()</code>.
+          </p>
+          <CodeBlock language="typescript" code={MODELS_LIST} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A successful response confirms that your OpenAI provider key is
+            valid and returns the models available to that account.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported operations
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Operation</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    List Models (GET /v1/models)
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Retrieve Model (GET /v1/models/&#123;id&#125;)
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ❌
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Only model listing is currently supported.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider support
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Provider</th>
+                  <th className="px-4 py-2 font-medium">Supported</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    OpenAI
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Anthropic
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ❌
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The endpoint always uses your organization&apos;s stored OpenAI
+            provider key.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Operational behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Unlike inference requests, model listing:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Does not invoke an AI model</li>
+            <li>Does not consume tokens</li>
+            <li>Does not generate AI costs</li>
+            <li>Does not create a Request Log</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This endpoint is intended for provider discovery and key validation.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Key validation
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">models.list()</code> is the simplest way
+            to verify that your stored OpenAI provider key is working correctly.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If the key is invalid, revoked, or lacks access, Axion forwards the
+            original OpenAI error unchanged.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Response behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion returns the OpenAI Models API response without modification.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This means your application receives the same response format as
+            calling OpenAI directly.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <Link
+                href="/dashboard/provider-keys"
+                className="font-medium underline underline-offset-2"
+              >
+                Provider Keys
+              </Link>
+            </li>
+            <li>
+              <a
+                href="#request-id"
+                className="font-medium underline underline-offset-2"
+              >
+                Request IDs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Metadata
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="endpoints"
         title="Endpoints"
-        description="A single chat/completions route fronts every provider — pick OpenAI or Anthropic via the model name. Anything not listed as available returns 501 from the gateway."
+        description="Axion exposes OpenAI-compatible endpoints through a single gateway. Use the official OpenAI SDK by pointing it to your Axion base URL—no SDK changes required."
       >
-        <div className="flex flex-col gap-2">
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/chat/completions"
-            status="supported"
-            note="OpenAI + Anthropic, streaming + non-streaming"
-          />
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/responses"
-            status="supported"
-            note="OpenAI only, streaming + non-streaming"
-          />
-          <EndpointRow
-            method="GET"
-            path="/openai/v1/responses/:id"
-            status="supported"
-            note="Retrieve or poll; ?stream=true supported"
-          />
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/responses/:id/cancel"
-            status="supported"
-            note="Cancel a background response"
-          />
-          <EndpointRow
-            method="DELETE"
-            path="/openai/v1/responses/:id"
-            status="supported"
-            note="Delete a stored response"
-          />
-          <EndpointRow
-            method="GET"
-            path="/health"
-            status="supported"
-            note="liveness + DB connectivity check"
-          />
-          <EndpointRow
-            method="GET"
-            path="/me"
-            status="supported"
-            note="auth context for the current key/session"
-          />
-          <EndpointRow
-            method="GET"
-            path="/openai/v1/models"
-            status="supported"
-            note="OpenAI only, lists models the stored key can access"
-          />
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/embeddings"
-            status="planned"
-          />
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/audio/*"
-            status="planned"
-          />
-          <EndpointRow
-            method="POST"
-            path="/openai/v1/images/*"
-            status="planned"
-          />
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Base URL</h3>
+          <CodeBlock language="text" code={ENDPOINTS_BASE_URL} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Authenticate every request using your Gateway API key.
+          </p>
+          <CodeBlock language="text" code={ENDPOINTS_AUTH_HEADER} />
         </div>
-        <Callout tone="info">
-          The proxy also accepts a Clerk dashboard session as an auth
-          fallback. Most callers should only use{" "}
-          <code className="font-mono">ag_live_&hellip;</code> bearer tokens
-          &mdash; the session fallback exists for dashboard-side debugging
-          and is not part of the public contract.
-        </Callout>
-        <Callout tone="info" title="Control-plane endpoints have a 15s timeout">
-          The lightweight control-plane routes &mdash;{" "}
-          <code className="font-mono">/health</code>,{" "}
-          <code className="font-mono">/me</code>,{" "}
-          <code className="font-mono">/provider-keys</code>, and{" "}
-          <code className="font-mono">/api-keys</code> &mdash; are bounded by a
-          15s server-side handler timeout; a stalled database round-trip is
-          aborted and returns{" "}
-          <a href="#errors" className="font-medium underline underline-offset-2">
-            503
-          </a>
-          . The <code className="font-mono">/openai</code> proxy routes are
-          exempt &mdash; they use the configurable{" "}
-          <a href="#reliability" className="font-medium underline underline-offset-2">
-            timeout
-          </a>{" "}
-          field instead, so slow streaming and reasoning calls are never cut
-          off by this limit.
-        </Callout>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Supported endpoints
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Method</th>
+                  <th className="px-4 py-2 font-medium">Endpoint</th>
+                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium">Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /chat/completions
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI &amp; Anthropic
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /responses
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI only
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    GET
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /responses/&#123;id&#125;
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Retrieve or poll background responses
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /responses/&#123;id&#125;/cancel
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Cancel a background response
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    DELETE
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /responses/&#123;id&#125;
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Delete a stored response
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    GET
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /models
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    OpenAI only
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    GET
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /health
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Health check
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    GET
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /me
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Current authentication context
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /embeddings
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    🚧 Coming Soon
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400" />
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /images/*
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    🚧 Coming Soon
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400" />
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    POST
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    /audio/*
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    🚧 Coming Soon
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400" />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Provider support
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Endpoint</th>
+                  <th className="px-4 py-2 font-medium">OpenAI</th>
+                  <th className="px-4 py-2 font-medium">Anthropic</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Chat Completions
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Responses API
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ❌
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Models API
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ✅
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    ❌
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Authentication
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use a Gateway API key for all production requests.
+          </p>
+          <CodeBlock language="text" code={ENDPOINTS_AUTH_HEADER} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Dashboard sessions are supported only for internal dashboard
+            functionality and should not be used by external applications.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Timeout behavior
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            AI inference endpoints use Axion&apos;s configurable timeout system.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Chat Completions</li>
+            <li>Responses API</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Control-plane endpoints (<code className="font-mono">/health</code>{" "}
+            and <code className="font-mono">/me</code>) use a fixed 15-second
+            server-side timeout.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Unsupported endpoints
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Endpoints that are not yet implemented return:
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">HTTP 501 Not Implemented</code>
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This allows your application to distinguish unsupported features
+            from provider errors.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#first-chat"
+                className="font-medium underline underline-offset-2"
+              >
+                Chat Completions
+              </a>
+            </li>
+            <li>
+              <a
+                href="#responses"
+                className="font-medium underline underline-offset-2"
+              >
+                Responses API
+              </a>
+            </li>
+            <li>
+              <a
+                href="#models"
+                className="font-medium underline underline-offset-2"
+              >
+                Models API
+              </a>
+            </li>
+            <li>Authentication</li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeout
+              </a>
+            </li>
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="errors"
         title="Errors"
-        description="Errors fall into two classes. Upstream OpenAI errors are forwarded verbatim — same status code, same body. Errors originating in Axion use the shapes below."
+        description="Axion is fully OpenAI-compatible. When an AI provider returns an error, Axion forwards the original status code and response body unchanged. Errors generated by Axion itself use the gateway-specific error codes documented below."
       >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Catch <code className="font-mono">OpenAI.APIError</code> the same way
-          you would against OpenAI directly. Upstream provider errors keep their
-          original status and body; gateway-originated errors use{" "}
-          <code className="font-mono">gateway_error</code>,{" "}
-          <code className="font-mono">configuration_error</code>, or{" "}
-          <code className="font-mono">invalid_request_error</code>.
-        </p>
         <div className="flex flex-col gap-3">
-          <ErrorRow
-            status="401"
-            type="(no error type)"
-            meaning='{ "error": "Invalid or revoked API key." }'
-            fix="Your ag_live_… key is missing, wrong, or revoked. Issue a new one in API Keys."
-          />
-          <ErrorRow
-            status="400"
-            type="configuration_error · missing_provider_key"
-            meaning="Your organization hasn't stored a key for the provider this call targets (OpenAI or Anthropic)."
-            fix="An admin needs to add the matching provider key under Provider Keys."
-          />
-          <ErrorRow
-            status="400"
-            type="invalid_request_error · unknown_model"
-            meaning="No adapter recognized the model name."
-            fix="Use an OpenAI id (gpt-4o-mini, gpt-4.1, o4-mini …), an Anthropic id (claude-…), or a namespaced prefix (openai/foo, anthropic/foo) to force-route."
-          />
-          <ErrorRow
-            status="400"
-            type="invalid_request_error · unsupported_provider"
-            meaning="A non-OpenAI model (e.g. claude-…) was sent to POST /v1/responses."
-            fix="The Responses API is OpenAI-only. Use an OpenAI model there, or call /v1/chat/completions for Anthropic routes."
-          />
-          <ErrorRow
-            status="400"
-            type="invalid_request_error (Anthropic translation)"
-            meaning="The OpenAI-shaped request can't be translated into a valid Anthropic Messages request — e.g. system-only messages with no user/assistant turn."
-            fix="Add a user message. Translation errors surface as 400 with the adapter's reason, not a 502."
-          />
-          <ErrorRow
-            status="499"
-            type="gateway_error"
-            meaning="Client closed the request before the upstream finished."
-            fix="The gateway logs this as client_disconnected. Usually a timeout or cancelled fetch on your end."
-          />
-          <ErrorRow
-            status="504"
-            type="gateway_error"
-            meaning="Upstream exceeded a timeout — either the whole-request timeout.totalMs (5-minute default) or, on the last attempt, timeout.perAttemptMs."
-            fix="Mostly affects slow reasoning calls. Retry, raise timeout.totalMs (up to 600s), or split the work — the gateway will not extend totalMs to fit the chain."
-          />
-          <ErrorRow
-            status="502"
-            type="gateway_error"
-            meaning="Network failure between gateway and the upstream provider."
-            fix="The gateway already exhausted its retries (429 + 5xx, jittered backoff; up to retry.maxAttempts, default 3) and any configured fallback targets. Retry your request — if persistent, check the provider's status page."
-          />
-          <ErrorRow
-            status="403"
-            type="guardrail_blocked"
-            meaning="A safety guardrail blocked the request (PII, prompt injection, or keyword)."
-            fix="Review Guardrails settings and Recent violations. Change the action to Warn/Detect to audit before enforcing, or adjust the rule."
-          />
-          <ErrorRow
-            status="400"
-            type="guardrail_limit_exceeded"
-            meaning="A safety guardrail rejected the request (max input tokens)."
-            fix="Shorten the prompt or raise the limit in Guardrails."
-          />
-          <ErrorRow
-            status="403"
-            type="budget_exceeded"
-            meaning="Organization monthly budget exceeded under Hard Stop policy."
-            fix="Raise the monthly limit in Cost Governance, switch to Notify Only or Fallback Model, or wait until the next calendar month."
-          />
-          <ErrorRow
-            status="501"
-            type="invalid_request_error · unsupported_endpoint"
-            meaning="The path is not supported by this gateway (e.g. embeddings, audio, or an unmatched /openai route)."
-            fix="Use a supported endpoint from the Endpoints table, or call the provider directly for unproxied routes."
-          />
-          <ErrorRow
-            status="503"
-            type="(control-plane timeout)"
-            meaning="A control-plane endpoint — /me, /provider-keys, /api-keys, or /health — stalled on its database round-trip past the gateway's 15s server-side handler timeout."
-            fix='Transient — the gateway aborts the stalled query and returns { "error": "Request timed out" }, then you retry. This timeout does NOT apply to /openai proxy calls, which are bounded by the configurable timeout field (504) instead.'
-          />
+          <h3 className="text-sm font-semibold text-foreground">
+            Handle errors
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the OpenAI SDK as usual.
+          </p>
+          <CodeBlock language="typescript" code={ERRORS_HANDLE} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When contacting support, include the{" "}
+            <code className="font-mono">x-gateway-request-id</code> response
+            header.
+          </p>
         </div>
-        <Callout tone="info" title="Streaming clients">
-          When a request fails after the SSE stream has started, the gateway
-          emits a synthetic <code className="font-mono">event: error</code>{" "}
-          chunk followed by <code className="font-mono">data: [DONE]</code>{" "}
-          so your SSE parser doesn&apos;t hang. The OpenAI SDK surfaces this
-          as a thrown error from the async iterator.
-        </Callout>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Gateway errors
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium">Code</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                  <th className="px-4 py-2 font-medium">Resolution</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    400
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    missing_provider_key
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    No provider key is configured.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Add the required provider key.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    400
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    unknown_model
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Model name is not recognized.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Use a supported model name.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    400
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    unsupported_provider
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Provider doesn&apos;t support the requested endpoint.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Use a supported provider.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    400
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    invalid_request_error
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Invalid request or provider translation failed.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Correct the request payload.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    400
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    guardrail_limit_exceeded
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Maximum input token limit exceeded.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Reduce the prompt or increase the configured limit.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    401
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Authentication failed
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Gateway API key is invalid or revoked.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Generate a new Gateway API key.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    403
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    guardrail_blocked
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    A Guardrail blocked the request.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Review your Guardrail policy.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    403
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    budget_exceeded
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Monthly AI budget exceeded.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Increase the budget or change the enforcement policy.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    499
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    gateway_error
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Client disconnected before completion.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Retry if appropriate.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    501
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    unsupported_endpoint
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Endpoint isn&apos;t implemented.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Use a supported endpoint.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    502
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    gateway_error
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Upstream provider couldn&apos;t be reached.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Retry the request.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    503
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Control Plane Timeout
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Internal control-plane request timed out.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Retry the request.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    504
+                  </td>
+                  <td className="px-4 py-2 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                    gateway_error
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Request exceeded the configured timeout.
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Increase the timeout or simplify the request.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Upstream provider errors
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Provider errors are forwarded without modification.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This includes:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>HTTP status code</li>
+            <li>Error code</li>
+            <li>Error message</li>
+            <li>Response body</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application receives the same error format as calling the
+            provider directly.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Streaming errors
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If a streaming request fails after the response has started, Axion
+            sends a terminal error event followed by the stream completion
+            marker.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The OpenAI SDK surfaces this as an exception from the async iterator.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Common troubleshooting
+          </h3>
+
+          <h4 className="text-sm font-medium text-foreground">
+            Authentication failed
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Verify:</p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Gateway API key</li>
+            <li>Authorization header</li>
+            <li>API key hasn&apos;t been revoked</li>
+          </ul>
+
+          <h4 className="text-sm font-medium text-foreground">
+            Missing provider key
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your organization hasn&apos;t connected the required AI provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Open:</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <Link
+              href="/dashboard/provider-keys"
+              className="font-medium underline underline-offset-2"
+            >
+              Dashboard → Provider Keys
+            </Link>
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            and add the appropriate provider key.
+          </p>
+
+          <h4 className="text-sm font-medium text-foreground">
+            Unknown model
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Verify that:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>The model name is correct.</li>
+            <li>The provider supports that model.</li>
+            <li>The correct provider prefix is used if required.</li>
+          </ul>
+
+          <h4 className="text-sm font-medium text-foreground">
+            Request blocked
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The request was rejected by:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Guardrails</li>
+            <li>Cost Governance</li>
+            <li>Organization policy</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Review the corresponding dashboard page for more details.
+          </p>
+
+          <h4 className="text-sm font-medium text-foreground">
+            Request timed out
+          </h4>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Long-running requests may exceed the configured timeout.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Possible solutions:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Increase <code className="font-mono">timeout.totalMs</code>
+            </li>
+            <li>Split large tasks into smaller requests</li>
+            <li>Retry the request</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrails
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeout
+              </a>
+            </li>
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#circuit-breaker"
+                className="font-medium underline underline-offset-2"
+              >
+                Circuit Breaker
+              </a>
+            </li>
+            <li>
+              <a
+                href="#request-id"
+                className="font-medium underline underline-offset-2"
+              >
+                Request IDs
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {/* ------------------------------------------------------------------ */}
       <Section
         id="best-practices"
-        title="Best practices"
-        description="Defaults that pay off as soon as you have more than one app or environment."
+        title="Best Practices"
+        description="Follow these recommendations to build reliable, observable, and cost-efficient AI applications with Axion."
       >
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FeatureItem title="One gateway key per environment">
-            Issue separate <code className="font-mono">production</code>,{" "}
-            <code className="font-mono">staging</code>, and{" "}
-            <code className="font-mono">local</code> keys. Revoke without
-            touching the others.
-          </FeatureItem>
-          <FeatureItem title="Server-side only">
-            Never ship <code className="font-mono">ag_live_&hellip;</code>{" "}
-            keys to a browser bundle &mdash; they grant full access to your
-            organization&apos;s underlying OpenAI key.
-          </FeatureItem>
-          <FeatureItem title="Tag with metadata">
-            Include <code className="font-mono">env</code>,{" "}
-            <code className="font-mono">feature</code>, and{" "}
-            <code className="font-mono">customer_user_id</code> on every call.
-            It costs nothing and makes the request log usable for cost
-            attribution and abuse investigation.
-          </FeatureItem>
-          <FeatureItem title="Let the gateway retry & fail over">
-            Axion retries 429 and 5xx (except 501) with jittered backoff,
-            honoring <code className="font-mono">Retry-After</code> &mdash; 3
-            attempts by default, tunable 1&ndash;5 via{" "}
-            <code className="font-mono">retry.maxAttempts</code>. Add{" "}
-            <a href="#reliability" className="font-medium underline underline-offset-2">
-              fallback targets
-            </a>{" "}
-            to fail over to another provider. Disable client-side retries on
-            transient failures to avoid amplification.
-          </FeatureItem>
-          <FeatureItem title="Set generous SDK timeouts">
-            The proxy allows requests up to 5 minutes by default (tunable to
-            600s via{" "}
-            <a href="#reliability" className="font-medium underline underline-offset-2">
-              timeout.totalMs
-            </a>
-            ); SDK clients often default to 10 minutes. If you use{" "}
-            <code className="font-mono">o1-pro</code> or other slow models,
-            keep your SDK timeout ≥ the gateway&apos;s{" "}
-            <code className="font-mono">totalMs</code>.
-          </FeatureItem>
-          <FeatureItem title="Read the request id on failures">
-            On any error, capture{" "}
-            <code className="font-mono">x-gateway-request-id</code> from the
-            response for Axion support, and{" "}
-            <code className="font-mono">x-request-id</code> if you need to
-            escalate with the upstream provider. Both are stored on the request
-            log row.
-          </FeatureItem>
-          <FeatureItem title="Don't pad timeouts for logging">
-            Request logging is{" "}
-            <a href="#log-fields" className="font-medium underline underline-offset-2">
-              fire-and-forget
-            </a>{" "}
-            &mdash; written in the background after your response is flushed, so
-            it adds no latency to your call. Size your SDK timeout to the model,
-            not to logging; a slow database can never stall your request.
-          </FeatureItem>
-        </ul>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Keep Gateway API keys server-side
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Gateway API keys provide access to your organization&apos;s connected
+            AI providers.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Never expose them in browsers, mobile apps, or public repositories.
+          </p>
+          <CodeBlock language="text" code={BEST_PRACTICES_ENV_VARS} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Use separate environments
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Create separate Gateway API keys for each environment.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Production</li>
+            <li>Staging</li>
+            <li>Development</li>
+            <li>Local</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This lets you rotate or revoke one environment without affecting the
+            others.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Tag every request
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Always include request metadata.
+          </p>
+          <CodeBlock language="typescript" code={BEST_PRACTICES_METADATA} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Metadata powers:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request Logs</li>
+            <li>Analytics</li>
+            <li>Cost attribution</li>
+            <li>AI Cost Insights</li>
+            <li>Intelligent Routing</li>
+            <li>What-If Calculator</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Enable retries and fallback
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Production applications should always enable automatic retries and
+            fallback providers.
+          </p>
+          <CodeBlock language="typescript" code={BEST_PRACTICES_RETRY_FALLBACK} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This improves availability during provider outages and transient
+            failures.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Use appropriate timeouts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Configure your SDK timeout to be greater than or equal to the
+            gateway timeout.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This is especially important for:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Long-running reasoning models</li>
+            <li>Streaming responses</li>
+            <li>Large prompts</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Monitor costs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Read <code className="font-mono">cost_usd</code> from every response
+            and monitor spending through:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Cost Governance</li>
+            <li>Cost Forecast</li>
+            <li>AI Cost Insights</li>
+            <li>Cost Anomaly Detection</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This helps prevent unexpected AI spending.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Capture request IDs
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Log <code className="font-mono">x-gateway-request-id</code> for every
+            failed request.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            It allows you to quickly locate requests in Axion and simplifies
+            troubleshooting.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If you&apos;re working with an AI provider, also record the
+            provider&apos;s request ID.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Let Axion handle reliability
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Avoid implementing duplicate retry logic in your application.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion already provides:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Automatic retries</li>
+            <li>Provider fallback</li>
+            <li>Circuit Breaker</li>
+            <li>Configurable timeouts</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Duplicate retry systems can increase latency and accidentally
+            multiply requests.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Use the right model for each feature
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Avoid using a single model everywhere.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Instead:</p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Tag requests with <code className="font-mono">metadata.feature</code>
+            </li>
+            <li>Configure Feature Routing Policies</li>
+            <li>
+              Use <code className="font-mono">model: &quot;auto&quot;</code>
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This allows Axion to automatically select the best model for each
+            feature.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Turn on observability
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Enable the platform features that make production systems easier to
+            operate:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request Logs</li>
+            <li>Payload Logging (when appropriate)</li>
+            <li>Guardrails</li>
+            <li>Cost Governance</li>
+            <li>Hallucination Detection</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            These features help you debug issues, monitor quality, and control
+            costs.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Keep provider integrations simple
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Use the official OpenAI SDK everywhere.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Axion handles:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Multi-provider routing</li>
+            <li>Provider translation</li>
+            <li>Streaming</li>
+            <li>Tool calling</li>
+            <li>Vision</li>
+            <li>Structured outputs</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application code remains consistent even when providers change.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Metadata
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#retry"
+                className="font-medium underline underline-offset-2"
+              >
+                Retry
+              </a>
+            </li>
+            <li>
+              <a
+                href="#fallback"
+                className="font-medium underline underline-offset-2"
+              >
+                Fallback
+              </a>
+            </li>
+            <li>
+              <a
+                href="#timeout"
+                className="font-medium underline underline-offset-2"
+              >
+                Timeout
+              </a>
+            </li>
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrails
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>
+              <a
+                href="#auto-routing"
+                className="font-medium underline underline-offset-2"
+              >
+                Intelligent Routing
+              </a>
+            </li>
+          </ul>
+        </div>
       </Section>
 
       {active === "best-practices" ? (

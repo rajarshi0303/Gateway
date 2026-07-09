@@ -24,6 +24,9 @@ const SAFETY_TIMEOUT_MS = 12_000;
 let navigationState: NavigationState = { active: false, generation: 0 };
 const serverSnapshot: NavigationState = { active: false, generation: 0 };
 const listeners = new Set<() => void>();
+/** Last pathname we saw — used to ignore hash/query-only popstate (e.g. /docs#topic). */
+let trackedPathname =
+  typeof window !== "undefined" ? window.location.pathname : "";
 
 function emit() {
   for (const listener of listeners) listener();
@@ -74,6 +77,15 @@ function shouldTrackInternalNavigation(url: URL) {
   return true;
 }
 
+function onPopState() {
+  const nextPathname = window.location.pathname;
+  // Hash- or query-only history steps (docs sidebar, in-page anchors) fire
+  // popstate in Next.js but do not change pathname — skip the route loader.
+  if (nextPathname === trackedPathname) return;
+  trackedPathname = nextPathname;
+  startRouteTransition();
+}
+
 function onDocumentClick(event: MouseEvent) {
   if (event.defaultPrevented) return;
   if (event.button !== 0) return;
@@ -112,14 +124,16 @@ export function NavigationProgress() {
 
   useEffect(() => {
     document.addEventListener("click", onDocumentClick, true);
-    window.addEventListener("popstate", startRouteTransition);
+    window.addEventListener("popstate", onPopState);
     return () => {
       document.removeEventListener("click", onDocumentClick, true);
-      window.removeEventListener("popstate", startRouteTransition);
+      window.removeEventListener("popstate", onPopState);
     };
   }, []);
 
   useEffect(() => {
+    trackedPathname = pathname;
+
     if (pathnameRef.current === pathname) return;
     pathnameRef.current = pathname;
 

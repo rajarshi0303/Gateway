@@ -6,7 +6,7 @@ export function LandingHero() {
   return (
     <section
       id="hero"
-      className="landing-section relative scroll-mt-20 overflow-hidden pb-12 pt-8 sm:pb-20 sm:pt-12"
+      className="landing-section relative scroll-mt-20 overflow-hidden pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pt-28"
       aria-labelledby="hero-heading"
     >
       <div className="landing-hero-spotlight" aria-hidden />

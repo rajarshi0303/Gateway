@@ -5,8 +5,8 @@
 
 export type DocSectionId =
   | "start"
-  | "dashboard"
   | "routing"
+  | "reliability"
   | "governance"
   | "capabilities"
   | "observability"
@@ -30,17 +30,22 @@ export const DOC_SECTIONS: {
   {
     id: "start",
     label: "Getting started",
-    description: "Install, configure, and send your first request",
+    description: "Quickstart, first requests, and streaming",
   },
   {
-    id: "dashboard",
-    label: "Dashboard",
-    description: "Analytics, playground, logs, and team settings",
+    id: "observability",
+    label: "Logging & metadata",
+    description: "Tags, costs, payloads, and request ids",
   },
   {
     id: "routing",
     label: "Providers & routing",
-    description: "OpenAI, Anthropic, failover, and auto-routing",
+    description: "OpenAI, Anthropic, and intelligent routing",
+  },
+  {
+    id: "reliability",
+    label: "Reliability",
+    description: "Retries, fallbacks, timeouts, circuit breakers, and rate limits",
   },
   {
     id: "governance",
@@ -53,11 +58,6 @@ export const DOC_SECTIONS: {
     description: "Vision, tools, structured outputs, and APIs",
   },
   {
-    id: "observability",
-    label: "Logging & metadata",
-    description: "Tags, costs, payloads, and request ids",
-  },
-  {
     id: "reference",
     label: "Reference",
     description: "Endpoints, errors, and best practices",
@@ -67,14 +67,6 @@ export const DOC_SECTIONS: {
 export const DOC_PAGES: DocPageMeta[] = [
   // ── Getting started ─────────────────────────────────────────────────────
   { id: "quickstart", label: "Quickstart", section: "start", group: "Setup" },
-  { id: "setup", label: "Setup", section: "start", group: "Setup" },
-  { id: "install", label: "Install the SDK", section: "start", group: "Setup" },
-  {
-    id: "configure",
-    label: "Configure your client",
-    section: "start",
-    group: "Setup",
-  },
   {
     id: "first-chat",
     label: "First chat completion",
@@ -88,48 +80,36 @@ export const DOC_PAGES: DocPageMeta[] = [
     group: "First requests",
   },
 
-  // ── Dashboard ───────────────────────────────────────────────────────────
+  // ── Logging & metadata ──────────────────────────────────────────────────
   {
-    id: "dashboard-overview",
-    label: "Analytics",
-    section: "dashboard",
-    group: "Overview",
+    id: "metadata",
+    label: "Tagging requests",
+    section: "observability",
+    group: "Tags & fields",
   },
   {
-    id: "playground",
-    label: "Playground",
-    section: "dashboard",
-    group: "Testing",
+    id: "log-fields",
+    label: "Request Logs",
+    section: "observability",
+    group: "Tags & fields",
   },
   {
-    id: "compare-models",
-    label: "Compare models",
-    section: "dashboard",
-    group: "Testing",
+    id: "cost-calculation",
+    label: "Cost calculation",
+    section: "observability",
+    group: "Tags & fields",
   },
   {
-    id: "request-logs-ui",
-    label: "Request logs",
-    section: "dashboard",
-    group: "Monitoring",
+    id: "payload-logging",
+    label: "Request & response payload logging",
+    section: "observability",
+    group: "Advanced logging",
   },
   {
-    id: "roles-and-access",
-    label: "Roles & access",
-    section: "dashboard",
-    group: "Organization",
-  },
-  {
-    id: "team",
-    label: "Team management",
-    section: "dashboard",
-    group: "Organization",
-  },
-  {
-    id: "account",
-    label: "Account settings",
-    section: "dashboard",
-    group: "Organization",
+    id: "request-id",
+    label: "Read request IDs",
+    section: "observability",
+    group: "Advanced logging",
   },
 
   // ── Providers & routing ─────────────────────────────────────────────────
@@ -146,22 +126,42 @@ export const DOC_PAGES: DocPageMeta[] = [
     group: "Providers",
   },
   {
-    id: "reliability",
-    label: "Reliability & timeouts",
+    id: "auto-routing",
+    label: "Intelligent Routing",
     section: "routing",
+    group: "Routing",
+  },
+
+  // ── Reliability ─────────────────────────────────────────────────────────
+  {
+    id: "retry",
+    label: "Retry",
+    section: "reliability",
+    group: "Resilience",
+  },
+  {
+    id: "fallback",
+    label: "Fallback",
+    section: "reliability",
+    group: "Resilience",
+  },
+  {
+    id: "timeout",
+    label: "Timeout",
+    section: "reliability",
     group: "Resilience",
   },
   {
     id: "circuit-breaker",
     label: "Circuit breaker",
-    section: "routing",
+    section: "reliability",
     group: "Resilience",
   },
   {
-    id: "auto-routing",
-    label: "Intelligent routing",
-    section: "routing",
-    group: "Routing",
+    id: "rate-limits",
+    label: "Provider rate limits",
+    section: "reliability",
+    group: "Resilience",
   },
 
   // ── Safety & limits ─────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   },
   {
     id: "hallucination",
-    label: "Hallucination detection",
+    label: "Hallucination Detection",
     section: "governance",
     group: "Safety",
   },
@@ -185,19 +185,19 @@ export const DOC_PAGES: DocPageMeta[] = [
   },
   {
     id: "cost-forecast",
-    label: "Cost forecast",
+    label: "Cost Forecast",
     section: "governance",
     group: "Cost management",
   },
   {
     id: "cost-anomaly",
-    label: "Cost anomaly detection",
+    label: "Cost Anomaly Detection",
     section: "governance",
     group: "Cost management",
   },
   {
     id: "what-if",
-    label: "What-if calculator",
+    label: "What-If Calculator",
     section: "governance",
     group: "Cost management",
   },
@@ -206,13 +206,13 @@ export const DOC_PAGES: DocPageMeta[] = [
   { id: "vision", label: "Vision", section: "capabilities", group: "Features" },
   {
     id: "tools",
-    label: "Tool calling",
+    label: "Tool Calling",
     section: "capabilities",
     group: "Features",
   },
   {
     id: "structured",
-    label: "Structured outputs",
+    label: "Structured Outputs & JSON Mode",
     section: "capabilities",
     group: "Features",
   },
@@ -224,41 +224,9 @@ export const DOC_PAGES: DocPageMeta[] = [
   },
   {
     id: "models",
-    label: "List models",
+    label: "List Models",
     section: "capabilities",
     group: "OpenAI APIs",
-  },
-
-  // ── Logging & metadata ──────────────────────────────────────────────────
-  {
-    id: "metadata",
-    label: "Tagging requests",
-    section: "observability",
-    group: "Tags & fields",
-  },
-  {
-    id: "log-fields",
-    label: "Request log fields",
-    section: "observability",
-    group: "Tags & fields",
-  },
-  {
-    id: "cost-calculation",
-    label: "Cost calculation",
-    section: "observability",
-    group: "Tags & fields",
-  },
-  {
-    id: "payload-logging",
-    label: "Payload logging",
-    section: "observability",
-    group: "Advanced logging",
-  },
-  {
-    id: "request-id",
-    label: "Request id & rate limits",
-    section: "observability",
-    group: "Advanced logging",
   },
 
   // ── Reference ───────────────────────────────────────────────────────────
@@ -271,7 +239,7 @@ export const DOC_PAGES: DocPageMeta[] = [
   { id: "errors", label: "Errors", section: "reference", group: "API reference" },
   {
     id: "best-practices",
-    label: "Best practices",
+    label: "Best Practices",
     section: "reference",
     group: "API reference",
   },
