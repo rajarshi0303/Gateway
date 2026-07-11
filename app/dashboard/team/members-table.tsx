@@ -225,7 +225,7 @@ export function MembersTable({
 
   if (members.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-12 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border/60 bg-muted/20 px-6 py-12 text-center">
         <div className="flex size-11 items-center justify-center rounded-full border border-border/60 bg-muted/50 text-muted-foreground">
           <Users className="size-5" />
         </div>
@@ -240,7 +240,7 @@ export function MembersTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       {members.length > 3 ? (
         <div className="border-b border-border/60 px-4 py-3">
           <div className="relative max-w-xs">

@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   ChevronDown,
-  LayoutDashboard,
   Route,
   Shield,
+  ShieldCheck,
   Sparkles,
   ScrollText,
+  BarChart3,
   Library,
   type LucideIcon,
 } from "lucide-react";
@@ -25,11 +26,12 @@ import {
 
 const SECTION_ICONS: Record<DocSectionId, LucideIcon> = {
   start: BookOpen,
-  dashboard: LayoutDashboard,
   routing: Route,
+  reliability: ShieldCheck,
   governance: Shield,
   capabilities: Sparkles,
   observability: ScrollText,
+  analytics: BarChart3,
   reference: Library,
 };
 
@@ -46,10 +48,7 @@ function sectionContainsPage(sectionId: DocSectionId, active: string): boolean {
 function NavLink({ item, active }: { item: DocPageMeta; active: string }) {
   const isActive = active === item.id;
   return (
-    <li className="relative">
-      {isActive && (
-        <span className="pointer-events-none absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-brand" />
-      )}
+    <li>
       <a
         href={`#${item.id}`}
         aria-current={isActive ? "page" : undefined}
@@ -58,10 +57,10 @@ function NavLink({ item, active }: { item: DocPageMeta; active: string }) {
           navigateToDocPage(item.id);
         }}
         className={cn(
-          "block rounded-lg py-2 pl-3 pr-2 text-[13px] leading-snug transition-all duration-150",
+          "block rounded-md px-2.5 py-1.5 text-[13px] leading-snug transition-colors duration-150",
           isActive
-            ? "bg-brand-subtle/90 font-medium text-brand-strong shadow-sm ring-1 ring-brand-border/30 dark:text-brand"
-            : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+            ? "bg-brand-subtle/70 font-medium text-brand-strong dark:bg-brand-subtle dark:text-brand"
+            : "text-muted-foreground hover:bg-brand-subtle/35 hover:text-foreground",
         )}
       >
         {item.label}
@@ -92,29 +91,22 @@ function NavSection({
   const showSubGroups = groups.length > 1;
 
   return (
-    <div
-      className={cn(
-        "rounded-xl border transition-all duration-200",
-        hasActivePage
-          ? "border-brand-border/50 bg-brand-subtle/15 shadow-sm"
-          : "border-border/40 bg-card/40",
-      )}
-    >
+    <div className="rounded-xl border border-border/30 bg-card/30">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
           "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left transition-colors",
-          "hover:bg-accent/40",
+          "hover:bg-muted/30",
         )}
       >
         <span
           className={cn(
             "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md",
             hasActivePage
-              ? "bg-brand-subtle text-brand-strong"
-              : "bg-muted text-muted-foreground",
+              ? "bg-brand-subtle/80 text-brand-strong dark:bg-brand-subtle dark:text-brand"
+              : "bg-muted/50 text-muted-foreground",
           )}
         >
           <Icon className="size-3.5" aria-hidden />
@@ -169,14 +161,9 @@ export function DocsNav({ active }: { active: string }) {
     [active],
   );
 
-  const [openSections, setOpenSections] = useState<Set<DocSectionId>>(() => {
-    const initial = new Set<DocSectionId>([activeSection]);
-    // Keep adjacent sections open on first load for discoverability.
-    const idx = NAV_TREE.findIndex((s) => s.section.id === activeSection);
-    if (idx > 0) initial.add(NAV_TREE[idx - 1].section.id);
-    if (idx < NAV_TREE.length - 1) initial.add(NAV_TREE[idx + 1].section.id);
-    return initial;
-  });
+  const [openSections, setOpenSections] = useState<Set<DocSectionId>>(
+    () => new Set(NAV_TREE.map((s) => s.section.id)),
+  );
 
   // When navigating via hash, ensure the active section stays expanded.
   useEffect(() => {

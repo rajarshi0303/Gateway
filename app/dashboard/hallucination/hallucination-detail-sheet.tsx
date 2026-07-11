@@ -175,7 +175,7 @@ export function HallucinationDetailSheet({
             {/* Body */}
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
               <Section title="Verdict" icon={Gauge}>
-                <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+                <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
                   <div className="flex items-center justify-between gap-4 border-b border-border/50 bg-muted/10 px-4 py-4">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-xs font-medium text-muted-foreground">

@@ -1,5 +1,6 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import {
   ArrowRight,
   Minus,
@@ -21,31 +22,36 @@ import {
 import { useAnalyticsData } from "./analytics-data-provider";
 import { AnalyticsSection } from "./analytics-section";
 
-// Severity → card + icon toning. Mirrors the emerald/amber/red house style used by
-// cost-insights-panel.tsx.
-const SEVERITY_CARD: Record<FailureCluster["severity"], string> = {
-  info: "border-border/60",
-  warning: "border-amber-300/60 dark:border-amber-900/50",
-  critical: "border-red-300/60 dark:border-red-900/50",
-};
-
 const SEVERITY_ICON: Record<FailureCluster["severity"], string> = {
-  info: "bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40",
-  warning: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  critical: "bg-red-500/10 text-red-600 dark:text-red-400",
+  info: "border-brand-border/40 bg-brand-subtle/60 text-brand-strong",
+  warning:
+    "border-amber-200/60 bg-amber-500/8 text-amber-700 dark:border-amber-800/40 dark:text-amber-400",
+  critical: "border-destructive/25 bg-destructive/10 text-destructive",
 };
 
 const SEVERITY_LABEL: Record<FailureCluster["severity"], string> = {
   info: "Info",
-  warning: "Warning",
+  warning: "Watch",
   critical: "Critical",
 };
 
 const SEVERITY_PILL: Record<FailureCluster["severity"], string> = {
-  info: "bg-muted text-muted-foreground",
+  info: "border-border/60 bg-muted/40 text-muted-foreground",
   warning:
-    "bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-1 ring-amber-300/40",
-  critical: "bg-red-500/10 text-red-700 dark:text-red-400 ring-1 ring-red-300/40",
+    "border-amber-200/60 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400",
+  critical: "border-destructive/25 bg-destructive/8 text-destructive",
+};
+
+const SEVERITY_ACCENT: Record<FailureCluster["severity"], string> = {
+  info: "via-brand/40",
+  warning: "via-amber-400/50",
+  critical: "via-destructive/45",
+};
+
+const SEVERITY_RING: Record<FailureCluster["severity"], string> = {
+  info: "hover:border-brand-border/45 hover:shadow-brand-border/10",
+  warning: "hover:border-amber-300/50 dark:hover:border-amber-800/40",
+  critical: "hover:border-destructive/35",
 };
 
 async function fetchFailures(
@@ -68,19 +74,23 @@ async function fetchFailures(
 function TrendBadge({ cluster }: { cluster: FailureCluster }) {
   if (cluster.trend === "flat" || cluster.delta_pct == null) {
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-        <Minus className="size-3" /> flat
+      <span className="inline-flex items-center gap-0.5 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+        <Minus className="size-3" />
+        flat
       </span>
     );
   }
   const up = cluster.trend === "up";
   const Icon = up ? TrendingUp : TrendingDown;
-  // For failures, up is bad (red), down is good (emerald).
-  const tone = up
-    ? "text-red-600 dark:text-red-400"
-    : "text-emerald-600 dark:text-emerald-400";
   return (
-    <span className={cn("inline-flex items-center gap-1 text-xs font-medium", tone)}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+        up
+          ? "border-destructive/20 bg-destructive/8 text-destructive"
+          : "border-border/60 bg-muted/40 text-(--chart-success)",
+      )}
+    >
       <Icon className="size-3" />
       {Math.abs(cluster.delta_pct)}%
     </span>
@@ -90,16 +100,30 @@ function TrendBadge({ cluster }: { cluster: FailureCluster }) {
 function ClusterCard({ cluster }: { cluster: FailureCluster }) {
   const affected = cluster.top_model
     ? `${cluster.top_provider ?? "—"} · ${cluster.top_model}`
-    : cluster.top_provider ?? null;
-  const extraModels = cluster.models_affected > 1 ? cluster.models_affected - 1 : 0;
+    : (cluster.top_provider ?? null);
+  const extraModels =
+    cluster.models_affected > 1 ? cluster.models_affected - 1 : 0;
 
   return (
-    <Card className={cn("gap-0 py-0 shadow-sm", SEVERITY_CARD[cluster.severity])}>
-      <CardContent className="flex flex-col gap-3 p-4">
-        <div className="flex items-start gap-3">
+    <Card
+      className={cn(
+        "group/cluster relative gap-0 overflow-hidden border-border/50 py-0 shadow-sm transition-all duration-200",
+        "dashboard-surface hover:shadow-md",
+        SEVERITY_RING[cluster.severity],
+      )}
+    >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent opacity-70 transition-opacity duration-200 group-hover/cluster:opacity-100",
+          SEVERITY_ACCENT[cluster.severity],
+        )}
+      />
+
+      <CardContent className="flex h-full flex-col gap-2.5 p-3.5">
+        <div className="flex items-start justify-between gap-2">
           <div
             className={cn(
-              "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+              "flex size-7 shrink-0 items-center justify-center rounded-lg border",
               SEVERITY_ICON[cluster.severity],
             )}
           >
@@ -109,53 +133,80 @@ function ClusterCard({ cluster }: { cluster: FailureCluster }) {
               <TriangleAlert className="size-3.5" />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-semibold leading-snug text-foreground">
-                {cluster.title}
-              </p>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
-                  SEVERITY_PILL[cluster.severity],
-                )}
-              >
-                {SEVERITY_LABEL[cluster.severity]}
-              </span>
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold tabular-nums text-foreground">
-                {cluster.count.toLocaleString()}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                failure{cluster.count === 1 ? "" : "s"}
-              </span>
-              <TrendBadge cluster={cluster} />
-            </div>
-            {affected ? (
-              <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {affected}
-                {extraModels > 0 ? ` (+${extraModels} model${extraModels === 1 ? "" : "s"})` : ""}
-              </p>
-            ) : null}
-          </div>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center rounded-full border px-1.5 py-0 text-[10px] font-semibold tracking-wide",
+              SEVERITY_PILL[cluster.severity],
+            )}
+          >
+            {SEVERITY_LABEL[cluster.severity]}
+          </span>
         </div>
 
-        <div className="grid gap-1.5 border-t border-border/60 pt-3 text-xs">
-          <div>
+        <div className="min-w-0 space-y-1">
+          <p className="line-clamp-1 text-[13px] font-semibold leading-snug tracking-tight text-foreground">
+            {cluster.title}
+          </p>
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-lg font-semibold tabular-nums tracking-tight text-foreground">
+              {cluster.count.toLocaleString()}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              failure{cluster.count === 1 ? "" : "s"}
+            </span>
+            <TrendBadge cluster={cluster} />
+          </div>
+          {affected ? (
+            <p className="truncate text-[11px] text-muted-foreground">
+              {affected}
+              {extraModels > 0
+                ? ` (+${extraModels} model${extraModels === 1 ? "" : "s"})`
+                : ""}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mt-auto grid gap-1.5 border-t border-border/40 pt-2.5 text-[11px] leading-relaxed">
+          <div className="line-clamp-2">
             <span className="font-medium text-foreground">Root cause: </span>
             <span className="text-muted-foreground">{cluster.root_cause}</span>
           </div>
-          <div className="flex items-start gap-1.5">
+          <div className="flex items-start gap-1">
             <ArrowRight className="mt-0.5 size-3 shrink-0 text-brand-strong" />
-            <span>
-              <span className="font-medium text-foreground">Suggested fix: </span>
-              <span className="text-muted-foreground">{cluster.suggested_fix}</span>
+            <span className="line-clamp-2">
+              <span className="font-medium text-foreground">Fix: </span>
+              <span className="text-muted-foreground">
+                {cluster.suggested_fix}
+              </span>
             </span>
           </div>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function FailuresEmptyState({
+  icon: Icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="dashboard-surface flex flex-col items-center justify-center rounded-xl border border-dashed border-border/60 px-6 py-12 text-center">
+      <div className="mb-3 flex size-11 items-center justify-center rounded-xl border border-border/50 bg-muted/30 text-muted-foreground">
+        <Icon className="size-4" />
+      </div>
+      <p className="text-sm font-semibold tracking-tight text-foreground">
+        {title}
+      </p>
+      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
+        {description}
+      </p>
+    </div>
   );
 }
 
@@ -172,8 +223,6 @@ export function FailureIntelligencePanel() {
     queryKey: ["failures", range, filters],
     queryFn: () => fetchFailures(range, filters),
     placeholderData: keepPreviousData,
-    // Failure clusters change slowly; treat them as fresh for 5 minutes so
-    // navigating away and back reuses the cached result instead of recomputing.
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
@@ -185,28 +234,37 @@ export function FailureIntelligencePanel() {
       description="Failures grouped into actionable clusters with root cause, suggested fix, severity, and trend."
     >
       {isPending ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-40 rounded-lg" />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div
+              key={i}
+              className="dashboard-surface flex flex-col gap-2.5 rounded-xl border border-border/50 p-3.5"
+            >
+              <div className="flex items-start justify-between">
+                <Skeleton className="size-7 rounded-lg" />
+                <Skeleton className="h-4 w-12 rounded-full" />
+              </div>
+              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-5/6" />
+            </div>
           ))}
         </div>
       ) : isError ? (
-        <Card className="border-border/60 shadow-sm">
-          <CardContent className="flex items-center gap-2 p-4 text-xs text-muted-foreground">
-            <TriangleAlert className="size-3.5" />
-            Couldn&apos;t load failure intelligence. Refresh or try again shortly.
-          </CardContent>
-        </Card>
+        <FailuresEmptyState
+          icon={TriangleAlert}
+          title="Couldn’t load failure intelligence"
+          description="Refresh the page or try again shortly. Your filters and range are unchanged."
+        />
       ) : !data || data.length === 0 ? (
-        <Card className="border-border/60 shadow-sm">
-          <CardContent className="flex items-center gap-2 p-4 text-xs text-muted-foreground">
-            <Sparkles className="size-3.5" />
-            No failures in this range — nothing to cluster. Clusters appear once this
-            range has failed requests to group.
-          </CardContent>
-        </Card>
+        <FailuresEmptyState
+          icon={Sparkles}
+          title="No failures in this range"
+          description="Clusters appear once this range has failed requests to group."
+        />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((cluster) => (
             <ClusterCard key={cluster.id} cluster={cluster} />
           ))}

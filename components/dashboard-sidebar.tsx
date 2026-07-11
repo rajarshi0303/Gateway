@@ -69,33 +69,33 @@ export function DashboardSidebar({
   const initials = getInitials(userName) || "U";
 
   return (
-    <Sidebar collapsible="icon" className="sidebar-shell border-r border-sidebar-border/80">
-      <SidebarHeader className="border-b border-sidebar-border/60 pb-3">
+    <Sidebar collapsible="icon" className="sidebar-shell border-r border-sidebar-border/70">
+      <SidebarHeader className="border-b border-sidebar-border/50 pb-3">
         <Link
           href="/dashboard"
-          className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/70 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-sidebar-accent/60 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <AxionLogoImage size={36} />
           <div className="flex min-w-0 flex-col group-data-[collapsible=icon]:hidden">
             <AxionLogo size="sm" className="leading-tight" />
-            <span className="truncate text-[11px] font-medium text-muted-foreground">
+            <span className="truncate text-[11px] font-medium text-muted-foreground/90">
               {orgName}
             </span>
           </div>
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="gap-0 px-1 pt-2">
+      <SidebarContent className="gap-0 px-1.5 pt-3">
         {sections.map((section, sectionIndex) => (
-          <SidebarGroup key={section.label} className="py-1">
+          <SidebarGroup key={section.label} className="py-1.5">
             {sectionIndex > 0 ? (
-              <SidebarSeparator className="mx-2 mb-2 opacity-60" />
+              <SidebarSeparator className="mx-2 mb-2.5 opacity-50" />
             ) : null}
-            <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/65">
+            <SidebarGroupLabel className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/55">
               {section.label}
             </SidebarGroupLabel>
             <SidebarGroupContent>
-              <SidebarMenu className="gap-0.5 px-1">
+              <SidebarMenu className="gap-0.5 px-0.5">
                 {section.items.map((item) => {
                   const isActive = isNavItemActive(pathname, item.href);
                   return (
@@ -105,10 +105,10 @@ export function DashboardSidebar({
                         isActive={isActive}
                         tooltip={item.label}
                         className={cn(
-                          "h-9 transition-colors group-data-[collapsible=icon]:justify-center",
+                          "h-8 rounded-lg transition-all duration-150 group-data-[collapsible=icon]:justify-center",
                           isActive
-                            ? "relative overflow-hidden bg-brand-subtle/55 pl-3.5 font-medium text-brand-strong shadow-none ring-0 hover:bg-brand-subtle/75 hover:text-brand-strong data-[active=true]:bg-brand-subtle/55 data-[active=true]:font-medium data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand before:pointer-events-none before:absolute before:inset-y-2 before:left-2 before:w-0.5 before:rounded-full before:bg-brand-strong before:content-[''] group-data-[collapsible=icon]:pl-2 group-data-[collapsible=icon]:before:hidden"
-                            : "text-muted-foreground hover:bg-sidebar-accent/80 hover:text-foreground",
+                            ? "relative overflow-hidden bg-brand-subtle/50 pl-3.5 font-medium text-brand-strong shadow-none ring-0 hover:bg-brand-subtle/70 hover:text-brand-strong data-[active=true]:bg-brand-subtle/50 data-[active=true]:font-medium data-[active=true]:text-brand-strong dark:text-brand dark:data-[active=true]:text-brand before:pointer-events-none before:absolute before:inset-y-1.5 before:left-1.5 before:w-[3px] before:rounded-full before:bg-brand-strong before:content-[''] group-data-[collapsible=icon]:pl-2 group-data-[collapsible=icon]:before:hidden"
+                            : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-foreground",
                         )}
                       >
                         <Link href={item.href}>
@@ -117,10 +117,10 @@ export function DashboardSidebar({
                               "size-4 transition-colors",
                               isActive
                                 ? "text-brand-strong dark:text-brand"
-                                : "text-muted-foreground group-hover/menu-button:text-foreground",
+                                : "text-muted-foreground/80 group-hover/menu-button:text-foreground",
                             )}
                           />
-                          <span>{item.label}</span>
+                          <span className="tracking-tight">{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -132,16 +132,16 @@ export function DashboardSidebar({
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/60 p-2">
+      <SidebarFooter className="border-t border-sidebar-border/50 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                   size="lg"
-                  className="rounded-xl border border-transparent transition-all hover:border-sidebar-border/70 hover:bg-sidebar-accent/70 data-[state=open]:border-sidebar-border/70 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
+                  className="rounded-xl border border-transparent transition-all hover:border-sidebar-border/60 hover:bg-sidebar-accent/60 data-[state=open]:border-sidebar-border/60 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!"
                 >
-                  <Avatar className="h-8 w-8 rounded-lg ring-1 ring-border/40">
+                  <Avatar className="h-8 w-8 rounded-lg ring-1 ring-border/30">
                     {userImageUrl ? (
                       <AvatarImage src={userImageUrl} alt={userName} />
                     ) : null}
@@ -150,12 +150,14 @@ export function DashboardSidebar({
                     </AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                    <span className="truncate font-semibold">{userName}</span>
+                    <span className="truncate font-semibold tracking-tight">
+                      {userName}
+                    </span>
                     <span className="truncate text-xs text-muted-foreground">
                       {userEmail}
                     </span>
                   </div>
-                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground/70 group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent

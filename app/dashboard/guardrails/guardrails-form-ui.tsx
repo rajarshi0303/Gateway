@@ -20,13 +20,6 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -35,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { DASHBOARD_SURFACE_CLASS } from "@/components/dashboard/surface";
 import { cn } from "@/lib/utils";
 import {
   CUSTOM_REGEX_ALLOWED_FLAGS,
@@ -53,6 +47,30 @@ export type ActionOption = {
   activeStyle?: string;
 };
 
+function statusBadgeClass(label: string, active: boolean): string {
+  if (!active || label.toLowerCase() === "off") {
+    return "border-border/60 bg-muted/30 text-muted-foreground";
+  }
+  const key = label.toLowerCase();
+  if (key === "block") {
+    return "border-red-200/70 bg-red-50 text-red-700 dark:border-red-800/40 dark:bg-red-950/30 dark:text-red-400";
+  }
+  if (key === "mask" || key === "warn") {
+    return "border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400";
+  }
+  return "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400";
+}
+
+function statusDotClass(label: string, active: boolean): string {
+  if (!active || label.toLowerCase() === "off") {
+    return "bg-muted-foreground/50";
+  }
+  const key = label.toLowerCase();
+  if (key === "block") return "bg-red-500";
+  if (key === "mask" || key === "warn") return "bg-amber-500";
+  return "bg-emerald-500";
+}
+
 // ─── master engine ──────────────────────────────────────────────────────────
 
 export function MasterEngineCard({
@@ -63,49 +81,62 @@ export function MasterEngineCard({
   onToggle: (v: boolean) => void;
 }) {
   return (
-    <Card className="rounded-lg gap-0 py-0 shadow-sm">
-      <CardContent className="flex items-center justify-between gap-6 px-5 py-4">
-        <div className="flex items-center gap-4">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border/60 bg-muted/40">
-            <Power className="size-5 text-muted-foreground" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">
-              Guardrail engine
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {enabled
-                ? "Active — screening policies are enforced on every request"
-                : "Disabled — policies below are saved but not enforced"}
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <Badge
-            variant="outline"
+    <div
+      className={cn(
+        DASHBOARD_SURFACE_CLASS,
+        "rounded-lg transition-all duration-200",
+        enabled
+          ? "border-brand-border/50 ring-1 ring-brand-border/15"
+          : "border-border/50",
+      )}
+    >
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div
             className={cn(
-              "gap-1.5 px-2.5 py-1 text-xs font-medium",
+              "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200",
               enabled
-                ? "border-emerald-200/60 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-                : "text-muted-foreground",
+                ? "border-brand-border/50 bg-brand-subtle/45 text-brand-strong dark:text-brand"
+                : "border-border/60 bg-muted/40 text-muted-foreground",
             )}
           >
-            <span
-              className={cn(
-                "size-1.5 rounded-full",
-                enabled ? "bg-emerald-500" : "bg-muted-foreground",
-              )}
-            />
-            {enabled ? "Active" : "Inactive"}
-          </Badge>
-          <Switch
-            checked={enabled}
-            onCheckedChange={onToggle}
-            aria-label="Enable guardrails"
-          />
+            <Power className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                Guardrail engine
+              </p>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide",
+                  statusBadgeClass(enabled ? "On" : "Off", enabled),
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full",
+                    statusDotClass(enabled ? "On" : "Off", enabled),
+                  )}
+                />
+                {enabled ? "Enforcing" : "Idle"}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {enabled
+                ? "Policies below are screened on every request before routing"
+                : "Policies are saved but not enforced until you enable the engine"}
+            </p>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+        <Switch
+          checked={enabled}
+          onCheckedChange={onToggle}
+          aria-label="Enable guardrails"
+          className="shrink-0"
+        />
+      </div>
+    </div>
   );
 }
 
@@ -123,31 +154,62 @@ export function SectionHeader({
   badge?: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-border/50 bg-muted/30 text-muted-foreground">
-        <Icon className="size-4" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex size-8 items-center justify-center rounded-lg border border-border/50 bg-muted/40 text-muted-foreground">
+            <Icon className="size-3.5" />
+          </div>
           <h2 className="text-sm font-semibold tracking-tight text-foreground">
             {title}
           </h2>
           {badge ? (
             <Badge
               variant="outline"
-              className="border-blue-200/60 bg-blue-50 text-[10px] font-semibold text-blue-700 dark:border-blue-800/40 dark:bg-blue-950/30 dark:text-blue-400"
+              className="border-border/60 bg-muted/30 text-[10px] font-medium text-muted-foreground"
             >
               {badge}
             </Badge>
           ) : null}
         </div>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">
           {subtitle}
         </p>
       </div>
-      <div className="hidden h-px min-w-8 flex-1 bg-linear-to-r from-border/50 to-transparent sm:block" />
     </div>
   );
+}
+
+// ─── policy grid ────────────────────────────────────────────────────────────
+
+export function PolicyGrid({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** @deprecated Prefer PolicyGrid — kept for any remaining imports. */
+export function PolicyStack({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return <PolicyGrid className={className}>{children}</PolicyGrid>;
 }
 
 // ─── guardrail card ─────────────────────────────────────────────────────────
@@ -156,6 +218,8 @@ export function GuardrailCard({
   title,
   description,
   icon: Icon,
+  isActive,
+  statusLabel,
   topRight,
   control,
   children,
@@ -164,6 +228,7 @@ export function GuardrailCard({
   title: string;
   description: string;
   isActive?: boolean;
+  statusLabel?: string;
   icon: LucideIcon;
   accent?: "brand" | "amber" | "violet";
   topRight?: React.ReactNode;
@@ -171,30 +236,69 @@ export function GuardrailCard({
   children?: React.ReactNode;
   className?: string;
 }) {
-  return (
-    <Card className={cn("rounded-lg gap-0 py-0 shadow-sm", className)}>
-      <CardHeader
-        className={cn("gap-3 px-5 pt-5", children ? "pb-0" : "pb-5")}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
-            <Icon className="size-[18px]" />
-          </div>
-          {topRight ? <div className="shrink-0">{topRight}</div> : null}
-        </div>
-        <div className="space-y-1">
-          <CardTitle className="text-sm font-semibold">{title}</CardTitle>
-          <CardDescription className="text-xs leading-relaxed">
-            {description}
-          </CardDescription>
-        </div>
-        {control ? <div className="pt-1">{control}</div> : null}
-      </CardHeader>
+  const active = isActive ?? false;
+  const status = statusLabel ?? (active ? "On" : "Off");
 
-      {children ? (
-        <CardContent className="px-5 pt-4 pb-5">{children}</CardContent>
-      ) : null}
-    </Card>
+  return (
+    <div
+      className={cn(
+        "group/card flex h-full flex-col overflow-hidden border transition-all duration-200",
+        DASHBOARD_SURFACE_CLASS,
+        "rounded-lg",
+        active
+          ? "border-brand-border/50 shadow-sm ring-1 ring-brand-border/15"
+          : "border-border/50 hover:border-border hover:shadow-md",
+        className,
+      )}
+    >
+      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <div
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-all duration-200",
+                active
+                  ? "border-brand-border/50 bg-brand-subtle/45 text-brand-strong dark:text-brand"
+                  : "border-border/60 bg-muted/30 text-muted-foreground group-hover/card:border-border group-hover/card:bg-muted/45",
+              )}
+            >
+              <Icon className="size-[18px]" />
+            </div>
+            <div className="min-w-0 space-y-1 pt-0.5">
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                {title}
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {description}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 pt-0.5">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide",
+                statusBadgeClass(status, active),
+              )}
+            >
+              <span
+                className={cn("size-1.5 rounded-full", statusDotClass(status, active))}
+              />
+              {status}
+            </span>
+            {topRight}
+          </div>
+        </div>
+
+        {control ? <div className="mt-auto">{control}</div> : null}
+
+        {children ? (
+          <div className="animate-in fade-in-0 slide-in-from-top-1 rounded-lg border border-border/45 bg-muted/20 px-3.5 py-3 duration-200">
+            {children}
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -218,8 +322,11 @@ export function ActionGroup({
   options: ActionOption[];
 }) {
   return (
-    <div className="flex w-full overflow-hidden rounded-lg border border-border">
-      {options.map((opt, i) => {
+    <div
+      role="group"
+      className="inline-flex w-full overflow-hidden rounded-lg border border-border/60 bg-muted/20 p-0.5"
+    >
+      {options.map((opt) => {
         const Icon = opt.icon ?? ACTION_ICONS[opt.value];
         const isSelected = value === opt.value;
         const hasCustomActive = !!opt.activeStyle;
@@ -232,17 +339,16 @@ export function ActionGroup({
             onClick={() => onChange(opt.value)}
             aria-pressed={isSelected}
             className={cn(
-              "flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium whitespace-nowrap transition-colors",
-              i !== 0 && "border-l border-border",
+              "flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-medium whitespace-nowrap transition-all duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isSelected
                 ? hasCustomActive
-                  ? opt.activeStyle
-                  : "bg-primary text-primary-foreground"
-                : "bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                  ? cn(opt.activeStyle, "shadow-sm")
+                  : "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-background/90 hover:text-foreground",
             )}
           >
-            {Icon ? <Icon className="size-3.5 shrink-0" /> : null}
+            {Icon ? <Icon className="size-3.5 shrink-0 opacity-80" /> : null}
             <span>{opt.label}</span>
           </button>
         );
@@ -289,16 +395,16 @@ export function ChipToggle({
   return (
     <label
       className={cn(
-        "group/chip flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-all duration-200",
+        "group/chip flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-all duration-150",
         checked
-          ? "border-brand-border/50 bg-brand-subtle/50 text-foreground shadow-sm"
-          : "border-border/50 bg-background text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground",
+          ? "border-brand-border/50 bg-brand-subtle/45 text-foreground shadow-sm"
+          : "border-border/50 bg-muted/15 text-muted-foreground hover:border-border hover:bg-muted/35 hover:text-foreground",
       )}
     >
       <Checkbox
         checked={checked}
         onCheckedChange={(c) => onCheckedChange(c === true)}
-        className="size-3.5 transition-transform duration-200 group-hover/chip:scale-105"
+        className="size-3.5"
       />
       {label}
     </label>
@@ -572,101 +678,93 @@ export function CustomRegexSection({
   }
 
   return (
-    <Card className="rounded-lg gap-0 py-0 shadow-sm">
-      <CardHeader className="gap-4 border-b border-border/50 px-5 pt-5 pb-5 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex min-w-0 gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground">
-              <Regex className="size-[18px]" />
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 border-b border-border/40 pb-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex size-6 items-center justify-center rounded-md bg-muted/50 text-muted-foreground">
+              <Regex className="size-3.5" />
             </div>
-            <div className="min-w-0 space-y-1">
-              <CardTitle className="text-sm font-semibold">
-                Custom regex rules
-              </CardTitle>
-              <CardDescription className="text-xs leading-relaxed">
-                Org-specific patterns run locally before routing — employee IDs,
-                API keys, project codes, and more.
-                {isActive ? ` ${enabledCount} rule${enabledCount !== 1 ? "s" : ""} enforcing.` : ""}
-              </CardDescription>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {rules.length > 0 ? (
-              <span className="rounded-md border border-border/50 bg-muted/30 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-                {rules.length}/{MAX_CUSTOM_REGEX_RULES}
-              </span>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Custom patterns
+            </h2>
+            {isActive ? (
+              <Badge
+                variant="outline"
+                className="border-emerald-200/60 bg-emerald-50 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
+              >
+                {enabledCount} active
+              </Badge>
             ) : null}
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => handleAdd()}
-              disabled={atLimit}
-              className="h-8 gap-1.5 text-xs"
-            >
-              <Plus className="size-3.5" />
-              Add rule
-            </Button>
           </div>
+          <p className="mt-1.5 text-sm leading-relaxed text-foreground/80">
+            Org-specific regex for employee IDs, API keys, project codes, and more.
+          </p>
         </div>
 
-        {!atLimit ? (
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Quick start templates
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {REGEX_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.label}
-                  type="button"
-                  onClick={() =>
-                    handleAdd({
-                      label: tpl.label,
-                      pattern: tpl.pattern,
-                      action: tpl.action,
-                      enabled: true,
-                    })
-                  }
-                  className="group/tpl inline-flex items-center gap-2 rounded-lg border border-border/50 bg-background px-3 py-2 text-left text-xs transition-all hover:border-brand-border/40 hover:bg-brand-subtle/30 hover:shadow-sm"
-                >
-                  <Plus className="size-3 shrink-0 text-muted-foreground transition-colors group-hover/tpl:text-brand-strong" />
-                  <span>
-                    <span className="font-medium text-foreground">{tpl.label}</span>
-                    <span className="mt-0.5 block font-mono text-[10px] text-muted-foreground">
-                      {truncatePattern(tpl.pattern, 28)}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </CardHeader>
+        <div className="flex shrink-0 items-center gap-2">
+          {rules.length > 0 ? (
+            <span className="rounded-md border border-border/50 bg-muted/30 px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
+              {rules.length}/{MAX_CUSTOM_REGEX_RULES}
+            </span>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handleAdd()}
+            disabled={atLimit}
+            className="h-8 gap-1.5 text-xs"
+          >
+            <Plus className="size-3.5" />
+            Add rule
+          </Button>
+        </div>
+      </div>
 
-      <CardContent className="px-5 py-5 sm:px-6">
-        {rules.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/60 bg-muted/10 px-6 py-12 text-center">
-            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-border/50 bg-muted/40 text-muted-foreground">
-              <Regex className="size-5" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">Build your first pattern</p>
-            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted-foreground">
-              Add a rule from scratch or pick a template above. Each rule gets its own label, regex, flags, and action.
-            </p>
-            <Button
+      {!atLimit ? (
+        <div className="flex flex-wrap gap-1.5">
+          {REGEX_TEMPLATES.map((tpl) => (
+            <button
+              key={tpl.label}
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleAdd()}
-              className="mt-5 h-8 gap-1.5 text-xs"
+              onClick={() =>
+                handleAdd({
+                  label: tpl.label,
+                  pattern: tpl.pattern,
+                  action: tpl.action,
+                  enabled: true,
+                })
+              }
+              className="group/tpl inline-flex items-center gap-1.5 rounded-md border border-dashed border-border/60 bg-muted/10 px-2.5 py-1.5 text-xs transition-all hover:border-brand-border/50 hover:bg-brand-subtle/30"
             >
-              <Plus className="size-3.5" />
-              Create rule
-            </Button>
+              <Plus className="size-3 shrink-0 text-muted-foreground transition-colors group-hover/tpl:text-brand-strong" />
+              <span className="font-medium text-foreground">{tpl.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div
+        className={cn(
+          DASHBOARD_SURFACE_CLASS,
+          "overflow-hidden rounded-lg border-border/50",
+        )}
+      >
+        {rules.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+            <div className="mb-3 flex size-11 items-center justify-center rounded-lg border border-border/50 bg-muted/30 text-muted-foreground">
+              <Regex className="size-4" />
+            </div>
+            <p className="text-sm font-semibold text-foreground">
+              No custom rules yet
+            </p>
+            <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              Start from a template above or create a blank rule with its own
+              label, pattern, flags, and action.
+            </p>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border/50">
             {rules.map((rule, index) => (
               <CustomRegexRuleRow
                 key={rule.id}
@@ -683,14 +781,14 @@ export function CustomRegexSection({
             ))}
           </div>
         )}
+      </div>
 
-        {atLimit ? (
-          <p className="mt-4 text-center text-[11px] text-muted-foreground">
-            Maximum of {MAX_CUSTOM_REGEX_RULES} rules reached.
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+      {atLimit ? (
+        <p className="text-center text-[11px] text-muted-foreground">
+          Maximum of {MAX_CUSTOM_REGEX_RULES} rules reached.
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -724,11 +822,9 @@ function CustomRegexRuleRow({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border transition-all duration-300",
-        rule.enabled
-          ? "border-border/60 bg-card shadow-sm"
-          : "border-border/40 bg-muted/15",
-        hasAttention && !expanded && "border-amber-300/50 ring-1 ring-amber-200/30 dark:border-amber-800/40",
+        "transition-colors duration-200",
+        rule.enabled ? "bg-background" : "bg-muted/10",
+        hasAttention && !expanded && "bg-amber-50/40 dark:bg-amber-950/15",
       )}
       style={{ animationDelay: `${index * 30}ms` }}
     >
@@ -792,7 +888,7 @@ function CustomRegexRuleRow({
             </TooltipTrigger>
             <TooltipContent>{expanded ? "Collapse" : "Expand"}</TooltipContent>
           </Tooltip>
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover/summary:opacity-100 sm:focus-within:opacity-100">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

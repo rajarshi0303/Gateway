@@ -1,8 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ScanSearch } from "lucide-react";
+import { ScanSearch, Save } from "lucide-react";
 
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { Button } from "@/components/ui/button";
 import type { HallucinationSettings } from "@/lib/validations/hallucination";
@@ -20,7 +25,6 @@ import {
   HallucinationOverview,
   HallucinationPipelineNote,
 } from "./hallucination-overview";
-import { Save } from "lucide-react";
 
 function ConfigurationActions({
   saveActions,
@@ -64,19 +68,8 @@ function ConfigurationActions({
   );
 }
 
-const TAB_COPY: Record<
-  HallucinationTab,
-  { description: string }
-> = {
-  configuration: {
-    description:
-      "Enable detection and set the sampling rate for LLM-as-a-Judge scoring.",
-  },
-  evaluations: {
-    description:
-      "Confidence scores, risk levels, and judge explanations for sampled responses.",
-  },
-};
+const CONFIGURATION_DESCRIPTION =
+  "Enable detection and set the sampling rate for LLM-as-a-Judge scoring.";
 
 export function HallucinationPageClient({
   settings,
@@ -96,7 +89,7 @@ export function HallucinationPageClient({
   );
 
   return (
-    <>
+    <DashboardPage>
       <DashboardPageHeader
         icon={ScanSearch}
         title="Hallucination Detection"
@@ -107,21 +100,19 @@ export function HallucinationPageClient({
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-6 px-6 py-8 sm:px-8">
+      <DashboardPageBody>
+        <DashboardPageFrame width="full" className="gap-6">
           <HallucinationOverview settings={settings} />
 
-          <div className="rounded-lg border border-border/60 bg-card p-6 shadow-sm sm:p-8">
-            <div className="mb-6 flex flex-col gap-3 border-b border-border/50 pb-5 sm:flex-row sm:items-start sm:justify-between">
-              <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                {TAB_COPY[activeTab].description}
-              </p>
-              {activeTab === "configuration" ? (
+          {activeTab === "configuration" ? (
+            <div className="dashboard-surface rounded-xl border border-border/50 p-6 shadow-sm sm:p-8">
+              <div className="mb-6 flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-start sm:justify-between">
+                <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                  {CONFIGURATION_DESCRIPTION}
+                </p>
                 <ConfigurationActions saveActions={saveActions} />
-              ) : null}
-            </div>
+              </div>
 
-            {activeTab === "configuration" ? (
               <div className="flex flex-col gap-6">
                 <HallucinationForm
                   initialSettings={settings}
@@ -130,12 +121,12 @@ export function HallucinationPageClient({
                 />
                 <HallucinationPipelineNote />
               </div>
-            ) : (
-              <HallucinationEvaluations />
-            )}
-          </div>
-        </div>
-      </div>
-    </>
+            </div>
+          ) : (
+            <HallucinationEvaluations />
+          )}
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

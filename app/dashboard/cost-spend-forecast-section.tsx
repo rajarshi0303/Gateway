@@ -18,10 +18,10 @@ export function CostSpendForecastSection({ enabled }: { enabled: boolean }) {
       {enabled ? (
         <ForecastPanel enabled={enabled} embedded />
       ) : (
-        <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+        <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
           <CardContent className="flex flex-col items-center gap-4 px-4 py-10 text-center sm:flex-row sm:justify-between sm:px-5 sm:text-left">
             <div className="flex min-w-0 flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-3">
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted/50 text-muted-foreground">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40">
                 <TrendingUp className="size-3.5" />
               </div>
               <div className="max-w-md">

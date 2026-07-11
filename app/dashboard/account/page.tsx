@@ -1,6 +1,13 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { ImageIcon, Lock, Mail, TriangleAlert, UserRound } from "lucide-react";
+
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { AccountNav, type AccountNavItem } from "./account-nav";
@@ -53,83 +60,89 @@ export default async function AccountPage() {
   const confirmTarget = user.username ?? primaryEmail;
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        <AccountOverview
-          imageUrl={user.imageUrl ?? null}
-          displayName={displayName}
-          username={user.username}
-          primaryEmail={primaryEmail}
-          emailVerified={emailVerified}
-          passwordEnabled={user.passwordEnabled}
-          memberSince={user.createdAt ?? null}
-        />
+    <DashboardPage>
+      <DashboardPageHeader
+        icon={UserRound}
+        title="Account"
+        description="Manage your profile, emails, and sign-in settings"
+      />
 
-        <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
-          <AccountNav items={NAV_ITEMS} />
+      <DashboardPageBody>
+        <DashboardPageFrame width="content">
+          <AccountOverview
+            imageUrl={user.imageUrl ?? null}
+            displayName={displayName}
+            username={user.username}
+            primaryEmail={primaryEmail}
+            emailVerified={emailVerified}
+            passwordEnabled={user.passwordEnabled}
+            memberSince={user.createdAt ?? null}
+          />
 
-          <div className="flex min-w-0 flex-col gap-6">
-            <AccountSection
-              id="photo"
-              icon={ImageIcon}
-              title="Profile photo"
-              description="Your avatar appears in the sidebar, team views, and activity logs."
-            >
-              <ProfileImageForm
-                imageUrl={user.imageUrl ?? null}
-                displayName={displayName}
-              />
-            </AccountSection>
+          <div className="grid gap-6 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10">
+            <AccountNav items={NAV_ITEMS} />
 
-            <AccountSection
-              id="profile"
-              icon={UserRound}
-              title="Profile"
-              description="Update the name and username teammates see across your workspace."
-            >
-              <ProfileForm
-                firstName={user.firstName ?? ""}
-                lastName={user.lastName ?? ""}
-                username={user.username ?? ""}
-              />
-            </AccountSection>
+            <div className="flex min-w-0 flex-col gap-6">
+              <AccountSection
+                id="photo"
+                icon={ImageIcon}
+                title="Profile photo"
+                description="Your avatar appears in the sidebar, team views, and activity logs."
+              >
+                <ProfileImageForm
+                  imageUrl={user.imageUrl ?? null}
+                  displayName={displayName}
+                />
+              </AccountSection>
 
-            <AccountSection
-              id="emails"
-              icon={Mail}
-              title="Email addresses"
-              description="Addresses linked to your account. Add or verify new emails from the account menu in the header."
-            >
-              <EmailsSection emails={emails} />
-            </AccountSection>
+              <AccountSection
+                id="profile"
+                icon={UserRound}
+                title="Profile"
+                description="Update the name and username teammates see across your workspace."
+              >
+                <ProfileForm
+                  firstName={user.firstName ?? ""}
+                  lastName={user.lastName ?? ""}
+                  username={user.username ?? ""}
+                />
+              </AccountSection>
 
-            <AccountSection
-              id="password"
-              icon={Lock}
-              title={user.passwordEnabled ? "Password" : "Set a password"}
-              description={
-                user.passwordEnabled
-                  ? "Change the password you use to sign in. Updates sign out all other sessions."
-                  : "You sign in with a social provider today. Add a password to also sign in with email."
-              }
-            >
-              <PasswordForm hasPassword={user.passwordEnabled} />
-            </AccountSection>
+              <AccountSection
+                id="emails"
+                icon={Mail}
+                title="Email addresses"
+                description="Addresses linked to your account. Add or verify new emails from the account menu in the header."
+              >
+                <EmailsSection emails={emails} />
+              </AccountSection>
 
-            <AccountSection
-              id="danger"
-              icon={TriangleAlert}
-              title="Danger zone"
-              description="Irreversible actions. Proceed only if you fully understand the consequences."
-              variant="danger"
-            >
-              <DeleteAccount expectedConfirm={confirmTarget} />
-            </AccountSection>
+              <AccountSection
+                id="password"
+                icon={Lock}
+                title={user.passwordEnabled ? "Password" : "Set a password"}
+                description={
+                  user.passwordEnabled
+                    ? "Change the password you use to sign in. Updates sign out all other sessions."
+                    : "You sign in with a social provider today. Add a password to also sign in with email."
+                }
+              >
+                <PasswordForm hasPassword={user.passwordEnabled} />
+              </AccountSection>
+
+              <AccountSection
+                id="danger"
+                icon={TriangleAlert}
+                title="Danger zone"
+                description="Irreversible actions. Proceed only if you fully understand the consequences."
+                variant="danger"
+              >
+                <DeleteAccount expectedConfirm={confirmTarget} />
+              </AccountSection>
+            </div>
           </div>
-        </div>
-        </div>
-      </div>
-    </main>
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

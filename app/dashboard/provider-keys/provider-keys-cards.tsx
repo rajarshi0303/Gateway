@@ -197,10 +197,10 @@ function ProviderKeyCard({
   return (
     <div
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-200 hover:shadow-md",
+        "group relative flex flex-col overflow-hidden rounded-xl border dashboard-surface transition-all duration-200 hover:shadow-md",
         connected
           ? cn("border-border/60 ring-1", meta.ring)
-          : "border-dashed border-border/70 bg-card/50",
+          : "border-dashed border-border/60 bg-muted/20",
       )}
     >
       {/* Top accent */}

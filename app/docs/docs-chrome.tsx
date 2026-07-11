@@ -53,17 +53,10 @@ export function DocsQuickstartHero() {
         Ship AI features without rebuilding infrastructure
       </p>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-        A drop-in proxy for OpenAI&apos;s{" "}
-        <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
-          chat/completions
-        </code>{" "}
-        and{" "}
-        <code className="rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[13px] text-foreground">
-          responses
-        </code>{" "}
-        endpoints. Point the official SDK at your Axion URL — get logging,
-        cost tracking, guardrails, and multi-provider routing without changing
-        your application code.
+        Axion is a drop-in OpenAI-compatible gateway. Point the official OpenAI
+        SDK to your Axion endpoint and instantly get intelligent routing,
+        reliability, observability, cost tracking, and guardrails&mdash;without
+        changing your application code.
       </p>
     </div>
   );

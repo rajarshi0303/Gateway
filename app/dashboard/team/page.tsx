@@ -1,6 +1,14 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { Mail, UserPlus, Users } from "lucide-react";
+
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { DashboardSurface } from "@/components/dashboard/surface";
 import { syncOrganization } from "@/lib/sync-organization";
 import { syncUser } from "@/lib/sync-user";
 import { InviteForm } from "./invite-form";
@@ -59,63 +67,71 @@ export default async function TeamPage() {
   }));
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
-        {/* ── Invite a user ── */}
-        <section className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
-          <div className="flex items-start gap-3 border-b border-border/60 bg-linear-to-r from-brand-subtle/30 via-transparent to-transparent px-6 py-5">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle/60 text-brand-strong">
-              <UserPlus className="size-4" />
+    <DashboardPage>
+      <DashboardPageHeader
+        icon={Users}
+        title="Team"
+        description="Invite teammates and manage organization membership"
+        badge={
+          pending.length > 0
+            ? { label: `${members.length} members · ${pending.length} pending` }
+            : { label: `${members.length} members` }
+        }
+      />
+
+      <DashboardPageBody>
+        <DashboardPageFrame width="content">
+          <DashboardSurface className="overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-border/40 bg-linear-to-r from-brand-subtle/20 via-transparent to-transparent px-6 py-5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand-subtle/50 text-brand-strong dark:text-brand">
+                <UserPlus className="size-4" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+                  Invite a teammate
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Send a secure email invitation. They&apos;ll join your
+                  organization after accepting.
+                </p>
+              </div>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="px-6 py-5">
+              <InviteForm />
+            </div>
+          </DashboardSurface>
+
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2.5 px-0.5">
+              <Users className="size-4 text-muted-foreground" />
               <h2 className="text-sm font-semibold tracking-tight text-foreground">
-                Invite a teammate
+                Members
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Send a secure email invitation. They&apos;ll join your
-                organization after accepting.
-              </p>
-            </div>
-          </div>
-          <div className="px-6 py-5">
-            <InviteForm />
-          </div>
-        </section>
-
-        {/* ── Members ── */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2.5 px-1">
-            <Users className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">
-              Members
-            </h2>
-            <span className="rounded-full border border-border/60 bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {members.length}
-            </span>
-          </div>
-          <MembersTable members={members} currentUserId={userId} />
-        </section>
-
-        {/* ── Pending invitations ── */}
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2.5 px-1">
-            <Mail className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">
-              Pending invitations
-            </h2>
-            {pending.length > 0 ? (
-              <span className="rounded-full border border-amber-200/70 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-400">
-                {pending.length}
+              <span className="rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                {members.length}
               </span>
-            ) : null}
-          </div>
-          <PendingInvitations invitations={pending} />
-        </section>
+            </div>
+            <MembersTable members={members} currentUserId={userId} />
+          </section>
 
-        <TeamRolesPanel />
-        </div>
-      </div>
-    </main>
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center gap-2.5 px-0.5">
+              <Mail className="size-4 text-muted-foreground" />
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                Pending invitations
+              </h2>
+              {pending.length > 0 ? (
+                <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                  {pending.length}
+                </span>
+              ) : null}
+            </div>
+            <PendingInvitations invitations={pending} />
+          </section>
+
+          <TeamRolesPanel />
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

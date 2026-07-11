@@ -14,9 +14,10 @@ type PageHeaderBadge = {
 type DashboardPageHeaderProps = {
   icon: LucideIcon;
   title: string;
-  description: string;
+  description?: string;
   badge?: PageHeaderBadge;
   actions?: React.ReactNode;
+  className?: string;
 };
 
 export function DashboardPageHeader({
@@ -25,31 +26,40 @@ export function DashboardPageHeader({
   description,
   badge,
   actions,
+  className,
 }: DashboardPageHeaderProps) {
   return (
-    <div className={cn(DASHBOARD_TOOLBAR_CLASS, "px-0 py-0")}>
-      <div className={cn(DASHBOARD_TOOLBAR_INNER_CLASS, "flex items-center justify-between gap-3")}>
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-border/60 bg-linear-to-br from-brand-subtle via-background to-brand-subtle/40 shadow-sm shadow-brand-glow/30 ring-1 ring-brand-border/20">
-            <Icon className="size-3.5 text-brand-strong dark:text-brand" />
+    <div className={cn(DASHBOARD_TOOLBAR_CLASS, "px-0 py-0", className)}>
+      <div
+        className={cn(
+          DASHBOARD_TOOLBAR_INNER_CLASS,
+          "flex items-center justify-between gap-4 py-3 sm:py-3.5",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div
+            className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-linear-to-br from-brand-subtle via-background to-brand-subtle/30 shadow-sm shadow-brand-glow/20 ring-1 ring-brand-border/15 transition-shadow duration-200"
+            aria-hidden
+          >
+            <Icon className="size-4 text-brand-strong dark:text-brand" />
           </div>
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="text-sm font-semibold leading-none tracking-tight text-foreground">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1 className="truncate text-[15px] font-semibold leading-none tracking-tight text-foreground">
                 {title}
               </h1>
               {badge ? (
                 <span
                   className={cn(
-                    "inline-flex h-5 items-center gap-1 rounded-full border px-2 text-[11px] font-medium leading-none tracking-tight",
+                    "inline-flex h-5 items-center gap-1.5 rounded-full border px-2 text-[11px] font-medium leading-none tracking-tight",
                     badge.variant === "live"
-                      ? "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400"
-                      : "border-border/70 bg-muted/50 text-muted-foreground",
+                      ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400"
+                      : "border-border/70 bg-muted/40 text-muted-foreground",
                   )}
                 >
                   {badge.variant === "live" ? (
                     <span className="relative flex size-1.5 shrink-0">
-                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
                       <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
                     </span>
                   ) : null}
@@ -57,9 +67,11 @@ export function DashboardPageHeader({
                 </span>
               ) : null}
             </div>
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              {description}
-            </p>
+            {description ? (
+              <p className="max-w-2xl truncate text-xs leading-snug text-muted-foreground sm:text-[13px] sm:leading-snug">
+                {description}
+              </p>
+            ) : null}
           </div>
         </div>
         {actions ? (

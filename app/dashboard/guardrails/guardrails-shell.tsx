@@ -51,7 +51,7 @@ function ConfigurationActions({
           className="hidden border-amber-200/60 bg-amber-50 text-[10px] font-semibold text-amber-700 sm:inline-flex dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400"
         >
           <span className="mr-1.5 size-1.5 animate-pulse rounded-full bg-amber-500" />
-          Unsaved changes
+          Unsaved
         </Badge>
       ) : (
         <Badge
@@ -59,7 +59,7 @@ function ConfigurationActions({
           className="hidden border-emerald-200/60 bg-emerald-50 text-[10px] font-semibold text-emerald-700 sm:inline-flex dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
         >
           <CheckCircle2 className="mr-1 size-3" />
-          Up to date
+          Saved
         </Badge>
       )}
       <Button
@@ -90,7 +90,7 @@ function ConfigurationActions({
         ) : (
           <>
             <Save className="size-3.5" />
-            Save changes
+            Save
           </>
         )}
       </Button>
@@ -133,8 +133,7 @@ export function GuardrailsShell({
       id: "configuration",
       icon: Settings2,
       title: "Configuration",
-      description:
-        "Enable the engine and configure screening policies — PII, injection, keywords, token limits, moderation, and custom regex.",
+      description: "Engine, screening policies, and custom rules.",
       bare: true,
       forceMount: true,
       hideWhenInactive: true,
@@ -151,8 +150,7 @@ export function GuardrailsShell({
       id: "simulator",
       icon: FlaskConical,
       title: "Simulator",
-      description:
-        "Paste a prompt to see how your saved guardrails would judge it — a dry run that never hits a provider or records a violation.",
+      description: "Dry-run prompts against your saved policy.",
       bare: true,
       content: <GuardrailsSimulator settings={settings} />,
     },
@@ -160,8 +158,7 @@ export function GuardrailsShell({
       id: "violations",
       icon: ScrollText,
       title: "Violations",
-      description:
-        "Recent guardrail actions across API traffic — metadata only, never raw matched content.",
+      description: "Recent guardrail actions from API traffic.",
       bare: true,
       navBadge: violationsBadge,
       headerActions:

@@ -226,41 +226,40 @@ export function GuardrailsSimulator({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-background/95 shadow-sm shadow-black/2 backdrop-blur-sm transition-shadow duration-300 hover:shadow-md hover:shadow-black/4 dark:shadow-black/10 dark:hover:shadow-black/20">
+    <div className="overflow-hidden rounded-xl border border-border/60 bg-background shadow-sm">
       {/* Workspace header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 bg-linear-to-r from-brand-subtle/35 via-brand-subtle/10 to-transparent px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 px-4 py-3 sm:px-5">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-7 items-center justify-center rounded-lg border border-brand-border/40 bg-brand-subtle/50">
-            <FlaskConical className="size-3.5 text-brand-strong" />
+          <div
+            className={cn(
+              "flex size-8 items-center justify-center rounded-lg border transition-colors",
+              engineReady
+                ? "border-brand-border/40 bg-brand-subtle/50 text-brand-strong"
+                : "border-border/60 bg-muted/40 text-muted-foreground",
+            )}
+          >
+            <FlaskConical className="size-3.5" />
           </div>
           <div>
-            <p className="text-xs font-semibold tracking-tight text-foreground">
+            <p className="text-sm font-semibold tracking-tight text-foreground">
               Policy dry-run
             </p>
             <p className="text-[11px] text-muted-foreground">
               {engineReady
-                ? `${activeCount} guardrail${activeCount !== 1 ? "s" : ""} active`
+                ? `${activeCount} guardrail${activeCount !== 1 ? "s" : ""} active · never logged`
                 : settings.enabled
-                  ? "Engine on · no rules active"
-                  : "Engine inactive"}
+                  ? "Engine on · enable at least one rule to test"
+                  : "Enable the engine in Configuration first"}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className="gap-1 border-border/60 bg-background/60 text-[10px] font-medium text-muted-foreground"
-          >
-            <Lock className="size-2.5" />
-            Private
-          </Badge>
-          <Badge
-            variant="outline"
-            className="border-border/60 bg-background/60 text-[10px] font-medium text-muted-foreground"
-          >
-            No logging
-          </Badge>
-        </div>
+        <Badge
+          variant="outline"
+          className="gap-1 border-border/60 bg-muted/30 text-[10px] font-medium text-muted-foreground"
+        >
+          <Lock className="size-2.5" />
+          Private · no logging
+        </Badge>
       </div>
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">

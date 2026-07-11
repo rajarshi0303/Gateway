@@ -73,14 +73,14 @@ export function OverviewFieldCard({
 export type SpendTone = "healthy" | "near" | "exceeded";
 
 const TONE_VALUE_CLASS: Record<SpendTone, string> = {
-  healthy: "text-emerald-600 dark:text-emerald-400",
-  near: "text-amber-600 dark:text-amber-400",
-  exceeded: "text-red-600 dark:text-red-400",
+  healthy: "text-foreground",
+  near: "text-amber-700 dark:text-amber-400",
+  exceeded: "text-destructive",
 };
 
 const TONE_BAR_CLASS: Record<SpendTone, string> = {
-  healthy: "bg-emerald-500",
-  near: "bg-amber-500",
+  healthy: "bg-(--chart-success)",
+  near: "bg-(--chart-warning)",
   exceeded: "bg-destructive",
 };
 

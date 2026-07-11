@@ -1,8 +1,15 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { Settings, TriangleAlert } from "lucide-react";
+import { Settings } from "lucide-react";
 
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { DashboardSurface } from "@/components/dashboard/surface";
 import { getOrgLogPayloads } from "@/lib/org-settings";
 import { LogPayloadsToggle } from "./log-payloads-toggle";
 
@@ -24,45 +31,42 @@ export default async function SettingsPage() {
   const { value, error } = await fetchLogPayloads(orgId);
 
   return (
-    <main className="flex w-full flex-1 flex-col">
+    <DashboardPage>
       <DashboardPageHeader
         icon={Settings}
         title="Organization settings"
         description="Platform-wide behavior · Applies to every request"
       />
 
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-8 py-8">
-        {error ? (
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-            {error}
-          </div>
-        ) : (
-          <section className="axion-card flex flex-col gap-5 rounded-xl border border-border/60 bg-card p-6 shadow-sm">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Request &amp; response payload logging
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                When enabled, Axion stores the full request body (prompts and
-                messages) and the full response body for every call, alongside
-                the usual token and cost metrics.
-              </p>
-            </div>
+      <DashboardPageBody>
+        <DashboardPageFrame width="form" gap="lg">
+          {error ? (
+            <DashboardAlert>{error}</DashboardAlert>
+          ) : (
+            <DashboardSurface className="axion-card flex flex-col gap-5 p-6 sm:p-7">
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+                  Request &amp; response payload logging
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  When enabled, Axion stores the full request body (prompts and
+                  messages) and the full response body for every call, alongside
+                  the usual token and cost metrics.
+                </p>
+              </div>
 
-            <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-              <p>
+              <DashboardAlert variant="warning">
                 Payloads may contain sensitive or personal data and can
                 significantly increase storage usage. Only enable this if your
                 organization is comfortable retaining prompt and completion
                 content. Disabled by default.
-              </p>
-            </div>
+              </DashboardAlert>
 
-            <LogPayloadsToggle initialEnabled={value} />
-          </section>
-        )}
-      </div>
-    </main>
+              <LogPayloadsToggle initialEnabled={value} />
+            </DashboardSurface>
+          )}
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

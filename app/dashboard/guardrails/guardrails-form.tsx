@@ -41,6 +41,7 @@ import {
   GuardrailCard,
   KeywordInput,
   MasterEngineCard,
+  PolicyGrid,
   regexError,
   SectionHeader,
   ThresholdSlider,
@@ -72,6 +73,10 @@ const CUSTOM_REGEX_OPTIONS: ActionOption[] = [
   { value: "block", label: "Block", activeStyle: "bg-destructive text-white" },
 ];
 
+function actionStatusLabel(action: string, enabled = true): string {
+  if (!enabled || action === "disabled") return "Off";
+  return action.charAt(0).toUpperCase() + action.slice(1);
+}
 export type GuardrailsSaveActions = {
   hasChanges: boolean;
   isPending: boolean;
@@ -299,8 +304,7 @@ export function GuardrailsForm({
   const customRegexActive = customRegexRules.some((r) => r.enabled);
 
   return (
-    <div className="flex w-full flex-col gap-6">
-
+    <div className="flex w-full flex-col gap-7">
       <MasterEngineCard
         enabled={masterEnabled}
         onToggle={setMasterEnabled}
@@ -308,24 +312,25 @@ export function GuardrailsForm({
 
       <div
         className={cn(
-          "flex flex-col gap-6 transition-all duration-500 ease-out",
+          "flex flex-col gap-7 transition-all duration-500 ease-out",
           !masterEnabled && "pointer-events-none opacity-40 saturate-50",
         )}
       >
-        <div className="flex flex-col gap-5">
+        <section className="flex flex-col gap-5">
           <SectionHeader
             icon={Shield}
-            title="Safety layer"
-            subtitle="Input screening runs before every routing decision"
+            title="Screening policies"
+            subtitle="Choose how each check behaves before routing — detect, warn, mask, or block."
             badge="Pre-routing"
           />
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-
+          <PolicyGrid>
             <GuardrailCard
               title="PII Detection"
-              description="Scan for emails, phone numbers, SSNs, credit cards, and IP addresses in requests and responses."
+              description="Emails, phones, SSNs, credit cards, and IPs in requests and responses."
               icon={Fingerprint}
+              isActive={piiAction !== "disabled"}
+              statusLabel={actionStatusLabel(piiAction)}
               control={
                 <ActionGroup
                   value={piiAction}
@@ -337,7 +342,7 @@ export function GuardrailsForm({
               {piiAction !== "disabled" ? (
                 <div className="space-y-2.5">
                   <FieldLabel>Types to scan</FieldLabel>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-1.5">
                     {PII_TYPES.map((type) => (
                       <ChipToggle
                         key={type}
@@ -353,8 +358,10 @@ export function GuardrailsForm({
 
             <GuardrailCard
               title="Prompt Injection"
-              description='Detect jailbreak attempts — e.g. "ignore previous instructions" or "reveal the system prompt".'
+              description='Jailbreak attempts like "ignore previous instructions" or system-prompt leaks.'
               icon={Brain}
+              isActive={injectionAction !== "disabled"}
+              statusLabel={actionStatusLabel(injectionAction)}
               control={
                 <ActionGroup
                   value={injectionAction}
@@ -366,8 +373,10 @@ export function GuardrailsForm({
 
             <GuardrailCard
               title="Keyword Blocking"
-              description="Warn on or block requests containing your organization's restricted keywords."
+              description="Warn or block requests that contain restricted org keywords."
               icon={Tag}
+              isActive={keywordAction !== "disabled"}
+              statusLabel={actionStatusLabel(keywordAction)}
               control={
                 <ActionGroup
                   value={keywordAction}
@@ -390,8 +399,10 @@ export function GuardrailsForm({
 
             <GuardrailCard
               title="Input Token Limit"
-              description="Reject requests whose estimated input token count exceeds this value before any provider call."
+              description="Reject oversized prompts before any provider call."
               icon={Lock}
+              isActive={maxInputEnabled}
+              statusLabel={maxInputEnabled ? "Limited" : "Off"}
               topRight={
                 <Switch
                   checked={maxInputEnabled}
@@ -401,30 +412,33 @@ export function GuardrailsForm({
               }
             >
               {maxInputEnabled ? (
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <FieldLabel htmlFor="guardrail-max-input">Token limit</FieldLabel>
-                    <Input
-                      id="guardrail-max-input"
-                      type="number"
-                      min={1}
-                      step={1}
-                      value={maxInputLimit}
-                      onChange={(e) => setMaxInputLimit(e.target.value)}
-                      className="h-10 w-full border-border/60 bg-muted/30 font-mono text-sm"
-                    />
-                  </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Requests exceeding this limit are rejected before routing.
+                <div className="space-y-1.5">
+                  <FieldLabel htmlFor="guardrail-max-input">
+                    Token limit
+                  </FieldLabel>
+                  <Input
+                    id="guardrail-max-input"
+                    type="number"
+                    min={1}
+                    step={1}
+                    value={maxInputLimit}
+                    onChange={(e) => setMaxInputLimit(e.target.value)}
+                    className="h-9 border-border/60 bg-muted/30 font-mono text-sm"
+                  />
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
+                    Over-limit requests fail before routing.
                   </p>
                 </div>
               ) : null}
             </GuardrailCard>
 
             <GuardrailCard
+              className="lg:col-span-2"
               title="Content Moderation"
-              description="Screen for hate, violence, sexual content, harassment, and self-harm using OpenAI's moderation classifier."
+              description="Hate, violence, sexual content, harassment, and self-harm via OpenAI moderation."
               icon={ShieldAlert}
+              isActive={moderationAction !== "disabled"}
+              statusLabel={actionStatusLabel(moderationAction)}
               control={
                 <ActionGroup
                   value={moderationAction}
@@ -434,22 +448,24 @@ export function GuardrailsForm({
               }
             >
               {moderationAction !== "disabled" ? (
-                <div className="space-y-4">
+                <div className="grid gap-5 lg:grid-cols-2">
                   <ThresholdSlider
                     id="guardrail-moderation-threshold"
                     value={moderationThreshold}
                     onChange={setModerationThreshold}
-                    hint="A category is flagged when its score meets or exceeds this value. Lower is stricter."
+                    hint="Flagged when a category score meets or exceeds this value. Lower is stricter."
                   />
                   <div className="space-y-2.5">
                     <FieldLabel>Categories to enforce</FieldLabel>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {MODERATION_CATEGORIES.map((category) => (
                         <ChipToggle
                           key={category}
                           label={MODERATION_CATEGORY_LABELS[category]}
                           checked={moderationCategories.includes(category)}
-                          onCheckedChange={(c) => toggleModerationCategory(category, c)}
+                          onCheckedChange={(c) =>
+                            toggleModerationCategory(category, c)
+                          }
                         />
                       ))}
                     </div>
@@ -457,19 +473,18 @@ export function GuardrailsForm({
                 </div>
               ) : null}
             </GuardrailCard>
+          </PolicyGrid>
+        </section>
 
-          </div>
-
-          <CustomRegexSection
-            rules={customRegexRules}
-            isActive={customRegexActive}
-            onAdd={addCustomRegexRule}
-            onUpdate={updateCustomRegexRule}
-            onRemove={removeCustomRegexRule}
-            onDuplicate={duplicateCustomRegexRule}
-            actionOptions={CUSTOM_REGEX_OPTIONS}
-          />
-        </div>
+        <CustomRegexSection
+          rules={customRegexRules}
+          isActive={customRegexActive}
+          onAdd={addCustomRegexRule}
+          onUpdate={updateCustomRegexRule}
+          onRemove={removeCustomRegexRule}
+          onDuplicate={duplicateCustomRegexRule}
+          actionOptions={CUSTOM_REGEX_OPTIONS}
+        />
       </div>
 
       {!hideStickyFooter ? (

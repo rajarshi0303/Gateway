@@ -142,7 +142,7 @@ export function HallucinationOverview({
 
 export function HallucinationPipelineNote() {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="border-b border-border/50 bg-muted/20 px-5 py-3.5">
         <div className="flex items-center gap-2">
           <ScanSearch className="size-3.5 text-muted-foreground" />

@@ -41,7 +41,7 @@ export function AccountOverview({
   memberSince,
 }: AccountOverviewProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+    <div className="relative dashboard-surface overflow-hidden rounded-xl border border-border/50">
       <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-brand-subtle/40 via-transparent to-transparent dark:from-brand-subtle/20" />
       <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-brand-subtle/30 blur-3xl" />
 

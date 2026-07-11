@@ -58,7 +58,7 @@ export function TeamRolesPanel() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
         <div className="flex items-start gap-3 border-b border-border/50 bg-violet-500/5 px-5 py-4 dark:bg-violet-950/20">
           <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-violet-200/70 bg-violet-50 text-violet-600 dark:border-violet-800/50 dark:bg-violet-950/40 dark:text-violet-400">
             <ShieldCheck className="size-4" />

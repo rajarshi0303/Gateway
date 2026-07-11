@@ -268,7 +268,7 @@ export function RoutingPoliciesTable({
 
   if (rows.length === 0) {
     return (
-      <div className="relative overflow-hidden rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-16 text-center shadow-sm">
+      <div className="relative overflow-hidden rounded-xl border border-dashed border-border/60 bg-muted/20 px-6 py-16 text-center shadow-sm">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,oklch(0.97_0.04_85/25%),transparent_70%)] dark:bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,oklch(0.28_0.06_55/20%),transparent_70%)]" />
         <div className="relative flex flex-col items-center gap-4">
           <div className="flex size-12 items-center justify-center rounded-2xl border border-border/60 bg-muted/50 text-muted-foreground shadow-sm">

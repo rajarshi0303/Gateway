@@ -6,7 +6,7 @@ export function LandingHero() {
   return (
     <section
       id="hero"
-      className="landing-section relative scroll-mt-20 overflow-hidden pb-12 pt-8 sm:pb-20 sm:pt-12"
+      className="landing-section relative scroll-mt-20 overflow-hidden pb-12 pt-14 sm:pb-20 sm:pt-20 lg:pt-28"
       aria-labelledby="hero-heading"
     >
       <div className="landing-hero-spotlight" aria-hidden />
@@ -40,10 +40,10 @@ export function LandingHero() {
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              Connect AI providers, memory, and MCP tools through a single API.
-              Axion intelligently routes every request, provides the right
-              context, and securely orchestrates external tools — so you can
-              build production-ready AI applications faster.
+              Build production AI applications through a single API. Connect AI
+              providers, memory, and MCP tools while Axion intelligently routes
+              requests, manages context, and orchestrates everything behind the
+              scenes.
             </p>
 
             <LandingCtaGroup className="mt-10" />

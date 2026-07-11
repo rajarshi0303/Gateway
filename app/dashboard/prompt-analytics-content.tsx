@@ -27,6 +27,12 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import type { AnalyticsFilters } from "@/components/dashboard/analytics-filter-toolbar";
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -133,10 +139,10 @@ function rateTone(
 
 const RATE_TONE_CLASS: Record<RateTone, string> = {
   success:
-    "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400",
+    "bg-muted/60 text-foreground ring-border/50",
   warning:
-    "bg-amber-500/10 text-amber-700 ring-amber-500/20 dark:text-amber-400",
-  danger: "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400",
+    "bg-amber-500/8 text-amber-700 ring-amber-500/15 dark:text-amber-400",
+  danger: "bg-destructive/10 text-destructive ring-destructive/20",
   neutral: "bg-muted/60 text-muted-foreground ring-border/40",
 };
 
@@ -188,8 +194,8 @@ function UsageTrend({
   const up = trend === "up";
   const Icon = up ? TrendingUp : TrendingDown;
   const tone = up
-    ? "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-400"
-    : "bg-red-500/10 text-red-700 ring-red-500/20 dark:text-red-400";
+    ? "bg-muted/60 text-foreground ring-border/50"
+    : "bg-destructive/10 text-destructive ring-destructive/20";
   return (
     <span
       className={cn(
@@ -377,7 +383,7 @@ function PromptTable({
       <CardContent className="flex flex-col gap-0 p-0">
         <div className="flex flex-col gap-3 border-b border-border/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40">
               <MessageSquareText className="size-3.5" />
             </div>
             <div className="min-w-0">
@@ -617,7 +623,7 @@ function Leaderboards({
       subtitle: "Highest request volume",
       icon: Trophy,
       iconClassName:
-        "bg-brand-subtle text-brand-strong ring-brand-border/40",
+        "bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40",
       rows: data.top_prompts,
       metricLabel: "Usage",
       metric: (r) => numberFormatter.format(r.usage),
@@ -626,7 +632,7 @@ function Leaderboards({
       title: "Slowest",
       subtitle: "Highest average latency",
       icon: Clock,
-      iconClassName: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+      iconClassName: "bg-muted/60 text-muted-foreground ring-1 ring-border/50",
       rows: data.slowest_prompts,
       metricLabel: "Avg latency",
       metric: (r) => formatLatency(r.avg_latency_ms),
@@ -635,7 +641,8 @@ function Leaderboards({
       title: "Most expensive",
       subtitle: "Highest total spend",
       icon: Coins,
-      iconClassName: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      iconClassName:
+        "bg-amber-500/8 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-400",
       rows: data.most_expensive_prompts,
       metricLabel: "Total cost",
       metric: (r) => formatCostUsd(r.total_cost),
@@ -647,7 +654,7 @@ function Leaderboards({
       title: "Highest failure rate",
       subtitle: "Prompts with the most errors",
       icon: TriangleAlert,
-      iconClassName: "bg-red-500/10 text-red-600 dark:text-red-400",
+      iconClassName: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
       rows: data.highest_failure_prompts,
       metricLabel: "Failure rate",
       metric: (r) => formatRate(r.failure_rate),
@@ -656,7 +663,7 @@ function Leaderboards({
       title: "Highest hallucination rate",
       subtitle: "Prompts flagged for hallucinations",
       icon: ScanSearch,
-      iconClassName: "bg-red-500/10 text-red-600 dark:text-red-400",
+      iconClassName: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
       rows: data.highest_hallucination_prompts,
       metricLabel: "Hallucination rate",
       metric: (r) => formatRate(r.hallucination_rate),
@@ -841,7 +848,7 @@ function VersionDrilldown({
             </div>
           ) : isError ? (
             <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-muted-foreground">
-              <TriangleAlert className="size-4 text-red-500" />
+              <TriangleAlert className="size-4 text-destructive" />
               Couldn&apos;t load version data. Try again shortly.
             </div>
           ) : versions.length === 0 ? (
@@ -929,10 +936,10 @@ function KpiHeader({ data }: { data: PromptAnalytics }) {
         icon={Activity}
         iconClassName={
           reqDeltaPct == null
-            ? "bg-muted/60 text-muted-foreground"
+            ? "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
             : reqDeltaPct >= 0
-              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              : "bg-red-500/10 text-red-600 dark:text-red-400"
+              ? "bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40"
+              : "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
         }
         hint={requestsHint}
       />
@@ -940,16 +947,16 @@ function KpiHeader({ data }: { data: PromptAnalytics }) {
         label="Prompt tag coverage"
         value={totals.coverage_pct == null ? "N/A" : `${Math.round(totals.coverage_pct)}%`}
         icon={Tag}
-        iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+        iconClassName="bg-brand-subtle/50 text-brand ring-1 ring-brand-border/35"
         progress={totals.coverage_pct ?? undefined}
-        progressClassName="bg-violet-500"
+        progressClassName="bg-brand"
         hint={`${numberFormatter.format(totals.tagged)} tagged · ${numberFormatter.format(totals.untagged)} untagged`}
       />
       <MetricOverviewCard
         label="Tracked prompts"
         value={numberFormatter.format(data.prompts.length)}
         icon={Layers}
-        iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
+        iconClassName="bg-muted/60 text-muted-foreground ring-1 ring-border/50"
         hint="Distinct prompt_name tags in this window"
       />
     </div>
@@ -1060,20 +1067,20 @@ export function PromptAnalyticsContent() {
   });
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <DashboardPage>
+      <DashboardPageBody>
+        <DashboardPageFrame width="full">
           {isError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <DashboardAlert>
               Couldn&apos;t load prompt analytics. Refresh or try again shortly.
-            </div>
+            </DashboardAlert>
           ) : isPending || !data ? (
             <PromptAnalyticsSkeleton />
           ) : (
             <div
               className={cn(
-                "flex flex-col gap-10 transition-opacity",
-                isFetching && "opacity-70",
+                "flex flex-col gap-10 transition-opacity duration-200",
+                isFetching && "opacity-60",
               )}
             >
               <AnalyticsSection
@@ -1110,8 +1117,8 @@ export function PromptAnalyticsContent() {
               )}
             </div>
           )}
-        </div>
-      </div>
+        </DashboardPageFrame>
+      </DashboardPageBody>
 
       <VersionDrilldown
         promptName={selectedPrompt}
@@ -1119,6 +1126,6 @@ export function PromptAnalyticsContent() {
         filters={filters}
         onClose={() => setSelectedPrompt(null)}
       />
-    </main>
+    </DashboardPage>
   );
 }

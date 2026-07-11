@@ -1,5 +1,12 @@
 "use client";
 
+import { DashboardAlert } from "@/components/dashboard/page-alert";
+import {
+  DashboardPage,
+  DashboardPageBody,
+  DashboardPageFrame,
+} from "@/components/dashboard/page-frame";
+
 import { useAnalyticsData } from "./analytics-data-provider";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
 import type { AnalyticsResponse, Bucket } from "./analytics-charts";
@@ -19,29 +26,29 @@ export function AnalyticsViewBody({
     useAnalyticsData();
 
   return (
-    <main className="flex h-full min-h-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-1 flex-col gap-8 px-6 py-8 sm:px-8">
+    <DashboardPage>
+      <DashboardPageBody>
+        <DashboardPageFrame width="full" gap="md">
           {topSlot}
 
           {isError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <DashboardAlert>
               {error?.message ?? "Failed to load analytics."}
-            </div>
+            </DashboardAlert>
           ) : isPending ? (
             <AnalyticsLoadingSkeleton kpiCount={kpiCount} />
           ) : data ? (
             <div
               className={
-                "flex flex-col gap-10 transition-opacity" +
-                (isFetching ? " opacity-70" : "")
+                "flex flex-col gap-10 transition-opacity duration-200" +
+                (isFetching ? " opacity-60" : "")
               }
             >
               {children(data, bucket)}
             </div>
           ) : null}
-        </div>
-      </div>
-    </main>
+        </DashboardPageFrame>
+      </DashboardPageBody>
+    </DashboardPage>
   );
 }

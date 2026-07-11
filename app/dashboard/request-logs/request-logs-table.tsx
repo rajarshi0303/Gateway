@@ -46,8 +46,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { DashboardFilterToolbarShell } from "@/components/dashboard/dashboard-filter-toolbar-shell";
+import { DashboardPageFrame } from "@/components/dashboard/page-frame";
+import { cn } from "@/lib/utils";
 import {
   governanceTableCellClass,
   governanceTableHeadClass,
@@ -266,7 +267,7 @@ async function fetchRequestLogById(id: string): Promise<RequestLog> {
 
 function TableShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       {children}
     </div>
   );
@@ -305,9 +306,9 @@ function LoadingState() {
         <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
       </DashboardFilterToolbarShell>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-8 sm:px-8">
+        <DashboardPageFrame width="full" density="compact" className="gap-3">
           <TableSkeleton />
-        </div>
+        </DashboardPageFrame>
       </div>
     </div>
   );
@@ -677,7 +678,7 @@ export function RequestLogsTable() {
           debouncedCustomerUserId={debouncedCustomerUserId}
         />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[1600px] flex-col px-6 py-8 sm:px-8">
+          <DashboardPageFrame width="full" density="compact" className="gap-0">
             <ErrorState
               message={
                 error instanceof Error
@@ -686,7 +687,7 @@ export function RequestLogsTable() {
               }
               onRetry={() => refetch()}
             />
-          </div>
+          </DashboardPageFrame>
         </div>
       </div>
     );
@@ -757,7 +758,7 @@ export function RequestLogsTable() {
         />
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-8 sm:px-8">
+          <DashboardPageFrame width="full" density="compact" className="gap-3">
         <TableShell>
           <div
             className={cn(
@@ -931,7 +932,7 @@ export function RequestLogsTable() {
             </span>
           </div>
         </TableShell>
-          </div>
+          </DashboardPageFrame>
         </div>
       </div>
 

@@ -235,7 +235,7 @@ export function BudgetStatusPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border/60 bg-card p-5 shadow-sm">
+    <div className="dashboard-surface rounded-xl border border-border/50 p-5">
       {body}
     </div>
   );
@@ -326,6 +326,7 @@ export function BudgetRecentActions({
 
   const table = (
     <GovernanceDataTable
+      embedded={embedded}
       isEmpty={visible.length === 0}
       emptyMessage="No budget actions yet — alerts and enforcement events appear here."
       head={
@@ -374,7 +375,7 @@ export function BudgetRecentActions({
   }
 
   return (
-    <Card className="overflow-hidden rounded-lg border-border/60 bg-card shadow-sm dark:bg-card">
+    <Card className="dashboard-surface overflow-hidden rounded-xl border-border/50">
       <CardContent className="p-0">
         <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-border/60 bg-muted/20 px-4 py-3">
           <div className="flex items-center gap-2">

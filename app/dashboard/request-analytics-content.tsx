@@ -54,7 +54,7 @@ export function RequestAnalyticsContent({
             label="Total requests"
             value={numberFormatter.format(summary.total_requests)}
             icon={Activity}
-            iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            iconClassName="bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40"
             hint="API traffic in the selected period"
           />
           <MetricOverviewCard
@@ -63,25 +63,25 @@ export function RequestAnalyticsContent({
             icon={AlertTriangle}
             iconClassName={
               errorRate >= 5
-                ? "bg-red-500/10 text-red-600 dark:text-red-400"
+                ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
                 : errorRate >= 1
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  ? "bg-amber-500/8 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-400"
+                  : "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
             }
             valueClassName={
               errorRate >= 5
-                ? "text-red-600 dark:text-red-400"
+                ? "text-destructive"
                 : errorRate >= 1
-                  ? "text-amber-600 dark:text-amber-500"
+                  ? "text-amber-700 dark:text-amber-400"
                   : undefined
             }
             progress={errorRate}
             progressClassName={
               errorRate >= 5
-                ? "bg-red-500"
+                ? "bg-destructive"
                 : errorRate >= 1
-                  ? "bg-amber-500"
-                  : "bg-emerald-500"
+                  ? "bg-[var(--chart-warning)]"
+                  : "bg-[var(--chart-success)]"
             }
             hint={`${numberFormatter.format(summary.error_count)} error${summary.error_count === 1 ? "" : "s"}`}
           />
@@ -89,14 +89,14 @@ export function RequestAnalyticsContent({
             label="Avg latency"
             value={`${numberFormatter.format(Math.round(summary.avg_latency))} ms`}
             icon={Clock}
-            iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+            iconClassName="bg-muted/60 text-muted-foreground ring-1 ring-border/50"
             hint={`P95 ${numberFormatter.format(Math.round(summary.p95_latency))} ms · P99 ${numberFormatter.format(Math.round(summary.p99_latency))} ms`}
           />
           <MetricOverviewCard
             label="Total tokens"
             value={compactFormatter.format(summary.total_tokens)}
             icon={Coins}
-            iconClassName="bg-sky-500/10 text-sky-600 dark:text-sky-400"
+            iconClassName="bg-brand-subtle/50 text-brand ring-1 ring-brand-border/35"
             hint={`${cacheHitRate.toFixed(1)}% cached · ${compactFormatter.format(summary.cached_tokens)} tokens`}
           />
         </div>

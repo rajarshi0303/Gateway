@@ -36,11 +36,11 @@ export function SpendInsights({ data }: { data: AnalyticsResponse }) {
   const topCost = expensive[0]?.cost_usd ?? null;
 
   return (
-    <Card className="gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 items-start gap-2">
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/8 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-400">
               <Flame className="size-3.5" />
             </div>
             <div className="min-w-0">

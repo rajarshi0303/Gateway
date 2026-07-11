@@ -414,7 +414,7 @@ export function CompareClient({
     displayColumns.filter((c) => c.content.trim().length > 0 && c.status !== "error").length >= 2;
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
       {/* ── Prompt + results ── */}
       <div className="flex flex-col gap-4">
         <Card className="gap-0 overflow-hidden border-border/60 bg-background/95 py-0 shadow-md shadow-black/[0.03] backdrop-blur-sm dark:shadow-black/20">

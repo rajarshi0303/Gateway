@@ -10,8 +10,8 @@ import type { AnalyticsResponse } from "./analytics-charts";
 const numberFormatter = new Intl.NumberFormat();
 
 const PROVIDER_BAR: Record<string, string> = {
-  openai: "bg-emerald-500",
-  anthropic: "bg-violet-500",
+  openai: "bg-[var(--chart-success)]",
+  anthropic: "bg-[var(--chart-bar)]",
 };
 
 export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
@@ -19,17 +19,17 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
   const max = by_provider[0]?.count ?? 0;
 
   return (
-    <Card className="gap-0 border-border/60 bg-card py-0 shadow-sm">
+    <Card className="dashboard-surface gap-0 border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-2">
               <div
                 className={cn(
-                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md",
+                  "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md ring-1",
                   total > 0
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                    ? "bg-amber-500/8 text-amber-700 ring-amber-500/15 dark:text-amber-400"
+                    : "bg-muted/60 text-muted-foreground ring-border/50",
                 )}
               >
                 {total > 0 ? (
@@ -57,8 +57,8 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
                 className={cn(
                   "text-lg font-bold tabular-nums leading-none tracking-tight",
                   total > 0
-                    ? "text-amber-600 dark:text-amber-500"
-                    : "text-emerald-600 dark:text-emerald-500",
+                    ? "text-amber-700 dark:text-amber-400"
+                    : "text-foreground",
                 )}
               >
                 {numberFormatter.format(total)}
@@ -81,7 +81,7 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
                 {by_provider.map((row) => {
                   const share = max > 0 ? (row.count / max) * 100 : 0;
                   const barColor =
-                    PROVIDER_BAR[row.provider] ?? "bg-amber-500";
+                    PROVIDER_BAR[row.provider] ?? "bg-[var(--chart-warning)]";
 
                   return (
                     <div key={row.provider} className="flex flex-col gap-1.5">
@@ -97,7 +97,7 @@ export function RateLimitedByProvider({ data }: { data: AnalyticsResponse }) {
                           </span>
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C2340]/90 dark:bg-muted">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/80">
                         <div
                           className={cn(
                             "h-full rounded-full transition-all",

@@ -47,29 +47,29 @@ const SCORE_TONE_STYLES: Record<
   { value: string; progress: string; icon: string }
 > = {
   excellent: {
-    value: "text-emerald-600 dark:text-emerald-400",
-    progress: "bg-emerald-500",
-    icon: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    value: "text-(--chart-success)",
+    progress: "bg-(--chart-success)",
+    icon: "bg-muted/60 text-foreground ring-1 ring-border/50",
   },
   good: {
-    value: "text-sky-600 dark:text-sky-400",
-    progress: "bg-sky-500",
-    icon: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+    value: "text-brand-strong",
+    progress: "bg-brand",
+    icon: "bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40",
   },
   fair: {
-    value: "text-amber-600 dark:text-amber-400",
-    progress: "bg-amber-500",
-    icon: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    value: "text-amber-700 dark:text-amber-400",
+    progress: "bg-(--chart-warning)",
+    icon: "bg-amber-500/8 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-400",
   },
   poor: {
-    value: "text-red-600 dark:text-red-400",
-    progress: "bg-red-500",
-    icon: "bg-red-500/10 text-red-600 dark:text-red-400",
+    value: "text-destructive",
+    progress: "bg-destructive",
+    icon: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
   },
   empty: {
     value: "text-muted-foreground",
     progress: "bg-muted-foreground/40",
-    icon: "bg-muted/60 text-muted-foreground",
+    icon: "bg-muted/60 text-muted-foreground ring-1 ring-border/50",
   },
 };
 
@@ -131,9 +131,9 @@ function TrendBadge({ window }: { window: QualityWindow }) {
       className={cn(
         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums",
         positive
-          ? "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400"
+          ? "border-border/60 bg-muted/40 text-foreground"
           : negative
-            ? "border-red-200/70 bg-red-50 text-red-700 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-400"
+            ? "border-destructive/25 bg-destructive/8 text-destructive"
             : "border-border/70 bg-muted/50 text-muted-foreground",
       )}
     >
@@ -206,11 +206,11 @@ function QualityWindowCard({
   scores: QualityScores;
 }) {
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <CardContent className="px-4 py-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-2">
-            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40">
+            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40">
               <Gauge className="size-3.5" />
             </div>
             <div className="min-w-0">
@@ -353,7 +353,7 @@ function BreakdownNameCell({
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400">
+      <div className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-brand-subtle/60 text-brand-strong ring-1 ring-brand-border/35">
         <Tag className="size-3" />
       </div>
       <span className="truncate text-xs font-medium text-foreground" title={name}>
@@ -523,7 +523,7 @@ function QualityBreakdownPanel({
   const topScore = scoredRows[0]?.[windowKey].score ?? null;
 
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       <div className="border-b border-border/50 px-4 py-4 sm:px-5">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -650,20 +650,20 @@ export function QualityShell({ scores }: { scores: QualityScores }) {
               }
               iconClassName={
                 orgWindow.delta == null
-                  ? "bg-muted/60 text-muted-foreground"
+                  ? "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
                   : orgWindow.delta > 0
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    ? "bg-muted/60 text-foreground ring-1 ring-border/50"
                     : orgWindow.delta < 0
-                      ? "bg-red-500/10 text-red-600 dark:text-red-400"
-                      : "bg-muted/60 text-muted-foreground"
+                      ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                      : "bg-muted/60 text-muted-foreground ring-1 ring-border/50"
               }
               valueClassName={
                 orgWindow.delta == null
                   ? "text-muted-foreground"
                   : orgWindow.delta > 0
-                    ? "text-emerald-600 dark:text-emerald-400"
+                    ? undefined
                     : orgWindow.delta < 0
-                      ? "text-red-600 dark:text-red-400"
+                      ? "text-destructive"
                       : undefined
               }
               hint={trendHint(orgWindow)}
@@ -676,9 +676,9 @@ export function QualityShell({ scores }: { scores: QualityScores }) {
                   : `${Math.round(coverage ?? 0)}%`
               }
               icon={Gauge}
-              iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
+              iconClassName="bg-brand-subtle/50 text-brand ring-1 ring-brand-border/35"
               progress={coverage}
-              progressClassName="bg-violet-500"
+              progressClassName="bg-brand"
               hint={
                 orgWindow.sampleCount === 0
                   ? "No requests in this window"

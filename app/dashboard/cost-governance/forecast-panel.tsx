@@ -60,26 +60,26 @@ const METHOD_LABEL: Record<string, string> = {
 type Status = "loading" | "ready" | "empty" | "error";
 
 const TONE_PROGRESS_CLASS: Record<SpendTone, string> = {
-  healthy: "bg-emerald-500",
-  near: "bg-amber-500",
-  exceeded: "bg-red-500",
+  healthy: "bg-(--chart-success)",
+  near: "bg-(--chart-warning)",
+  exceeded: "bg-destructive",
 };
 
 const TONE_VALUE_CLASS: Record<SpendTone, string> = {
   healthy: "",
-  near: "text-amber-600 dark:text-amber-500",
-  exceeded: "text-red-600 dark:text-red-400",
+  near: "text-amber-700 dark:text-amber-400",
+  exceeded: "text-destructive",
 };
 
 const TONE_ICON_CLASS: Record<SpendTone, string> = {
-  healthy: "bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40",
-  near: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  exceeded: "bg-red-500/10 text-red-600 dark:text-red-400",
+  healthy: "bg-brand-subtle/70 text-brand-strong ring-1 ring-brand-border/40",
+  near: "bg-amber-500/8 text-amber-700 ring-1 ring-amber-500/15 dark:text-amber-400",
+  exceeded: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
 };
 
 function ForecastAnalyticsShell({ children }: { children: React.ReactNode }) {
   return (
-    <Card className="axion-card gap-0 overflow-hidden border-border/60 bg-card py-0 shadow-sm">
+    <Card className="axion-card dashboard-surface gap-0 overflow-hidden border-border/50 py-0">
       {children}
     </Card>
   );
@@ -182,7 +182,7 @@ function ForecastBreakdownCard({
   if (embedded) return panel;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm">
+    <div className="dashboard-surface overflow-hidden rounded-xl border border-border/50">
       {panel}
     </div>
   );
@@ -268,7 +268,7 @@ function ForecastAnalyticsContent({
             label="Monthly budget"
             value={limit != null ? usd(limit) : "—"}
             icon={CircleDollarSign}
-            iconClassName="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+            iconClassName="bg-muted/60 text-muted-foreground ring-1 ring-border/50"
             hint="Configured cap for comparison"
           />
           <MetricOverviewCard
@@ -290,7 +290,7 @@ function ForecastAnalyticsContent({
             iconClassName={
               overage > 0
                 ? TONE_ICON_CLASS[tone]
-                : "bg-violet-500/10 text-violet-600 dark:text-violet-400"
+                : "bg-brand-subtle/50 text-brand ring-1 ring-brand-border/35"
             }
             valueClassName={overage > 0 ? TONE_VALUE_CLASS[tone] : undefined}
             hint={
@@ -308,24 +308,24 @@ function ForecastAnalyticsContent({
             className={cn(
               "flex items-start gap-2 rounded-lg border px-3.5 py-2.5",
               tone === "exceeded"
-                ? "border-red-300/60 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20"
-                : "border-amber-300/60 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20",
+                ? "border-destructive/25 bg-destructive/5 dark:bg-destructive/10"
+                : "border-amber-200/50 bg-amber-50/50 dark:border-amber-900/40 dark:bg-amber-950/15",
             )}
           >
             <TriangleAlert
               className={cn(
                 "mt-0.5 size-3.5 shrink-0",
                 tone === "exceeded"
-                  ? "text-red-600 dark:text-red-400"
-                  : "text-amber-600 dark:text-amber-500",
+                  ? "text-destructive"
+                  : "text-amber-700 dark:text-amber-400",
               )}
             />
             <p
               className={cn(
                 "text-xs leading-relaxed",
                 tone === "exceeded"
-                  ? "text-red-700 dark:text-red-300"
-                  : "text-amber-700 dark:text-amber-300",
+                  ? "text-destructive"
+                  : "text-amber-700 dark:text-amber-400",
               )}
             >
               Projected to reach{" "}
@@ -417,7 +417,7 @@ function ForecastGovernanceContent({
         />
         <StatCard
           size="compact"
-          accent="emerald"
+          accent="default"
           label="Monthly budget"
           value={limit != null ? usd(limit) : "—"}
           icon={CircleDollarSign}
@@ -425,7 +425,7 @@ function ForecastGovernanceContent({
         />
         <StatCard
           size="compact"
-          accent="violet"
+          accent="default"
           label="Projected usage"
           value={pct != null ? `${pct.toFixed(0)}%` : "—"}
           icon={Wallet}
@@ -434,7 +434,7 @@ function ForecastGovernanceContent({
         />
         <StatCard
           size="compact"
-          accent="sky"
+          accent={overage > 0 ? "amber" : "default"}
           label={overage > 0 ? "Projected overage" : "Projected headroom"}
           value={limit != null ? usd(Math.abs(overage)) : "—"}
           icon={TrendingUp}
@@ -456,8 +456,8 @@ function ForecastGovernanceContent({
           className={cn(
             "rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed",
             tone === "exceeded"
-              ? "border-red-300/60 bg-red-50/60 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300"
-              : "border-amber-300/60 bg-amber-50/60 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300",
+              ? "border-destructive/25 bg-destructive/5 text-destructive dark:bg-destructive/10"
+              : "border-amber-200/50 bg-amber-50/50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/15 dark:text-amber-400",
           )}
         >
           Projected to reach{" "}
