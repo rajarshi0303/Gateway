@@ -1022,6 +1022,107 @@ data: {
   }
 }`;
 
+// Provider keys (BYOK) & gateway API keys
+const PROVIDER_KEYS_NAV = `Dashboard
+└── Provider Keys
+    ├── Add OpenAI API Key
+    └── Add Anthropic API Key`;
+
+const API_KEYS_NAV = `Dashboard
+└── API Keys
+    └── Create Gateway API Key`;
+
+const API_KEY_FORMAT = `ag_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   │
+   └── shown once at creation — copy and store it securely`;
+
+const KEYS_CLIENT = `import OpenAI from "openai";
+
+// Your application authenticates with a Gateway API key.
+// The org's provider keys stay encrypted on the server — you never send them.
+const client = new OpenAI({
+  baseURL: process.env.AI_GATE_API_URL,
+  apiKey: process.env.AI_GATE_API_KEY, // ag_live_...
+});`;
+
+// Analytics & insights
+const ANALYTICS_NAV = `Dashboard
+└── Analytics
+    ├── Usage        (requests, tokens, latency)
+    ├── Cost         (spend by provider / model / feature)
+    └── Reliability  (errors, rate limits, failures)`;
+
+const RESPONSE_SCORE_JSON = `{
+  "response_score": 92,
+  "response_score_breakdown": {
+    "version": 1,
+    "score": 92,
+    "components": {
+      "reliability": 100,
+      "latency": 88,
+      "trustworthiness": 90
+    },
+    "coverage": ["reliability", "latency", "trustworthiness"]
+  },
+  "response_scored_at": "2026-07-11T10:32:04Z"
+}`;
+
+const QUALITY_SCORE_NAV = `Dashboard
+└── Analytics
+    └── AI Quality Score
+        ├── Today  (rolling 24h)
+        ├── 7-day
+        └── 30-day
+            ├── By model
+            ├── By provider
+            └── By feature`;
+
+const PROMPT_ANALYTICS_TAGS = `await client.chat.completions.create({
+  model: "gpt-4o-mini",
+  messages: [
+    { role: "user", content: "Summarize this support ticket." },
+  ],
+  metadata: {
+    prompt_name: "ticket-summary",
+    prompt_version: "v3",
+  },
+});`;
+
+const PROMPT_ANALYTICS_NAV = `Dashboard
+└── Analytics
+    └── Prompt Analytics
+        └── Select a prompt → per-version breakdown`;
+
+const FAILURE_CLUSTER_EXAMPLE = `Rate Limit Errors (12)
+  Provider:      openai
+  Top model:     gpt-4o
+  Root cause:    Provider TPM limit reached
+  Suggested fix: Raise your OpenAI rate-limit tier, or enable fallback
+  Trend:         ▲ 40% vs previous period
+  Severity:      critical`;
+
+const COST_INSIGHTS_EXAMPLE = `• gpt-5 usage increased 43% this week            [warning]
+• search requests cost 3.0× more than chat       [info]
+• Most expensive feature: customer-support-ai    [info]
+• 78% of spend is concentrated in one model      [info]`;
+
+const ROUTING_RESPONSE_OBJECT = `{
+  "id": "chatcmpl_...",
+  "choices": [ /* ... */ ],
+  "usage": {
+    "prompt_tokens": 120,
+    "completion_tokens": 80,
+    "cost_usd": 0.0031
+  },
+  "routing": {
+    "requested_model": "auto",
+    "resolved_provider": "anthropic",
+    "resolved_model": "claude-opus-4-8",
+    "goal": "best_quality",
+    "reason": "highest quality score (96)"
+  }
+}`;
+
 // --- Layout primitives -----------------------------------------------------
 
 function Section({
@@ -1297,8 +1398,8 @@ export function DocsView() {
       >
         <div className="flex flex-col gap-6">
           <Step n={1} title="Configure Axion">
-            An administrator adds AI provider credentials and creates a
-            Gateway API key.
+            Select an organization in the dashboard, then an administrator adds
+            AI provider credentials and creates a Gateway API key.
             <CodeBlock language="text" code={QUICKSTART_CONFIGURE} />
           </Step>
 
@@ -1684,7 +1785,8 @@ export function DocsView() {
             Reasoning models
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Axion fully supports OpenAI reasoning models such as the o-series.
+            Axion fully supports OpenAI reasoning models such as the o-series and
+            GPT-5 models.
           </p>
           <CodeBlock language="typescript" code={REASONING_TS} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -1914,7 +2016,17 @@ export function DocsView() {
                     max_tokens
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Defaults to 4096 if omitted.
+                    Uses <code className="font-mono">max_tokens</code>, or{" "}
+                    <code className="font-mono">max_completion_tokens</code> if
+                    that is what you sent. Defaults to 4096 if both are omitted.
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Empty messages
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Rejected with a 400 validation error before calling Anthropic.
                   </td>
                 </tr>
                 <tr>
@@ -2057,6 +2169,10 @@ export function DocsView() {
               HTTP 5xx (except{" "}
               <code className="font-mono">501 Not Implemented</code>)
             </li>
+            <li>
+              Transient network errors (connection reset, timeout, or aborted
+              connection)
+            </li>
           </ul>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Axion uses exponential backoff with jitter and automatically honors
@@ -2195,6 +2311,11 @@ export function DocsView() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             No changes to your application code are required.
           </p>
+          <Callout tone="info" title="Per-request only">
+            Fallback is configured on each request body. There is no
+            organization-wide default fallback in the dashboard today—enable it
+            in your application code for production traffic that needs it.
+          </Callout>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -2890,6 +3011,11 @@ export function DocsView() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             No configuration is required.
           </p>
+          <Callout tone="info" title="Visibility, not enforcement">
+            Axion surfaces provider rate limits so you can monitor them. It does
+            not throttle your application&apos;s request rate. Even if remaining
+            quota shows 0, Axion still forwards the request to the provider.
+          </Callout>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -3125,7 +3251,11 @@ export function DocsView() {
                     Goal
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Optimize for cost, latency, quality, or balance.
+                    Optimize for{" "}
+                    <code className="font-mono">cheapest</code>,{" "}
+                    <code className="font-mono">fastest</code>,{" "}
+                    <code className="font-mono">best_quality</code>, or{" "}
+                    <code className="font-mono">balanced</code>.
                   </td>
                 </tr>
                 <tr>
@@ -3133,7 +3263,11 @@ export function DocsView() {
                     Required Capabilities
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Require features such as vision, reasoning, or tool calling.
+                    Require{" "}
+                    <code className="font-mono">reasoning</code>,{" "}
+                    <code className="font-mono">coding</code>,{" "}
+                    <code className="font-mono">vision</code>, or{" "}
+                    <code className="font-mono">tools</code>.
                   </td>
                 </tr>
                 <tr>
@@ -3174,7 +3308,10 @@ export function DocsView() {
           </p>
           <CodeBlock language="text" code={AUTO_ROUTING_PRIORITY} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            A pinned model always takes priority over every other routing rule.
+            A valid pinned model takes priority over every other routing rule.
+            If the pinned model is unknown or you have no key for that provider,
+            Axion skips the pin and continues with the remaining rules. An empty
+            required-capabilities list is ignored.
           </p>
         </div>
 
@@ -3219,6 +3356,92 @@ export function DocsView() {
           <CodeBlock language="json" code={AUTO_ROUTING_LOG_EXAMPLE} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             This makes every routing decision fully auditable.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Routing decision in the response
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You don&apos;t have to open the dashboard to see how a request was
+            routed. When you send{" "}
+            <code className="font-mono">model: &quot;auto&quot;</code>, Axion
+            returns a <code className="font-mono">routing</code> object alongside
+            the completion so your application can log or react to the decision.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <span className="font-medium text-foreground">Non-streaming</span>
+              &nbsp;&mdash; a top-level{" "}
+              <code className="font-mono">routing</code> field on the
+              chat-completion JSON.
+            </li>
+            <li>
+              <span className="font-medium text-foreground">Streaming</span>
+              &nbsp;&mdash; a <code className="font-mono">routing</code> object
+              inside the{" "}
+              <code className="font-mono">gateway_metadata</code> SSE event.
+            </li>
+          </ul>
+          <CodeBlock language="json" code={ROUTING_RESPONSE_OBJECT} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The <code className="font-mono">routing</code> object is only present
+            for <code className="font-mono">model: &quot;auto&quot;</code>{" "}
+            requests&mdash;it is omitted when you request a concrete model. When
+            a pinned model or input-token rule decides the route,{" "}
+            <code className="font-mono">goal</code> reflects that (for example{" "}
+            <code className="font-mono">&quot;pinned_model&quot;</code> or{" "}
+            <code className="font-mono">&quot;input_token&quot;</code>).
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Live quality &amp; performance ranking
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The <code className="font-mono">quality</code>,{" "}
+            <code className="font-mono">latency</code>, and{" "}
+            <code className="font-mono">balanced</code> goals rank models using
+            live metrics aggregated from recent traffic across the platform, not
+            just static catalog defaults. This live quality signal is separate
+            from per-request{" "}
+            <a
+              href="#response-score"
+              className="font-medium underline underline-offset-2"
+            >
+              Response Score
+            </a>{" "}
+            and the org{" "}
+            <a
+              href="#quality-score"
+              className="font-medium underline underline-offset-2"
+            >
+              AI Quality Score
+            </a>
+            .
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Latency and reliability come from recent request volume; until a
+              model has enough traffic, Axion falls back to catalog defaults.
+            </li>
+            <li>
+              The quality signal is derived from{" "}
+              <a
+                href="#hallucination"
+                className="font-medium underline underline-offset-2"
+              >
+                Hallucination Detection
+              </a>{" "}
+              confidence, so enabling it sharpens quality-based routing.
+            </li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            If live metrics are unavailable, routing fails open to sensible
+            defaults&mdash;a request is never blocked because a metric is
+            missing.
           </p>
         </div>
 
@@ -3356,7 +3579,7 @@ export function DocsView() {
             <li>Stores supported metadata with the request log</li>
             <li>Enables filtering across Request Logs and Analytics</li>
             <li>
-              Attributes usage and cost by environment, feature, and customer
+              Attributes usage and cost by environment and feature
             </li>
             <li>
               Powers Prompt Analytics using{" "}
@@ -3365,10 +3588,19 @@ export function DocsView() {
             </li>
           </ul>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            <code className="font-mono">prompt_name</code> and{" "}
-            <code className="font-mono">prompt_version</code> are platform-only
-            fields. They are stored by Axion but removed before forwarding the
-            request to the AI provider.
+            Axion removes all five supported gateway keys (
+            <code className="font-mono">env</code>,{" "}
+            <code className="font-mono">feature</code>,{" "}
+            <code className="font-mono">customer_user_id</code>,{" "}
+            <code className="font-mono">prompt_name</code>, and{" "}
+            <code className="font-mono">prompt_version</code>) before forwarding
+            the request to the AI provider. Any other keys you send are left in
+            the request body.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <code className="font-mono">customer_user_id</code> is stored on each
+            request log for your own filtering. Usage analytics roll up by
+            environment and feature only—not by customer.
           </p>
         </div>
 
@@ -3410,9 +3642,11 @@ export function DocsView() {
             <div>
               <p className="text-sm font-medium text-foreground">OpenAI</p>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                The original <code className="font-mono">metadata</code> object
-                is forwarded to OpenAI, while Axion also stores the supported
-                fields for analytics and filtering.
+                After Axion strips the five gateway keys, any remaining{" "}
+                <code className="font-mono">metadata</code> keys are forwarded
+                to OpenAI. OpenAI only persists metadata when you also set{" "}
+                <code className="font-mono">store: true</code> on the request—
+                Axion does not set this for you.
               </p>
             </div>
             <div>
@@ -3495,15 +3729,26 @@ export function DocsView() {
                   ["Provider", "OpenAI, Anthropic, etc."],
                   ["Model", "Model that served the request"],
                   ["Status", "Success or failure"],
-                  ["Latency", "Upstream response time"],
+                  [
+                    "Latency",
+                    "Time spent waiting on the AI provider (not gateway overhead). Shown as 0 if the request failed before the upstream call.",
+                  ],
                   [
                     "Tokens",
-                    "Input, output, cached, reasoning, and total",
+                    "Input, output, cached, cache-creation (Anthropic), reasoning, and total",
                   ],
                   ["Cost", "Estimated request cost (USD)"],
                   [
                     "Metadata",
                     "Environment, feature, customer, prompt tags",
+                  ],
+                  [
+                    "Response Score",
+                    "Per-response quality score (0–100) on successful Chat Completions",
+                  ],
+                  [
+                    "Hallucination",
+                    "Confidence, risk, and explanation when evaluation ran",
                   ],
                   ["Errors", "Normalized error information"],
                   ["Request ID", "Upstream provider request identifier"],
@@ -3591,9 +3836,11 @@ export function DocsView() {
           <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <li>Rate limit</li>
             <li>Quota exceeded</li>
+            <li>Token / context-length limit</li>
             <li>Timeout</li>
             <li>Network error</li>
-            <li>Provider error</li>
+            <li>Provider error (upstream 5xx)</li>
+            <li>Upstream client error (other upstream 4xx)</li>
             <li>Invalid request</li>
             <li>Configuration error</li>
             <li>Circuit breaker open</li>
@@ -3737,7 +3984,11 @@ export function DocsView() {
                   ["Output", "Completion tokens returned by the model"],
                   [
                     "Cached Input",
-                    "Prompt tokens served from the provider cache",
+                    "Prompt tokens served from the provider cache (billed at a reduced rate)",
+                  ],
+                  [
+                    "Cache Creation",
+                    "Anthropic tokens written to the prompt cache, billed at a premium (5-minute cache at 1.25×, 1-hour cache at 2× the input rate)",
                   ],
                   [
                     "Reasoning",
@@ -3757,7 +4008,11 @@ export function DocsView() {
             </table>
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Anthropic cache creation tokens are not currently tracked.
+            Anthropic prompt-cache <em>writes</em> (cache-creation tokens) are
+            tracked and billed at a premium&mdash;5-minute cache writes at 1.25×
+            and 1-hour cache writes at 2× the input rate&mdash;and are included
+            in <code className="font-mono">cost_usd</code>. Cache{" "}
+            <em>reads</em> are billed at the reduced cached-input rate.
           </p>
         </div>
 
@@ -3867,8 +4122,10 @@ export function DocsView() {
                   normal input price.
                 </li>
                 <li>
-                  Cache creation tokens are not currently included in cost
-                  calculations.
+                  Cache creation tokens (prompt-cache writes) are billed at a
+                  premium—5-minute writes at 1.25× and 1-hour writes at 2× the
+                  input rate—and are included in{" "}
+                  <code className="font-mono">cost_usd</code>.
                 </li>
               </ul>
             </div>
@@ -4293,7 +4550,7 @@ export function DocsView() {
                     Prompt Injection
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Detect jailbreak and prompt injection attempts
+                    Warn or block jailbreak and prompt injection attempts
                   </td>
                 </tr>
                 <tr>
@@ -4301,7 +4558,7 @@ export function DocsView() {
                     Keyword Rules
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Block organization-specific keywords
+                    Warn or block organization-specific keywords
                   </td>
                 </tr>
                 <tr>
@@ -4318,6 +4575,8 @@ export function DocsView() {
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
                     Reject oversized prompts before they reach the provider
+                    (uses a rough character-based estimate, not the
+                    provider&apos;s exact token count)
                   </td>
                 </tr>
                 <tr>
@@ -4368,6 +4627,15 @@ export function DocsView() {
                 </tr>
                 <tr>
                   <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    Warn
+                  </td>
+                  <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    Log the violation and allow the request (used by Prompt
+                    Injection and Keyword Rules)
+                  </td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Mask
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
@@ -4380,7 +4648,8 @@ export function DocsView() {
                     Block
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Reject the request before it reaches the AI provider
+                    Reject the request (or, for output PII, reject after the
+                    provider has already responded)
                   </td>
                 </tr>
               </tbody>
@@ -4390,11 +4659,84 @@ export function DocsView() {
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">
+            Custom regex rules
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Define your own patterns to catch internal identifiers, secrets, or
+            anything specific to your organization. Each rule has its own action,
+            and when rules overlap the strongest wins:{" "}
+            <span className="font-medium text-foreground">block &gt; mask &gt; detect</span>.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Masking replaces a match with{" "}
+              <code className="font-mono">[REDACTED_&lt;LABEL&gt;]</code> using the
+              rule&apos;s label.
+            </li>
+            <li>
+              Limits: up to 50 rules, patterns up to 300 characters, with the{" "}
+              <code className="font-mono">g i m s u</code> flags (the sticky{" "}
+              <code className="font-mono">y</code> flag isn&apos;t allowed).
+            </li>
+            <li>
+              Patterns are checked for catastrophic-backtracking safety when you
+              save&mdash;an unsafe pattern is rejected with a validation error.
+            </li>
+            <li>Custom regex runs on request input and is evaluated entirely on Axion.</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Content moderation
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Content Moderation uses OpenAI&apos;s moderation model to flag unsafe
+            input across categories such as hate, violence, sexual content,
+            harassment, and self-harm. You set a threshold between 0 and 1;
+            content is flagged when a category score meets or exceeds it.
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              It runs on request input and can be set to{" "}
+              <code className="font-mono">detect</code> or{" "}
+              <code className="font-mono">block</code>.
+            </li>
+            <li>
+              It uses a platform-level moderation key, so it isn&apos;t billed to
+              your organization and doesn&apos;t consume your provider quota.
+            </li>
+            <li>
+              Violation reasons record only the category and score (for example{" "}
+              <code className="font-mono">hate(0.91)</code>)&mdash;never the
+              matched text.
+            </li>
+            <li>
+              The dashboard label &quot;Extremism&quot; is not a native OpenAI
+              category. Axion approximates it with{" "}
+              <code className="font-mono">hate/threatening</code> and{" "}
+              <code className="font-mono">illicit/violent</code>.
+            </li>
+          </ul>
+          <Callout tone="info" title="Privacy note">
+            Content moderation sends request content to OpenAI&apos;s moderation
+            endpoint for scoring. If the moderation service is unavailable, the
+            guardrail fails open and the request proceeds.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
             Request lifecycle
           </h3>
           <CodeBlock language="text" code={GUARDRAILS_LIFECYCLE} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            If a request is blocked, the AI provider is never called.
+            Safety-phase blocks (PII, injection, keywords, moderation, max
+            tokens, custom regex) reject the request before any provider is
+            called. The output phase runs after the response and checks{" "}
+            <span className="font-medium text-foreground">PII only</span> in
+            V1. On streaming responses, output PII is detect-only—bytes already
+            sent cannot be retracted.
           </p>
         </div>
 
@@ -4413,7 +4755,10 @@ export function DocsView() {
             <li>Evaluates every enabled Guardrail</li>
             <li>Shows which policies matched</li>
             <li>Displays the final decision</li>
-            <li>Never contacts an AI provider</li>
+            <li>
+              Calls OpenAI Moderation when Content Moderation is enabled (same
+              as production; uses the platform key, not your org key)
+            </li>
             <li>Never creates Request Logs</li>
             <li>Never records violations</li>
           </ul>
@@ -4425,7 +4770,8 @@ export function DocsView() {
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">Violations</h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Every Detect, Mask, or Block action creates a Guardrail violation.
+            Every Detect, Warn, Mask, or Block action creates a Guardrail
+            violation.
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Violations include:
@@ -4446,10 +4792,8 @@ export function DocsView() {
             Blocked requests
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Blocked requests never reach the AI provider.
-          </p>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            As a result:
+            When a <span className="font-medium text-foreground">safety-phase</span>{" "}
+            guardrail blocks a request, the AI provider is never called:
           </p>
           <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
             <li>No provider cost is incurred</li>
@@ -4458,6 +4802,13 @@ export function DocsView() {
               The request appears only in Guardrails → Recent Violations
             </li>
           </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An <span className="font-medium text-foreground">output-phase</span>{" "}
+            PII block is different: the provider has already been called, so
+            the request may still have a cost and a Request Log (recorded as
+            successful with cost). The client receives a block error instead of
+            the completion.
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -4730,6 +5081,9 @@ export function DocsView() {
             <li>Blocked requests</li>
             <li>Disconnected requests</li>
             <li>Requests not selected by the sampling rate</li>
+            <li>
+              Responses API requests (Chat Completions only in V1)
+            </li>
           </ul>
         </div>
 
@@ -4754,8 +5108,22 @@ export function DocsView() {
                 Request Logs
               </a>
             </li>
-            <li>Response Score</li>
-            <li>AI Quality Score (future)</li>
+            <li>
+              <a
+                href="#response-score"
+                className="font-medium underline underline-offset-2"
+              >
+                Response Score
+              </a>
+            </li>
+            <li>
+              <a
+                href="#quality-score"
+                className="font-medium underline underline-offset-2"
+              >
+                AI Quality Score
+              </a>
+            </li>
             <li>
               <a
                 href="#guardrails"
@@ -4964,13 +5332,19 @@ export function DocsView() {
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-foreground">Hard Stop</h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            When Hard Stop is enabled, requests exceeding the monthly budget are
-            rejected before reaching the AI provider.
+            When Hard Stop is enabled, requests are rejected before reaching the
+            AI provider once your recorded monthly spend has already reached the
+            limit.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Enforcement uses spend from prior requests. The one request that tips
+            you over the budget is still allowed; later requests are blocked.
+            That means spend can go slightly above the limit.
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">Example:</p>
           <CodeBlock language="json" code={COST_GOVERNANCE_ERROR_HARD_STOP} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Because the provider is never called, blocked requests incur no
+            Because blocked requests never call the provider, they incur no
             additional AI cost.
           </p>
         </div>
@@ -4982,6 +5356,17 @@ export function DocsView() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Instead of rejecting requests, Axion can automatically switch to a
             lower-cost model after the monthly budget has been exceeded.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When fallback applies, Axion pins that provider and model and skips{" "}
+            <a
+              href="#auto-routing"
+              className="font-medium underline underline-offset-2"
+            >
+              Intelligent Routing
+            </a>
+            —even if the request used{" "}
+            <code className="font-mono">model: &quot;auto&quot;</code>.
           </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             If the configured fallback model cannot be used, Axion continues with
@@ -5173,7 +5558,7 @@ export function DocsView() {
                     High
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Sufficient historical data with a reliable trend.
+                    At least 14 days of history with a clear trend (r² ≥ 0.5).
                   </td>
                 </tr>
                 <tr>
@@ -5181,7 +5566,7 @@ export function DocsView() {
                     Medium
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Moderate usage history with a reasonable projection.
+                    At least 7 days of history with a usable projection.
                   </td>
                 </tr>
                 <tr>
@@ -5189,8 +5574,7 @@ export function DocsView() {
                     Low
                   </td>
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-                    Limited historical data. Forecast uses a simple run-rate
-                    estimate.
+                    Limited history. Forecast uses a simple run-rate estimate.
                   </td>
                 </tr>
               </tbody>
@@ -5281,6 +5665,10 @@ export function DocsView() {
             <li>Which provider will generate the highest cost?</li>
             <li>Which models contribute most to projected spend?</li>
             <li>How much budget is likely to remain at month end?</li>
+            <li>
+              When is projected spend expected to cross each alert threshold
+              (for example, 80% or 90%)?
+            </li>
           </ul>
         </div>
 
@@ -5481,6 +5869,7 @@ export function DocsView() {
             <li>Daily spend</li>
             <li>Typical daily spend</li>
             <li>Increase multiplier (for example, 23× normal)</li>
+            <li>Top providers and models that drove the day&apos;s spend</li>
           </ul>
         </div>
 
@@ -5654,7 +6043,13 @@ export function DocsView() {
           <CodeBlock language="text" code={WHAT_IF_NAV} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">Select:</p>
           <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-            <li>Time range</li>
+            <li>
+              Time range:{" "}
+              <code className="font-mono">7d</code>,{" "}
+              <code className="font-mono">30d</code>,{" "}
+              <code className="font-mono">90d</code>, or{" "}
+              <code className="font-mono">this_month</code> (month-to-date, UTC)
+            </li>
             <li>Feature</li>
             <li>Current model</li>
             <li>Target model</li>
@@ -5750,6 +6145,11 @@ export function DocsView() {
             <li>Prompt caching</li>
             <li>Reasoning token usage</li>
           </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            When the source traffic used reasoning models (o-series or GPT-5),
+            the simulation slightly overstates the target model&apos;s cost.
+            Real savings are at least as good as the estimate shows.
+          </p>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Treat the results as a planning tool rather than an exact invoice.
           </p>
@@ -6054,7 +6454,8 @@ export function DocsView() {
                   <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
                     OpenAI tool definitions are translated to the Anthropic
                     Messages API and tool results are translated back into the
-                    OpenAI format.
+                    OpenAI format. Multimodal tool results (for example, text
+                    plus an image) are also translated.
                   </td>
                 </tr>
               </tbody>
@@ -6382,6 +6783,16 @@ export function DocsView() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Streaming behaves exactly as it does when calling OpenAI directly.
           </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The cost/usage <code className="font-mono">gateway_metadata</code>{" "}
+            event for the Responses API reports usage with{" "}
+            <code className="font-mono">input_tokens</code> and{" "}
+            <code className="font-mono">output_tokens</code> (matching the
+            Responses API shape), rather than the{" "}
+            <code className="font-mono">prompt_tokens</code> /{" "}
+            <code className="font-mono">completion_tokens</code> fields used by
+            Chat Completions.
+          </p>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -6489,6 +6900,16 @@ export function DocsView() {
             Background management operations do not consume additional model
             tokens.
           </p>
+          <Callout tone="warning" title="Cost for background responses">
+            A background response returns immediately with a{" "}
+            <code className="font-mono">queued</code> status and no token usage,
+            so its cost is <strong>not captured</strong> at create time. The
+            retrieve, cancel, and delete operations are observability-only and
+            are logged with zero tokens and a null cost. Synchronous (non-background)
+            responses are priced at create time like Chat Completions. If you
+            need per-request cost for long-running work, prefer synchronous or
+            streaming responses.
+          </Callout>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -6553,6 +6974,10 @@ export function DocsView() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Provider fallback is not supported because the Responses API currently
             has a single upstream provider.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Hallucination Detection and Response Score apply to Chat Completions
+            only in V1—Responses API traffic is not scored or judged.
           </p>
         </div>
 
@@ -6702,6 +7127,9 @@ export function DocsView() {
           </div>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Only model listing is currently supported.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Listing models does not create a Request Log or incur cost tracking.
           </p>
         </div>
 
@@ -7639,7 +8067,8 @@ export function DocsView() {
           </h3>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             Production applications should always enable automatic retries and
-            fallback providers.
+            fallback providers in the request body. Fallback is per-request—
+            there is no organization-wide default fallback setting yet.
           </p>
           <CodeBlock language="typescript" code={BEST_PRACTICES_RETRY_FALLBACK} />
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -7859,6 +8288,1092 @@ export function DocsView() {
                 className="font-medium underline underline-offset-2"
               >
                 Intelligent Routing
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="provider-keys"
+        title="Provider keys (BYOK)"
+        description="Axion is bring-your-own-key. Store your own OpenAI and Anthropic API keys once, encrypted at rest, and every request routes through your provider account and your provider billing."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            How it works
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An organization administrator adds a provider key once from the
+            dashboard. Axion encrypts it at rest and uses it on every upstream
+            request&mdash;so usage is billed to your own OpenAI or Anthropic
+            account.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Your application never sends the provider key. It authenticates with
+            a{" "}
+            <a
+              href="#api-keys"
+              className="font-medium underline underline-offset-2"
+            >
+              Gateway API key
+            </a>
+            , and Axion attaches the right provider credential for you.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Add a provider key
+          </h3>
+          <CodeBlock language="text" code={PROVIDER_KEYS_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            You can also manage keys from the{" "}
+            <Link
+              href="/dashboard/provider-keys"
+              className="font-medium underline underline-offset-2"
+            >
+              Provider Keys
+            </Link>{" "}
+            page.
+          </p>
+          <CodeBlock language="typescript" code={KEYS_CLIENT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            One key per provider
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each organization stores a single key per provider
+            (<code className="font-mono">openai</code> and{" "}
+            <code className="font-mono">anthropic</code>). Adding a key for a
+            provider that already has one replaces it&mdash;handy for key
+            rotation.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A request routed to a provider that has no stored key fails fast with{" "}
+            <code className="font-mono">missing_provider_key</code> before any
+            upstream call. During{" "}
+            <a
+              href="#fallback"
+              className="font-medium underline underline-offset-2"
+            >
+              fallback
+            </a>
+            , a target with no key is skipped and the chain continues.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Security</h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Keys are encrypted at rest with AES-256-GCM.</li>
+            <li>
+              The dashboard only ever shows a non-sensitive preview (for
+              example, <code className="font-mono">sk-...A8c2</code>).
+            </li>
+            <li>
+              The decrypted key is never returned by the API and never written
+              to logs.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#api-keys"
+                className="font-medium underline underline-offset-2"
+              >
+                Gateway API keys
+              </a>
+            </li>
+            <li>
+              <a
+                href="#quickstart"
+                className="font-medium underline underline-offset-2"
+              >
+                Quickstart
+              </a>
+            </li>
+            <li>
+              <a
+                href="#openai"
+                className="font-medium underline underline-offset-2"
+              >
+                OpenAI
+              </a>
+            </li>
+            <li>
+              <a
+                href="#anthropic"
+                className="font-medium underline underline-offset-2"
+              >
+                Anthropic
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="api-keys"
+        title="Gateway API keys"
+        description="Gateway API keys are the ag_live_ tokens your application uses to call Axion. They authenticate requests and scope them to your organization—without ever exposing your provider keys."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What they are
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            A Gateway API key is a bearer token in the form{" "}
+            <code className="font-mono">ag_live_...</code>. Your app sends it as
+            a standard <code className="font-mono">Authorization</code> header;
+            Axion resolves it to your organization and applies your provider
+            keys, routing, guardrails, and budgets.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Create a key
+          </h3>
+          <CodeBlock language="text" code={API_KEYS_NAV} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The full secret is shown{" "}
+            <span className="font-medium text-foreground">only once</span> at
+            creation&mdash;copy it and store it somewhere safe. Afterwards the
+            dashboard shows just a prefix and the last four characters.
+          </p>
+          <CodeBlock language="text" code={API_KEY_FORMAT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">Use the key</h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Point the OpenAI SDK at Axion and pass the key as the API key. Keep
+            it server-side&mdash;never ship it to a browser or mobile app.
+          </p>
+          <CodeBlock language="typescript" code={KEYS_CLIENT} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Revoke a key
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Revoking a key from the dashboard takes effect immediately&mdash;the
+            next request using it is rejected with a{" "}
+            <code className="font-mono">401</code>. Revocation is a soft delete,
+            so the key stays in your audit history.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Best practices
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Use a separate key per environment (production, staging, local).</li>
+            <li>Store keys in environment variables or a secrets manager.</li>
+            <li>
+              Rotate by creating a new key, deploying it, then revoking the old
+              one.
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#provider-keys"
+                className="font-medium underline underline-offset-2"
+              >
+                Provider keys (BYOK)
+              </a>
+            </li>
+            <li>
+              <a
+                href="#best-practices"
+                className="font-medium underline underline-offset-2"
+              >
+                Best Practices
+              </a>
+            </li>
+            <li>
+              <a
+                href="#errors"
+                className="font-medium underline underline-offset-2"
+              >
+                Errors
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="analytics"
+        title="Usage & analytics"
+        description="Every request through Axion is aggregated into a live analytics dashboard—usage, cost, latency, and reliability—so you can see exactly how your AI traffic behaves and where the money goes."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The analytics dashboard rolls up your{" "}
+            <a
+              href="#log-fields"
+              className="font-medium underline underline-offset-2"
+            >
+              Request Logs
+            </a>{" "}
+            into charts and summaries. No setup is required beyond sending
+            traffic&mdash;tagging requests with metadata unlocks richer
+            breakdowns.
+          </p>
+          <CodeBlock language="text" code={ANALYTICS_NAV} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What you can see
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">View</th>
+                  <th className="px-4 py-2 font-medium">What it shows</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  [
+                    "Summary",
+                    "Total requests, cost, tokens, average latency, and error count",
+                  ],
+                  [
+                    "Latency percentiles",
+                    "p50, p95, and p99 latency across successful calls",
+                  ],
+                  [
+                    "Status codes",
+                    "Rate-limited (429), client 4xx, server 5xx, and no-response",
+                  ],
+                  [
+                    "Timeseries",
+                    "Requests, cost, latency, tokens, and errors over time",
+                  ],
+                  [
+                    "By provider / model",
+                    "Spend and volume grouped by provider and model",
+                  ],
+                  [
+                    "By environment / feature",
+                    "Attribution from your metadata tags (untagged shown as (unset))",
+                  ],
+                  [
+                    "Most expensive requests",
+                    "The priciest individual requests in the window",
+                  ],
+                  [
+                    "Model failures",
+                    "Models ranked by absolute failure count (not just spend)",
+                  ],
+                  [
+                    "Rate-limit headroom",
+                    "Latest remaining-quota snapshot per provider from the last hour (not tied to your selected date range)",
+                  ],
+                ].map(([view, description]) => (
+                  <tr key={view}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {view}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {description}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Ranges &amp; filters
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Choose a time range&mdash;<code className="font-mono">24h</code>,{" "}
+            <code className="font-mono">7d</code>,{" "}
+            <code className="font-mono">30d</code>, or{" "}
+            <code className="font-mono">90d</code>&mdash;and filter by provider,
+            model, environment, or feature. Every panel reacts to the shared
+            toolbar.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each metric is compared against the immediately preceding equal-length
+            window, so you get period-over-period deltas automatically.
+          </p>
+          <Callout tone="info" title="Failover attempts count separately">
+            When a request falls back to another model, each attempt is logged.
+            Error and failure charts can look higher than the number of logical
+            requests your app sent.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Unlock attribution with tags
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The by-environment and by-feature breakdowns come from request{" "}
+            <a
+              href="#metadata"
+              className="font-medium underline underline-offset-2"
+            >
+              metadata
+            </a>
+            . Tag every request with{" "}
+            <code className="font-mono">env</code> and{" "}
+            <code className="font-mono">feature</code> to get cost and usage
+            attribution.{" "}
+            <code className="font-mono">customer_user_id</code> is stored on
+            Request Logs for filtering, but analytics does not roll up by
+            customer.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Tagging requests
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-insights"
+                className="font-medium underline underline-offset-2"
+              >
+                AI Cost Insights
+              </a>
+            </li>
+            <li>
+              <a
+                href="#failure-intelligence"
+                className="font-medium underline underline-offset-2"
+              >
+                Failure Intelligence
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="response-score"
+        title="Response Score"
+        description="Every successful chat completion gets a 0–100 quality score that blends signals Axion already records—reliability, latency, and trustworthiness—so you can spot low-quality responses at a glance."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Response Score is a per-response quality signal from{" "}
+            <span className="font-medium text-foreground">0 to 100</span>, where
+            higher is better. It appears on each request in Request Logs and
+            requires no configuration.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it measures
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Component</th>
+                  <th className="px-4 py-2 font-medium">Weight</th>
+                  <th className="px-4 py-2 font-medium">Based on</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  [
+                    "Reliability",
+                    "45%",
+                    "Success vs. error, reduced by each retry",
+                  ],
+                  [
+                    "Latency",
+                    "20%",
+                    "Full marks at ≤2s, decaying toward 60s",
+                  ],
+                  [
+                    "Trustworthiness",
+                    "35%",
+                    "Hallucination Detection confidence (when sampled)",
+                  ],
+                ].map(([component, weight, basis]) => (
+                  <tr key={component}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {component}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {weight}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {basis}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The score is a weighted blend re-normalized over only the components
+            present, so a missing signal never drags the score down. If
+            Hallucination Detection didn&apos;t sample a request, it&apos;s scored
+            on reliability and latency alone.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Where to see it
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Open a request in{" "}
+            <a
+              href="#log-fields"
+              className="font-medium underline underline-offset-2"
+            >
+              Request Logs
+            </a>{" "}
+            to see its score and a breakdown of which components contributed.
+          </p>
+          <CodeBlock language="json" code={RESPONSE_SCORE_JSON} />
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The <code className="font-mono">coverage</code> array tells you which
+            signals were available&mdash;for example{" "}
+            <code className="font-mono">
+              [&quot;reliability&quot;, &quot;latency&quot;]
+            </code>{" "}
+            for an unsampled request.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            When it&apos;s scored
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              Only successful Chat Completions are scored. Responses API
+              requests, errored requests, blocked requests, and disconnected
+              requests stay unscored.
+            </li>
+            <li>
+              A base score (reliability + latency) is written as soon as the
+              request is logged.
+            </li>
+            <li>
+              If Hallucination Detection later evaluates the response,
+              trustworthiness is folded in and the score is updated.
+            </li>
+          </ul>
+          <Callout tone="info" title="Not the same as Live Quality or Org AI Quality">
+            Response Score is a per-request score on Chat Completions.{" "}
+            <a
+              href="#auto-routing"
+              className="font-medium underline underline-offset-2"
+            >
+              Intelligent Routing
+            </a>{" "}
+            uses a separate live quality signal for model ranking.{" "}
+            <a
+              href="#quality-score"
+              className="font-medium underline underline-offset-2"
+            >
+              AI Quality Score
+            </a>{" "}
+            is the org-wide rollup of Response Score for the dashboard KPI.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#quality-score"
+                className="font-medium underline underline-offset-2"
+              >
+                AI Quality Score
+              </a>
+            </li>
+            <li>
+              <a
+                href="#hallucination"
+                className="font-medium underline underline-offset-2"
+              >
+                Hallucination Detection
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="quality-score"
+        title="AI Quality Score"
+        description="Your organization's headline quality KPI—a 0–100 rollup of Response Score across all your traffic, with Today / 7-day / 30-day trends and drilldowns by model, provider, and feature."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The AI Quality Score aggregates every request&apos;s{" "}
+            <a
+              href="#response-score"
+              className="font-medium underline underline-offset-2"
+            >
+              Response Score
+            </a>{" "}
+            into one organization-level number, so you can track quality over
+            time and compare across models, providers, and features. It runs on
+            data you already have&mdash;no extra model calls.
+          </p>
+          <CodeBlock language="text" code={QUALITY_SCORE_NAV} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Trends &amp; drilldowns
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <span className="font-medium text-foreground">Today</span> is a
+              rolling trailing 24 hours; <span className="font-medium text-foreground">7-day</span>{" "}
+              and <span className="font-medium text-foreground">30-day</span>{" "}
+              windows are also shown.
+            </li>
+            <li>Each window includes the change versus the previous equal-length period.</li>
+            <li>Drill down by model, provider, or feature tag to see where quality differs.</li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Coverage &amp; confidence
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Each score shows how many requests it&apos;s based on&mdash;for
+            example &quot;340 of 512 scored&quot;. When fewer than 20 requests
+            have been scored in a window, the score is flagged as{" "}
+            <span className="font-medium text-foreground">insufficient data</span>{" "}
+            rather than shown as a misleading number.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            The score is the average Response Score over the window, refreshed
+            daily. It has zero impact on the request path. It is not the same as
+            the live quality signal used by{" "}
+            <a
+              href="#auto-routing"
+              className="font-medium underline underline-offset-2"
+            >
+              Intelligent Routing
+            </a>
+            .
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#response-score"
+                className="font-medium underline underline-offset-2"
+              >
+                Response Score
+              </a>
+            </li>
+            <li>
+              <a
+                href="#hallucination"
+                className="font-medium underline underline-offset-2"
+              >
+                Hallucination Detection
+              </a>
+            </li>
+            <li>
+              <a
+                href="#prompt-analytics"
+                className="font-medium underline underline-offset-2"
+              >
+                Prompt Analytics
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="prompt-analytics"
+        title="Prompt Analytics"
+        description="See how each of your prompts performs—usage, cost, latency, quality, failure rate, and hallucination rate—grouped by prompt name, with a per-version breakdown to compare iterations."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Prompt Analytics groups your traffic by prompt so you can answer
+            &quot;which prompts are used most, cost the most, are slowest, fail
+            most, or score best?&quot; It&apos;s computed from request logs&mdash;no
+            extra model calls.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Tag your prompts
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            This feature needs two metadata tags on your requests:{" "}
+            <code className="font-mono">prompt_name</code> and{" "}
+            <code className="font-mono">prompt_version</code>. Both are
+            platform-only&mdash;Axion reads them for analytics and strips them
+            before forwarding to the provider.
+          </p>
+          <CodeBlock language="typescript" code={PROMPT_ANALYTICS_TAGS} />
+          <Callout tone="info" title="No tags, no data">
+            Requests without <code className="font-mono">prompt_name</code>{" "}
+            aren&apos;t attributed to a prompt, so they don&apos;t appear in the
+            per-prompt rollup.{" "}
+            <code className="font-mono">prompt_version</code> alone is ignored—
+            always send <code className="font-mono">prompt_name</code> with it.
+            The dashboard shows a tag-coverage figure so you know how much of
+            your traffic is tagged.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Metrics per prompt
+          </h3>
+          <CodeBlock language="text" code={PROMPT_ANALYTICS_NAV} />
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Metric</th>
+                  <th className="px-4 py-2 font-medium">Description</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  ["Usage & trend", "Request count and up/down/new vs. the previous window"],
+                  ["Average cost", "Cost per request, plus total cost"],
+                  ["Average latency", "Typical response time"],
+                  ["Quality score", "Average Response Score (0–100) for the prompt"],
+                  ["Success / failure rate", "Share of ok vs. errored requests"],
+                  ["Hallucination rate", "High-risk share of evaluated responses"],
+                ].map(([metric, description]) => (
+                  <tr key={metric}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {metric}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {description}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Leaderboards &amp; version drilldown
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Quick leaderboards surface your top prompts by usage, plus the
+            slowest, most expensive, highest failure, and highest hallucination
+            prompts. To avoid noise, the rate, latency, and cost boards only rank
+            prompts with at least 5 requests.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Select any prompt to compare its versions side by side&mdash;useful
+            for confirming a new <code className="font-mono">prompt_version</code>{" "}
+            is actually better before you roll it out. Requests that have a
+            prompt name but no version appear under{" "}
+            <code className="font-mono">(unversioned)</code>.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#metadata"
+                className="font-medium underline underline-offset-2"
+              >
+                Tagging requests
+              </a>
+            </li>
+            <li>
+              <a
+                href="#response-score"
+                className="font-medium underline underline-offset-2"
+              >
+                Response Score
+              </a>
+            </li>
+            <li>
+              <a
+                href="#quality-score"
+                className="font-medium underline underline-offset-2"
+              >
+                AI Quality Score
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="failure-intelligence"
+        title="Failure Intelligence"
+        description="Instead of scrolling through individual errors, Failure Intelligence groups your failures into named clusters—each with a root cause, a suggested fix, a trend, and a severity—so you know what to fix first."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Failure Intelligence turns raw failure signals into a short,
+            actionable list. It&apos;s fully deterministic&mdash;no LLM
+            involved&mdash;and appears as a panel in the Request Analytics view
+            under Reliability.
+          </p>
+          <CodeBlock language="text" code={FAILURE_CLUSTER_EXAMPLE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it analyzes
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Clusters are built from three sources:
+          </p>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Request errors (rate limits, quota, timeouts, auth, token limits, and more)</li>
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrail
+              </a>{" "}
+              blocks (PII, prompt injection, content moderation, keyword, token limit)
+            </li>
+            <li>
+              High-risk{" "}
+              <a
+                href="#hallucination"
+                className="font-medium underline underline-offset-2"
+              >
+                hallucinations
+              </a>{" "}
+              (successful responses flagged as high risk)
+            </li>
+          </ul>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What each cluster shows
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>Count and trend versus the previous window</li>
+            <li>Likely root cause and a suggested fix</li>
+            <li>Top affected provider and model</li>
+            <li>A computed severity (info, warning, or critical)</li>
+          </ul>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Auth, quota, and configuration issues are always treated as
+            critical, and any cluster that dominates your failures is escalated.
+            Clusters are ranked by severity, then count.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Ranges &amp; filters
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Failure Intelligence reacts to the shared analytics range (
+            <code className="font-mono">24h</code>,{" "}
+            <code className="font-mono">7d</code>,{" "}
+            <code className="font-mono">30d</code>,{" "}
+            <code className="font-mono">90d</code>) and filters.
+          </p>
+          <Callout tone="info" title="Filtered views">
+            Filtering by environment or feature narrows request-error and
+            hallucination clusters, but guardrail-sourced clusters are omitted in
+            those views because guardrail violations aren&apos;t tagged with
+            request metadata.
+          </Callout>
+          <Callout tone="info" title="Failover attempts count separately">
+            When a request falls back to another model, each attempt is logged.
+            Failure counts can look higher than the number of logical requests
+            your app sent.
+          </Callout>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Newer context-length failures are grouped under Token Limits. Older
+            logs of the same kind may still appear under Invalid Requests.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#analytics"
+                className="font-medium underline underline-offset-2"
+              >
+                Usage &amp; analytics
+              </a>
+            </li>
+            <li>
+              <a
+                href="#log-fields"
+                className="font-medium underline underline-offset-2"
+              >
+                Request Logs
+              </a>
+            </li>
+            <li>
+              <a
+                href="#rate-limits"
+                className="font-medium underline underline-offset-2"
+              >
+                Provider Rate Limits
+              </a>
+            </li>
+            <li>
+              <a
+                href="#guardrails"
+                className="font-medium underline underline-offset-2"
+              >
+                Guardrails
+              </a>
+            </li>
+          </ul>
+        </div>
+      </Section>
+
+      {/* ------------------------------------------------------------------ */}
+      <Section
+        id="cost-insights"
+        title="AI Cost Insights"
+        description="Plain-language callouts generated from your usage and cost data—like 'gpt-5 usage increased 43% this week' or 'search requests cost 3× more than chat'—so trends surface without you building a single chart."
+      >
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            What it is
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            AI Cost Insights scans your{" "}
+            <a
+              href="#log-fields"
+              className="font-medium underline underline-offset-2"
+            >
+              request data
+            </a>{" "}
+            and writes short, human-readable observations about your spending.
+            It&apos;s fully deterministic&mdash;no LLM&mdash;so the same data
+            always produces the same insights.
+          </p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Insights appear as a panel in the Cost Analytics view and react to
+            the shared range and filter toolbar.
+          </p>
+          <CodeBlock language="text" code={COST_INSIGHTS_EXAMPLE} />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Insight types
+          </h3>
+          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Type</th>
+                  <th className="px-4 py-2 font-medium">What it flags</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                {[
+                  [
+                    "Trend",
+                    "Spend moved by at least 20% and at least $1 vs. the previous window",
+                  ],
+                  [
+                    "Comparison",
+                    "One feature costing at least 2× another",
+                  ],
+                  [
+                    "Top spender",
+                    "Your most expensive feature and its share of total spend",
+                  ],
+                  [
+                    "Anomaly",
+                    "A detected daily spend spike (unfiltered view only)",
+                  ],
+                  [
+                    "Optimization",
+                    "One model accounts for ≥70% of spend — a review hint",
+                  ],
+                ].map(([type, description]) => (
+                  <tr key={type}>
+                    <td className="px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      {type}
+                    </td>
+                    <td className="px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      {description}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Insights are ranked by severity and headline metric, and compare the
+            current window against the immediately preceding equal-length window.
+            At most eight insights are shown at a time.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Ranges &amp; filters
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Choose a range (<code className="font-mono">24h</code>,{" "}
+            <code className="font-mono">7d</code>,{" "}
+            <code className="font-mono">30d</code>,{" "}
+            <code className="font-mono">90d</code>) and filter by provider,
+            model, environment, or feature. Tagging requests with{" "}
+            <a
+              href="#metadata"
+              className="font-medium underline underline-offset-2"
+            >
+              metadata
+            </a>{" "}
+            makes feature-level insights far more useful.
+          </p>
+          <Callout tone="info" title="Anomaly insights need the full view">
+            Anomaly callouts only appear when no provider, model, environment,
+            or feature filter is applied. Clear filters to see spend-spike
+            insights.
+          </Callout>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-foreground">
+            Related documentation
+          </h3>
+          <ul className="ml-5 list-disc space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <li>
+              <a
+                href="#cost-governance"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Governance
+              </a>
+            </li>
+            <li>
+              <a
+                href="#cost-anomaly"
+                className="font-medium underline underline-offset-2"
+              >
+                Cost Anomaly Detection
+              </a>
+            </li>
+            <li>
+              <a
+                href="#analytics"
+                className="font-medium underline underline-offset-2"
+              >
+                Usage &amp; analytics
+              </a>
+            </li>
+            <li>
+              <a
+                href="#what-if"
+                className="font-medium underline underline-offset-2"
+              >
+                What-If Calculator
               </a>
             </li>
           </ul>

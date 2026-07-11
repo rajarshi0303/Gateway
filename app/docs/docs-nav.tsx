@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
   ScrollText,
+  BarChart3,
   Library,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const SECTION_ICONS: Record<DocSectionId, LucideIcon> = {
   governance: Shield,
   capabilities: Sparkles,
   observability: ScrollText,
+  analytics: BarChart3,
   reference: Library,
 };
 

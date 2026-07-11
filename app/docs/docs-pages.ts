@@ -10,6 +10,7 @@ export type DocSectionId =
   | "governance"
   | "capabilities"
   | "observability"
+  | "analytics"
   | "reference";
 
 export type DocPageMeta = {
@@ -36,6 +37,11 @@ export const DOC_SECTIONS: {
     id: "observability",
     label: "Logging & metadata",
     description: "Tags, costs, payloads, and request ids",
+  },
+  {
+    id: "analytics",
+    label: "Analytics & insights",
+    description: "Usage dashboards, quality scores, prompt and failure analytics",
   },
   {
     id: "routing",
@@ -67,6 +73,18 @@ export const DOC_SECTIONS: {
 export const DOC_PAGES: DocPageMeta[] = [
   // ── Getting started ─────────────────────────────────────────────────────
   { id: "quickstart", label: "Quickstart", section: "start", group: "Setup" },
+  {
+    id: "provider-keys",
+    label: "Provider keys (BYOK)",
+    section: "start",
+    group: "Keys",
+  },
+  {
+    id: "api-keys",
+    label: "Gateway API keys",
+    section: "start",
+    group: "Keys",
+  },
   {
     id: "first-chat",
     label: "First chat completion",
@@ -110,6 +128,38 @@ export const DOC_PAGES: DocPageMeta[] = [
     label: "Read request IDs",
     section: "observability",
     group: "Advanced logging",
+  },
+
+  // ── Analytics & insights ────────────────────────────────────────────────
+  {
+    id: "analytics",
+    label: "Usage & analytics",
+    section: "analytics",
+    group: "Dashboards",
+  },
+  {
+    id: "response-score",
+    label: "Response Score",
+    section: "analytics",
+    group: "Quality",
+  },
+  {
+    id: "quality-score",
+    label: "AI Quality Score",
+    section: "analytics",
+    group: "Quality",
+  },
+  {
+    id: "prompt-analytics",
+    label: "Prompt Analytics",
+    section: "analytics",
+    group: "Quality",
+  },
+  {
+    id: "failure-intelligence",
+    label: "Failure Intelligence",
+    section: "analytics",
+    group: "Failures",
   },
 
   // ── Providers & routing ─────────────────────────────────────────────────
@@ -198,6 +248,12 @@ export const DOC_PAGES: DocPageMeta[] = [
   {
     id: "what-if",
     label: "What-If Calculator",
+    section: "governance",
+    group: "Cost management",
+  },
+  {
+    id: "cost-insights",
+    label: "AI Cost Insights",
     section: "governance",
     group: "Cost management",
   },
