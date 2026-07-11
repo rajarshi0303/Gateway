@@ -289,9 +289,9 @@ export function GuardrailViolationsTable() {
               <TableHead className={governanceTableHeadClass}>Type</TableHead>
               <TableHead className={governanceTableHeadClass}>Time</TableHead>
               <TableHead className={governanceTableHeadClass}>Guardrail</TableHead>
+              <TableHead className={governanceTableHeadClass}>Status</TableHead>
               <TableHead className={governanceTableHeadClass}>Model</TableHead>
               <TableHead className={governanceTableHeadClass}>Reason</TableHead>
-              <TableHead className={governanceTableHeadClass}>Status</TableHead>
             </>
           }
         >
@@ -313,6 +313,12 @@ export function GuardrailViolationsTable() {
                   <GuardrailCell row={row} />
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
+                  <GovernanceStatusPill
+                    label={action.label}
+                    tone={action.tone}
+                  />
+                </TableCell>
+                <TableCell className={governanceTableCellClass}>
                   <ModelCell row={row} />
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
@@ -322,12 +328,6 @@ export function GuardrailViolationsTable() {
                   >
                     {row.reason}
                   </span>
-                </TableCell>
-                <TableCell className={governanceTableCellClass}>
-                  <GovernanceStatusPill
-                    label={action.label}
-                    tone={action.tone}
-                  />
                 </TableCell>
               </GovernanceDataRow>
             );

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { DASHBOARD_SURFACE_CLASS } from "@/components/dashboard/surface";
 import { cn } from "@/lib/utils";
 import type { PlaygroundModelGroup } from "@/app/dashboard/playground/models";
 import {
@@ -59,6 +60,30 @@ const POLICY_STATUS: Record<EnforcementPolicy, string> = {
   hard_stop: "Hard stop",
   fallback_model: "Fallback",
 };
+
+function statusBadgeClass(label: string, active: boolean): string {
+  const key = label.toLowerCase();
+  if (!active || key === "off" || key === "none") {
+    return "border-border/60 bg-muted/30 text-muted-foreground";
+  }
+  if (key === "hard stop" || key === "block") {
+    return "border-red-200/70 bg-red-50 text-red-700 dark:border-red-800/40 dark:bg-red-950/30 dark:text-red-400";
+  }
+  if (key === "warn" || key === "mask") {
+    return "border-amber-200/70 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-400";
+  }
+  return "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400";
+}
+
+function statusDotClass(label: string, active: boolean): string {
+  const key = label.toLowerCase();
+  if (!active || key === "off" || key === "none") {
+    return "bg-muted-foreground/50";
+  }
+  if (key === "hard stop" || key === "block") return "bg-red-500";
+  if (key === "warn" || key === "mask") return "bg-amber-500";
+  return "bg-emerald-500";
+}
 
 export type CostGovernanceSaveActions = {
   hasChanges: boolean;
@@ -590,10 +615,25 @@ function MasterToggleCard({
   ariaLabel: string;
 }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-background shadow-sm">
+    <div
+      className={cn(
+        DASHBOARD_SURFACE_CLASS,
+        "rounded-lg transition-all duration-200",
+        enabled
+          ? "border-brand-border/50 ring-1 ring-brand-border/15"
+          : "border-border/50",
+      )}
+    >
       <div className="flex items-center justify-between gap-4 px-5 py-4">
         <div className="flex min-w-0 items-center gap-3.5">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted/40 text-muted-foreground">
+          <div
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-colors duration-200",
+              enabled
+                ? "border-brand-border/50 bg-brand-subtle/45 text-brand-strong dark:text-brand"
+                : "border-border/60 bg-muted/40 text-muted-foreground",
+            )}
+          >
             <Icon className="size-4" />
           </div>
           <div className="min-w-0">
@@ -601,20 +641,22 @@ function MasterToggleCard({
               <p className="text-sm font-semibold tracking-tight text-foreground">
                 {title}
               </p>
-              <Badge
-                variant="outline"
-                className="gap-1.5 border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide",
+                  statusBadgeClass(enabled ? "On" : "Off", enabled),
+                )}
               >
                 <span
                   className={cn(
                     "size-1.5 rounded-full",
-                    enabled ? "bg-foreground/70" : "bg-muted-foreground/50",
+                    statusDotClass(enabled ? "On" : "Off", enabled),
                   )}
                 />
                 {enabled ? enabledLabel : idleLabel}
-              </Badge>
+              </span>
             </div>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {enabled ? enabledDescription : idleDescription}
             </p>
           </div>
@@ -644,8 +686,8 @@ function SectionHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex size-7 items-center justify-center rounded-lg border border-border/50 bg-muted/40 text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex size-8 items-center justify-center rounded-lg border border-border/50 bg-muted/40 text-muted-foreground">
             <Icon className="size-3.5" />
           </div>
           <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -660,7 +702,7 @@ function SectionHeader({
             </Badge>
           ) : null}
         </div>
-        <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground">
           {subtitle}
         </p>
       </div>
@@ -690,78 +732,67 @@ function ConfigCard({
   className?: string;
 }) {
   const active = isActive ?? false;
+  const status = statusLabel ?? (active ? "On" : "Off");
 
   return (
     <div
       className={cn(
-        "group/card relative flex h-full flex-col overflow-hidden rounded-xl border bg-background transition-all duration-200",
+        "group/card flex h-full flex-col overflow-hidden border transition-all duration-200",
+        DASHBOARD_SURFACE_CLASS,
+        "rounded-lg",
         active
-          ? "border-brand-border/45 shadow-sm shadow-brand-border/10 ring-1 ring-brand-border/15"
-          : "border-border/60 shadow-sm shadow-black/2 hover:border-border hover:shadow-md hover:shadow-black/4",
+          ? "border-brand-border/50 shadow-sm ring-1 ring-brand-border/15"
+          : "border-border/50 hover:border-border hover:shadow-md",
         className,
       )}
     >
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent to-transparent transition-opacity duration-200",
-          active
-            ? "via-brand/50 opacity-100"
-            : "via-border/60 opacity-0 group-hover/card:opacity-100",
-        )}
-      />
-
       <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <div
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl border transition-all duration-200",
-              active
-                ? "border-brand-border/50 bg-brand-subtle/45 text-brand-strong dark:text-brand"
-                : "border-border/60 bg-muted/30 text-muted-foreground group-hover/card:border-border group-hover/card:bg-muted/45",
-            )}
-          >
-            <Icon className="size-[18px]" />
+          <div className="flex min-w-0 items-start gap-3">
+            <div
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-all duration-200",
+                active
+                  ? "border-brand-border/50 bg-brand-subtle/45 text-brand-strong dark:text-brand"
+                  : "border-border/60 bg-muted/30 text-muted-foreground group-hover/card:border-border group-hover/card:bg-muted/45",
+              )}
+            >
+              <Icon className="size-[18px]" />
+            </div>
+            <div className="min-w-0 space-y-1 pt-0.5">
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                {title}
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {description}
+              </p>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 pt-0.5">
             <span
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide",
-                active
-                  ? "border-emerald-200/70 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-400"
-                  : "border-border/60 bg-muted/30 text-muted-foreground",
+                statusBadgeClass(status, active),
               )}
             >
               <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  active
-                    ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.55)]"
-                    : "bg-muted-foreground/50",
-                )}
+                className={cn("size-1.5 rounded-full", statusDotClass(status, active))}
               />
-              {statusLabel ?? (active ? "On" : "Off")}
+              {status}
             </span>
             {topRight}
           </div>
         </div>
 
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-semibold tracking-tight text-foreground">
-            {title}
-          </p>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        </div>
-
-        {control ? <div className="mt-auto pt-1">{control}</div> : null}
+        {control ? <div className="mt-auto">{control}</div> : null}
 
         {children ? (
           <div
             className={cn(
+              "rounded-lg border border-border/45 bg-muted/20 px-3.5 py-3",
               control
-                ? "animate-in fade-in-0 slide-in-from-top-1 border-t border-border/40 pt-4 duration-200"
+                ? "animate-in fade-in-0 slide-in-from-top-1 duration-200"
                 : "mt-auto",
             )}
           >
@@ -800,7 +831,7 @@ function PolicyToggle({
   return (
     <div
       role="group"
-      className="inline-flex w-full overflow-hidden rounded-lg border border-border/70 bg-muted/25 p-0.5"
+      className="inline-flex w-full overflow-hidden rounded-lg border border-border/60 bg-muted/20 p-0.5"
     >
       {POLICY_OPTIONS.map((opt) => {
         const isSelected = value === opt.value;
@@ -811,7 +842,7 @@ function PolicyToggle({
             onClick={() => onChange(opt.value)}
             aria-pressed={isSelected}
             className={cn(
-              "flex flex-1 items-center justify-center rounded-md px-2 py-1.5 text-xs font-medium whitespace-nowrap transition-all duration-150",
+              "flex flex-1 items-center justify-center rounded-md px-2 py-2 text-xs font-medium whitespace-nowrap transition-all duration-150",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
               isSelected
                 ? cn(opt.activeClass ?? "bg-primary text-primary-foreground", "shadow-sm")

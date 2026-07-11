@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DASHBOARD_SURFACE_CLASS } from "@/components/dashboard/surface";
 import { cn } from "@/lib/utils";
 
 export type FeatureSectionItem = {
@@ -53,37 +54,43 @@ function SidebarNavTrigger({
   accent: "default" | "brand";
 }) {
   const Icon = item.icon;
+  const isBrand = accent === "brand";
 
   return (
     <TabsTrigger
       value={item.id}
       className={cn(
-        "group flex h-auto w-full min-w-0 max-w-full flex-none items-start gap-3 overflow-hidden rounded-xl border px-3.5 py-3 text-left whitespace-normal shadow-none transition-all duration-150",
-        "bg-card/60 text-foreground hover:border-border/60 hover:bg-muted/25",
-        "data-[state=active]:border-border/70 data-[state=active]:bg-muted/40 data-[state=active]:text-foreground data-[state=active]:shadow-sm",
-        accent === "brand" &&
-          "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/30",
+        "group flex h-[5.5rem] w-full min-w-0 max-w-full flex-none items-center gap-3.5 overflow-hidden border px-4 py-3.5 text-left whitespace-normal transition-all duration-200",
+        DASHBOARD_SURFACE_CLASS,
+        "rounded-lg hover:border-border hover:shadow-md",
+        // Override TabsTrigger default active white fill.
+        "data-[state=active]:text-foreground",
+        isBrand
+          ? "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/35 data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-brand-border/15 dark:data-[state=active]:bg-brand-subtle/20"
+          : "data-[state=active]:border-border/70 data-[state=active]:bg-muted/40 data-[state=active]:shadow-sm",
       )}
     >
       <div
         className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-lg border transition-colors duration-150",
-          "border-border/50 bg-muted/30 text-muted-foreground",
-          accent === "brand"
-            ? "group-data-[state=active]:border-brand-border/50 group-data-[state=active]:bg-brand-subtle/40 group-data-[state=active]:text-brand-strong dark:group-data-[state=active]:text-brand"
+          "flex size-10 shrink-0 items-center justify-center rounded-lg border transition-all duration-200",
+          "border-border/60 bg-muted/30 text-muted-foreground",
+          "group-hover:border-border group-hover:bg-muted/45",
+          isBrand
+            ? "group-data-[state=active]:border-brand-border/50 group-data-[state=active]:bg-brand-subtle/45 group-data-[state=active]:text-brand-strong dark:group-data-[state=active]:text-brand"
             : "group-data-[state=active]:border-border/70 group-data-[state=active]:bg-background group-data-[state=active]:text-foreground",
         )}
       >
-        <Icon className="size-3.5" />
+        <Icon className="size-[18px]" />
       </div>
+
       <div className="min-w-0 flex-1 overflow-hidden text-left">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold leading-snug tracking-tight">
+          <p className="text-sm font-semibold leading-snug tracking-tight text-foreground">
             {item.title}
           </p>
           {item.navBadge}
         </div>
-        <p className="mt-0.5 text-xs leading-relaxed wrap-break-word text-muted-foreground">
+        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
           {item.description}
         </p>
       </div>
@@ -97,9 +104,9 @@ function CompactNavTrigger({ item }: { item: FeatureSectionItem }) {
     <TabsTrigger
       value={item.id}
       className={cn(
-        "inline-flex h-auto max-w-full shrink-0 gap-2 rounded-lg border px-3 py-2 text-left whitespace-normal shadow-none transition-colors duration-150",
-        "bg-card/70 text-foreground hover:bg-muted/30",
-        "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/35 data-[state=active]:text-foreground data-[state=active]:shadow-none",
+        "inline-flex h-auto max-w-full shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2.5 text-left whitespace-normal shadow-sm transition-all duration-200",
+        "border-border/50 bg-card text-foreground hover:border-border hover:bg-muted/30",
+        "data-[state=active]:border-brand-border/50 data-[state=active]:bg-brand-subtle/35 data-[state=active]:text-foreground data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-brand-border/15",
       )}
     >
       <Icon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -259,7 +266,7 @@ export function FeatureSectionShell({
             <div className="hidden shrink-0 lg:block lg:w-72 lg:min-w-72 lg:max-w-72">
               <TabsList
                 aria-label={navAriaLabel}
-                className="flex h-auto w-full flex-col gap-2 bg-transparent p-0"
+                className="flex h-auto w-full flex-col gap-2.5 bg-transparent p-0"
               >
                 {sections.map((item) => (
                   <SidebarNavTrigger

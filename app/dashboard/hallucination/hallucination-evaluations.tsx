@@ -309,13 +309,13 @@ export function HallucinationEvaluations() {
                 <TableHead className={governanceTableHeadClass}>Type</TableHead>
                 <TableHead className={governanceTableHeadClass}>Time</TableHead>
                 <TableHead className={governanceTableHeadClass}>Model</TableHead>
+                <TableHead className={governanceTableHeadClass}>Risk</TableHead>
                 <TableHead className={governanceTableHeadClass}>
                   Confidence
                 </TableHead>
                 <TableHead className={governanceTableHeadClass}>
                   Explanation
                 </TableHead>
-                <TableHead className={governanceTableHeadClass}>Risk</TableHead>
               </>
             }
           >
@@ -344,6 +344,12 @@ export function HallucinationEvaluations() {
                   <ModelCell row={row} />
                 </TableCell>
                 <TableCell className={governanceTableCellClass}>
+                  <GovernanceStatusPill
+                    label={RISK_LABELS[row.hallucination_risk]}
+                    tone={RISK_TONE[row.hallucination_risk]}
+                  />
+                </TableCell>
+                <TableCell className={governanceTableCellClass}>
                   <span
                     className={cn(
                       "font-mono text-sm font-semibold tabular-nums",
@@ -364,12 +370,6 @@ export function HallucinationEvaluations() {
                   ) : (
                     <span className="text-sm text-muted-foreground">—</span>
                   )}
-                </TableCell>
-                <TableCell className={governanceTableCellClass}>
-                  <GovernanceStatusPill
-                    label={RISK_LABELS[row.hallucination_risk]}
-                    tone={RISK_TONE[row.hallucination_risk]}
-                  />
                 </TableCell>
               </GovernanceDataRow>
             ))}

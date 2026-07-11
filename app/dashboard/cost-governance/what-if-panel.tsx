@@ -1,27 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   ArrowRightLeft,
   Box,
   Calculator,
+  CalendarRange,
   Info,
+  Sparkles,
   Tag,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 
 import { LabeledFilterSelect } from "@/components/dashboard/labeled-filter-select";
-import { MetricOverviewCard } from "@/components/dashboard/metric-overview-card";
 import {
-  DASHBOARD_SURFACE_CLASS,
   DASHBOARD_SURFACE_INSET_CLASS,
-  DASHBOARD_SURFACE_MUTED_CLASS,
 } from "@/components/dashboard/surface";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   SelectGroup,
@@ -70,6 +73,33 @@ async function fetchWhatIf(params: {
   const parsed = whatifResponseSchema.safeParse(body);
   if (!parsed.success) throw new Error("Unexpected response from the simulation.");
   return parsed.data.data;
+}
+
+function ContextPill({
+  icon: Icon,
+  label,
+  active,
+  mono,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  active?: boolean;
+  mono?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium sm:gap-1.5 sm:rounded-full sm:px-2.5 sm:py-1 sm:text-[11px]",
+        active
+          ? "border-brand-border/80 bg-brand-subtle/80 text-brand-strong"
+          : "border-border/60 bg-background/80 text-muted-foreground",
+        mono && "font-mono",
+      )}
+    >
+      <Icon className="size-2.5 shrink-0 opacity-70 sm:size-3" />
+      <span className="truncate">{label}</span>
+    </span>
+  );
 }
 
 export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
@@ -135,16 +165,11 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
   const result = resultQuery.data;
   const savings = result?.savings ?? 0;
   const isSaving = savings >= 0;
+  const isSimulating = resultQuery.isFetching && ready;
   const deltaPct =
     result && result.baseline > 0
       ? (Math.abs(savings) / result.baseline) * 100
       : undefined;
-  const projectedRatio =
-    result && result.baseline > 0
-      ? Math.min((result.counterfactual / result.baseline) * 100, 100)
-      : undefined;
-  const projectedHigher =
-    result != null && result.counterfactual > result.baseline;
 
   const featureOptions = useMemo(
     () => facets.map((f) => ({ value: f.feature, label: f.feature })),
@@ -162,228 +187,222 @@ export function WhatIfPanel({ catalog }: { catalog: CatalogModel[] }) {
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <ScenarioBuilder
-        range={range}
-        onRangeChange={setRange}
-        feature={feature}
-        onFeatureChange={setPickedFeature}
-        featureOptions={featureOptions}
-        featuresDisabled={facets.length === 0}
-        currentModel={currentModel}
-        onCurrentModelChange={setPickedCurrentModel}
-        currentModelOptions={currentModelSelectOptions}
-        currentModelDisabled={currentModelOptions.length === 0}
-        targetModel={targetModel}
-        onTargetModelChange={setTargetModel}
-        catalogByProvider={catalogByProvider}
-        catalogDisabled={catalog.length === 0}
-      />
+    <div className="playground-canvas flex flex-col gap-0">
+      <Card className="overflow-hidden border-border/60 bg-background/95 shadow-md shadow-black/3 backdrop-blur-sm dark:shadow-black/20">
+        {/* ── Playground-style header ── */}
+        <CardHeader className="flex-none space-y-0 border-b border-border/60 bg-linear-to-r from-brand-subtle/40 via-brand-subtle/10 to-transparent px-3 py-2.5 sm:px-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <CardTitle className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-foreground">
+              <div className="flex size-6 items-center justify-center rounded-lg border border-brand-border/60 bg-brand-subtle shadow-sm">
+                <Sparkles className="size-3 text-brand-strong" />
+              </div>
+              <span>What-if lab</span>
+            </CardTitle>
 
-      {facets.length === 0 && !facetsQuery.isPending ? (
-        <EmptyState
-          icon={Tag}
-          title="No feature-tagged traffic yet"
-          description={
-            <>
-              Tag requests with{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
-                metadata.feature
-              </code>{" "}
-              to simulate model swaps for this range.
-            </>
-          }
-        />
-      ) : !ready ? (
-        <EmptyState
-          icon={ArrowRightLeft}
-          title="Choose a target model"
-          description="Pick a feature and its current model, then select a target to reprice that traffic."
-        />
-      ) : resultQuery.isPending && !result ? (
-        <ResultSkeleton />
-      ) : resultQuery.isError ? (
-        <EmptyState
-          icon={Calculator}
-          title="Couldn't run the simulation"
-          description={
-            (resultQuery.error as Error)?.message ??
-            "Something went wrong. Try again in a moment."
-          }
-          tone="error"
-        />
-      ) : result ? (
-        <SimulationResult
-          result={result}
-          range={range}
-          isSaving={isSaving}
-          savings={savings}
-          deltaPct={deltaPct}
-          projectedRatio={projectedRatio}
-          projectedHigher={projectedHigher}
-          isRefreshing={resultQuery.isFetching && !resultQuery.isPending}
-        />
-      ) : null}
-    </div>
-  );
-}
+            <div className="hidden h-4 w-px shrink-0 bg-border/60 sm:block" />
 
-function ScenarioBuilder({
-  range,
-  onRangeChange,
-  feature,
-  onFeatureChange,
-  featureOptions,
-  featuresDisabled,
-  currentModel,
-  onCurrentModelChange,
-  currentModelOptions,
-  currentModelDisabled,
-  targetModel,
-  onTargetModelChange,
-  catalogByProvider,
-  catalogDisabled,
-}: {
-  range: WhatIfRange;
-  onRangeChange: (range: WhatIfRange) => void;
-  feature: string;
-  onFeatureChange: (feature: string) => void;
-  featureOptions: { value: string; label: string }[];
-  featuresDisabled: boolean;
-  currentModel: string;
-  onCurrentModelChange: (model: string) => void;
-  currentModelOptions: {
-    value: string;
-    label: string;
-    itemClassName?: string;
-  }[];
-  currentModelDisabled: boolean;
-  targetModel: string;
-  onTargetModelChange: (model: string) => void;
-  catalogByProvider: [string, string[]][];
-  catalogDisabled: boolean;
-}) {
-  return (
-    <Card
-      className={cn(
-        DASHBOARD_SURFACE_CLASS,
-        "axion-card gap-0 overflow-hidden py-0",
-      )}
-    >
-      <CardContent className="px-4 py-3.5 sm:px-5">
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40">
-            <Calculator className="size-3.5" />
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto sm:gap-2",
+                "scrollbar-none [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden",
+              )}
+            >
+              <ContextPill
+                icon={CalendarRange}
+                label={WHATIF_RANGE_LABELS[range]}
+                active
+              />
+              {feature ? (
+                <ContextPill icon={Tag} label={feature} />
+              ) : null}
+              {currentModel ? (
+                <ContextPill icon={Box} label={currentModel} mono />
+              ) : null}
+              {targetModel ? (
+                <ContextPill
+                  icon={ArrowRightLeft}
+                  label={targetModel}
+                  mono
+                  active
+                />
+              ) : null}
+
+              {isSimulating ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:text-[11px] dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-400">
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                  </span>
+                  Simulating
+                </span>
+              ) : result ? (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-brand-strong sm:text-[11px]">
+                  Results ready
+                </span>
+              ) : (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground/80 sm:text-[11px]">
+                  Ready
+                </span>
+              )}
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold tracking-tight text-foreground">
+        </CardHeader>
+
+        {/* ── Scenario composer ── */}
+        <div className="border-b border-border/60 bg-muted/10 px-4 py-4 sm:px-5">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-tight text-foreground">
                 Scenario
               </p>
-              <Badge
-                variant="outline"
-                className="border-border/60 bg-muted/40 text-[10px] font-semibold text-muted-foreground"
-              >
-                Live estimate
-              </Badge>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                Reprice a feature&apos;s logged traffic on a different model —
+                no routing changes required.
+              </p>
             </div>
-            <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
-              Reprice a feature&apos;s logged traffic on a different model —
-              no routing changes required.
-            </p>
-          </div>
-        </div>
-      </CardContent>
-
-      <div className="border-t border-border/60 px-4 py-3.5 sm:px-5">
-        <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Time range
-          </span>
-          <div
-            role="group"
-            aria-label="Time range"
-            className={cn(
-              DASHBOARD_SURFACE_INSET_CLASS,
-              "inline-flex w-full gap-0.5 p-0.5 sm:w-auto",
-            )}
-          >
-            {WHATIF_RANGES.map((r) => {
-              const active = range === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => onRangeChange(r)}
-                  className={cn(
-                    "flex-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-all duration-200 sm:flex-none",
-                    active
-                      ? "bg-card text-foreground shadow-sm ring-1 ring-border/60 dark:bg-muted/60"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {WHATIF_RANGE_LABELS[r]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_1fr] lg:items-end">
-          <LabeledFilterSelect
-            label="Feature"
-            icon={Tag}
-            value={feature}
-            onValueChange={onFeatureChange}
-            placeholder="Select feature"
-            disabled={featuresDisabled}
-            options={featureOptions}
-          />
-
-          <LabeledFilterSelect
-            label="Current model"
-            icon={Box}
-            value={currentModel}
-            onValueChange={onCurrentModelChange}
-            placeholder="Select model"
-            disabled={currentModelDisabled}
-            options={currentModelOptions}
-          />
-
-          <div
-            className="hidden items-center justify-center pb-2 lg:flex"
-            aria-hidden
-          >
-            <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-muted/40 text-muted-foreground transition-colors duration-200">
-              <ArrowRight className="size-3.5" />
+            <div
+              role="group"
+              aria-label="Time range"
+              className={cn(
+                DASHBOARD_SURFACE_INSET_CLASS,
+                "inline-flex w-full gap-0.5 p-0.5 sm:w-auto",
+              )}
+            >
+              {WHATIF_RANGES.map((r) => {
+                const active = range === r;
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRange(r)}
+                    className={cn(
+                      "flex-1 rounded-md px-2.5 py-1.5 text-[11px] font-medium transition-all duration-200 sm:flex-none",
+                      active
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-border/60 dark:bg-muted/60"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {WHATIF_RANGE_LABELS[r]}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <LabeledFilterSelect
-            label="Switch to"
-            icon={ArrowRightLeft}
-            value={targetModel}
-            onValueChange={onTargetModelChange}
-            placeholder="Select target"
-            disabled={catalogDisabled}
-            groupedDropdown
-          >
-            {catalogByProvider.map(([provider, models]) => (
-              <SelectGroup key={provider}>
-                <SelectLabel>
-                  {PROVIDER_LABELS[provider] ?? provider}
-                </SelectLabel>
-                {models.map((m) => (
-                  <SelectItem key={m} value={m} className="font-mono text-xs">
-                    {m}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </LabeledFilterSelect>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+            <LabeledFilterSelect
+              label="Feature"
+              icon={Tag}
+              value={feature}
+              onValueChange={setPickedFeature}
+              placeholder="Select feature"
+              disabled={facets.length === 0}
+              options={featureOptions}
+            />
+
+            <LabeledFilterSelect
+              label="Current model"
+              icon={Box}
+              value={currentModel}
+              onValueChange={setPickedCurrentModel}
+              placeholder="Select model"
+              disabled={currentModelOptions.length === 0}
+              options={currentModelSelectOptions}
+            />
+
+            <LabeledFilterSelect
+              label="Switch to"
+              icon={ArrowRightLeft}
+              value={targetModel}
+              onValueChange={setTargetModel}
+              placeholder="Select target"
+              disabled={catalog.length === 0}
+              groupedDropdown
+            >
+              {catalogByProvider.map(([provider, models]) => (
+                <SelectGroup key={provider}>
+                  <SelectLabel>
+                    {PROVIDER_LABELS[provider] ?? provider}
+                  </SelectLabel>
+                  {models.map((m) => (
+                    <SelectItem key={m} value={m} className="font-mono text-xs">
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+            </LabeledFilterSelect>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1">
+              ① Pick feature
+            </span>
+            <span className="text-muted-foreground/40">→</span>
+            <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1">
+              ② Choose models
+            </span>
+            <span className="text-muted-foreground/40">→</span>
+            <span className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1">
+              ③ Compare cost
+            </span>
+          </div>
         </div>
-      </div>
-    </Card>
+
+        {/* ── Results stage ── */}
+        <CardContent className="p-4 sm:p-5">
+          <div className="relative min-h-[320px] overflow-hidden rounded-xl border border-border/50 bg-linear-to-b from-muted/25 via-muted/10 to-background shadow-inner">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-8 bg-linear-to-b from-muted/30 to-transparent" />
+
+            <div className="relative p-4 sm:p-5">
+              {facets.length === 0 && !facetsQuery.isPending ? (
+                <EmptyStage
+                  icon={Tag}
+                  title="No feature-tagged traffic yet"
+                  description={
+                    <>
+                      Tag requests with{" "}
+                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground">
+                        metadata.feature
+                      </code>{" "}
+                      to simulate model swaps for this range.
+                    </>
+                  }
+                />
+              ) : !ready ? (
+                <EmptyStage
+                  icon={ArrowRightLeft}
+                  title="Compare models on real traffic"
+                  description="Pick a feature and its current model, then select a target to reprice that slice — like running a compare, but for cost."
+                  steps
+                />
+              ) : resultQuery.isPending && !result ? (
+                <ResultSkeleton />
+              ) : resultQuery.isError ? (
+                <EmptyStage
+                  icon={Calculator}
+                  title="Couldn't run the simulation"
+                  description={
+                    (resultQuery.error as Error)?.message ??
+                    "Something went wrong. Try again in a moment."
+                  }
+                  tone="error"
+                />
+              ) : result ? (
+                <SimulationResult
+                  result={result}
+                  range={range}
+                  isSaving={isSaving}
+                  savings={savings}
+                  deltaPct={deltaPct}
+                  isRefreshing={isSimulating && !resultQuery.isPending}
+                />
+              ) : null}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -393,8 +412,6 @@ function SimulationResult({
   isSaving,
   savings,
   deltaPct,
-  projectedRatio,
-  projectedHigher,
   isRefreshing,
 }: {
   result: WhatIfResult;
@@ -402,296 +419,307 @@ function SimulationResult({
   isSaving: boolean;
   savings: number;
   deltaPct: number | undefined;
-  projectedRatio: number | undefined;
-  projectedHigher: boolean;
   isRefreshing: boolean;
 }) {
   const nearZero = Math.abs(savings) < 0.005;
 
   return (
-    <Card
+    <div
       className={cn(
-        DASHBOARD_SURFACE_CLASS,
-        "axion-card gap-0 overflow-hidden py-0 transition-opacity duration-200",
+        "flex flex-col gap-4 transition-opacity duration-200",
         isRefreshing && "opacity-70",
       )}
     >
-      <CardContent className="px-4 py-3.5 sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">
-              Simulation result
-            </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <ModelChip>{result.currentModel}</ModelChip>
-              <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
-              <ModelChip accent>{result.targetModel}</ModelChip>
-              <span className="text-[11px] text-muted-foreground">
-                for{" "}
-                <span className="font-medium text-foreground">
-                  {result.feature}
-                </span>
-              </span>
-            </div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <Badge
-              variant="outline"
-              className="border-border/60 bg-muted/40 text-[10px] font-semibold text-muted-foreground"
-            >
-              {WHATIF_RANGE_LABELS[range]}
-            </Badge>
-            <Badge
-              variant="outline"
-              className="border-border/60 bg-muted/40 text-[10px] font-semibold tabular-nums text-muted-foreground"
-            >
-              {result.requestCount.toLocaleString()} request
-              {result.requestCount === 1 ? "" : "s"}
-            </Badge>
-          </div>
-        </div>
-      </CardContent>
+      {/* Summary strip — mirrors CompareSummaryBar */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-xs shadow-sm",
+          nearZero
+            ? "border-border/50 bg-linear-to-r from-muted/40 via-background to-background"
+            : isSaving
+              ? "border-emerald-500/25 bg-linear-to-r from-emerald-500/10 via-background to-background"
+              : "border-amber-500/25 bg-linear-to-r from-amber-500/10 via-background to-background",
+        )}
+      >
+        <span className="font-semibold uppercase tracking-wide text-muted-foreground">
+          Summary
+        </span>
 
-      <div className="border-t border-border/60 px-4 py-4 sm:px-5">
-        <div
-          className={cn(
-            "relative overflow-hidden rounded-xl border px-4 py-4 transition-colors duration-300 sm:px-5 sm:py-5",
-            nearZero
-              ? "border-border/50 bg-muted/15"
-              : isSaving
-                ? "border-emerald-500/25 bg-emerald-500/5 dark:bg-emerald-500/8"
-                : "border-amber-500/25 bg-amber-500/5 dark:bg-amber-500/8",
+        <span className="inline-flex items-center gap-1.5 text-foreground">
+          {nearZero ? (
+            <Calculator className="size-3.5 text-muted-foreground" />
+          ) : isSaving ? (
+            <TrendingDown className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <TrendingUp className="size-3.5 text-amber-600 dark:text-amber-400" />
           )}
+          <span className="text-muted-foreground">
+            {nearZero
+              ? "Difference:"
+              : isSaving
+                ? "Est. savings:"
+                : "Est. extra:"}
+          </span>
+          <span
+            className={cn(
+              "font-semibold tabular-nums",
+              nearZero
+                ? "text-foreground"
+                : isSaving
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-amber-700 dark:text-amber-400",
+            )}
+          >
+            {nearZero ? "$0.00" : usd(savings)}
+          </span>
+          {deltaPct != null && !nearZero ? (
+            <span
+              className={cn(
+                "rounded-full border px-1.5 py-px text-[10px] font-semibold tabular-nums",
+                isSaving
+                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+              )}
+            >
+              {isSaving ? "−" : "+"}
+              {deltaPct.toFixed(1)}%
+            </span>
+          ) : null}
+        </span>
+
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+          <Tag className="size-3.5" />
+          <span className="font-medium text-foreground">{result.feature}</span>
+        </span>
+
+        <Badge
+          variant="outline"
+          className="border-border/60 bg-muted/40 text-[10px] font-semibold text-muted-foreground"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <div
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-lg transition-transform duration-200",
-                    nearZero
-                      ? "bg-muted/60 text-muted-foreground"
-                      : isSaving
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                  )}
-                >
-                  {isSaving || nearZero ? (
-                    <TrendingDown className="size-4" />
-                  ) : (
-                    <TrendingUp className="size-4" />
-                  )}
-                </div>
-                <span className="text-xs font-medium text-muted-foreground">
-                  {nearZero
-                    ? "Estimated difference"
-                    : isSaving
-                      ? "Estimated savings"
-                      : "Estimated extra cost"}
-                </span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
-                <span
-                  className={cn(
-                    "text-[2rem] font-semibold tabular-nums leading-none tracking-tight transition-colors duration-300",
-                    nearZero
-                      ? "text-foreground"
-                      : isSaving
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-amber-600 dark:text-amber-500",
-                  )}
-                >
-                  {nearZero ? "$0.00" : usd(savings)}
-                </span>
-                {deltaPct != null && !nearZero ? (
-                  <span
-                    className={cn(
-                      "rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-                      isSaving
-                        ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                        : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-                    )}
-                  >
-                    {isSaving ? "−" : "+"}
-                    {deltaPct.toFixed(1)}%
-                  </span>
-                ) : null}
-              </div>
-
-              <p className="mt-2 text-xs leading-snug text-muted-foreground">
-                {nearZero
-                  ? "Target rates match this slice closely"
-                  : isSaving
-                    ? "Lower spend if this traffic ran on the target model"
-                    : "Higher spend if this traffic ran on the target model"}
-              </p>
-            </div>
-
-            {deltaPct != null && !nearZero ? (
-              <div className="w-full sm:max-w-44">
-                <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>vs baseline</span>
-                  <span className="font-semibold tabular-nums text-foreground">
-                    {deltaPct.toFixed(0)}%
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/70">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-500 ease-out",
-                      isSaving ? "bg-emerald-500" : "bg-amber-500",
-                    )}
-                    style={{
-                      width: `${Math.min(Math.max(deltaPct, 0), 100)}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <MetricOverviewCard
-            label="Actual (baseline)"
-            value={usd(result.baseline)}
-            icon={Calculator}
-            iconClassName="bg-brand-subtle text-brand-strong ring-1 ring-brand-border/40"
-            hint="What you actually paid for this slice"
-          />
-          <MetricOverviewCard
-            label="Projected on target"
-            value={usd(result.counterfactual)}
-            icon={ArrowRightLeft}
-            iconClassName="bg-violet-500/10 text-violet-600 dark:text-violet-400"
-            valueClassName={
-              projectedHigher ? "text-amber-600 dark:text-amber-500" : undefined
-            }
-            progress={projectedRatio}
-            progressClassName={
-              projectedHigher ? "bg-amber-500" : "bg-violet-500"
-            }
-            hint="Re-priced at the target model's rates"
-          />
-        </div>
+          {WHATIF_RANGE_LABELS[range]}
+        </Badge>
+        <Badge
+          variant="outline"
+          className="border-border/60 bg-muted/40 text-[10px] font-semibold tabular-nums text-muted-foreground"
+        >
+          {result.requestCount.toLocaleString()} request
+          {result.requestCount === 1 ? "" : "s"}
+        </Badge>
       </div>
 
-      <div className="border-t border-border/60 px-4 py-3 sm:px-5">
-        <div className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-          <Info className="mt-0.5 size-3.5 shrink-0 opacity-70" />
-          <p>
-            Estimate reuses recorded token counts. Tokenizers, output length,
-            caching, and reasoning tokens differ across models — treat this as
-            directional. For reasoning models (o-series / GPT-5) the target cost
-            is slightly overstated, so real savings are likely a little higher.
-          </p>
-        </div>
+      {/* Side-by-side compare columns */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <CompareColumn
+          label="Actual"
+          subtitle="Baseline spend"
+          model={result.currentModel}
+          value={usd(result.baseline)}
+          hint="What you actually paid for this slice"
+          tone="baseline"
+        />
+        <CompareColumn
+          label="Projected"
+          subtitle="On target model"
+          model={result.targetModel}
+          value={usd(result.counterfactual)}
+          hint="Re-priced at the target model's rates"
+          tone={
+            nearZero ? "neutral" : isSaving ? "saving" : "costlier"
+          }
+          badge={
+            nearZero
+              ? "Similar"
+              : isSaving
+                ? "Cheaper"
+                : "Costlier"
+          }
+        />
       </div>
-    </Card>
+
+      <div className="flex items-start gap-2 rounded-lg border border-border/50 bg-background/80 px-3.5 py-3 text-[11px] leading-relaxed text-muted-foreground">
+        <Info className="mt-0.5 size-3.5 shrink-0 opacity-70" />
+        <p>
+          Estimate reuses recorded token counts. Tokenizers, output length,
+          caching, and reasoning tokens differ across models — treat this as
+          directional. For reasoning models (o-series / GPT-5) the target cost
+          is slightly overstated, so real savings are likely a little higher.
+        </p>
+      </div>
+    </div>
   );
 }
 
-function ModelChip({
-  children,
-  accent = false,
+function CompareColumn({
+  label,
+  subtitle,
+  model,
+  value,
+  hint,
+  tone,
+  badge,
 }: {
-  children: React.ReactNode;
-  accent?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex max-w-full truncate rounded-md border px-1.5 py-0.5 font-mono text-[11px] font-medium",
-        accent
-          ? "border-brand-border/50 bg-brand-subtle/60 text-brand-strong"
-          : "border-border/60 bg-muted/40 text-foreground",
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-function EmptyState({
-  icon: Icon,
-  title,
-  description,
-  tone = "default",
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  description: React.ReactNode;
-  tone?: "default" | "error";
+  label: string;
+  subtitle: string;
+  model: string;
+  value: string;
+  hint: string;
+  tone: "baseline" | "saving" | "costlier" | "neutral";
+  badge?: string;
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center px-5 py-10 text-center",
-        tone === "error"
-          ? "rounded-xl border border-red-300/60 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20"
-          : DASHBOARD_SURFACE_MUTED_CLASS,
+        "flex flex-col overflow-hidden rounded-xl border bg-background/95 shadow-sm transition-colors duration-200",
+        tone === "baseline" && "border-border/60",
+        tone === "neutral" && "border-border/60",
+        tone === "saving" && "border-emerald-500/25",
+        tone === "costlier" && "border-amber-500/25",
       )}
     >
       <div
         className={cn(
-          "mb-3 flex size-10 items-center justify-center rounded-lg border",
-          tone === "error"
-            ? "border-red-300/50 bg-red-500/10 text-red-600 dark:border-red-900/40 dark:text-red-400"
-            : "border-border/60 bg-muted/40 text-muted-foreground",
+          "flex flex-col gap-2 border-b px-3.5 py-2.5",
+          tone === "baseline" && "border-border/60 bg-muted/15",
+          tone === "neutral" && "border-border/60 bg-muted/15",
+          tone === "saving" &&
+            "border-emerald-500/20 bg-emerald-500/5 dark:bg-emerald-500/8",
+          tone === "costlier" &&
+            "border-amber-500/20 bg-amber-500/5 dark:bg-amber-500/8",
         )}
       >
-        <Icon className="size-4" />
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-sm font-semibold text-foreground">
+                {label}
+              </span>
+              {badge ? (
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "text-[10px] font-semibold",
+                    tone === "saving" &&
+                      "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                    tone === "costlier" &&
+                      "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+                    (tone === "baseline" || tone === "neutral") &&
+                      "border-border/60 bg-muted/40 text-muted-foreground",
+                  )}
+                >
+                  {badge}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="border-border/60 bg-background text-[10px] text-muted-foreground"
+                >
+                  Logged
+                </Badge>
+              )}
+            </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {subtitle}
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex max-w-full truncate rounded-md border border-border/60 bg-background/80 px-1.5 py-0.5 font-mono text-[11px] font-medium text-foreground">
+          {model}
+        </span>
       </div>
-      <p
-        className={cn(
-          "text-sm font-medium",
-          tone === "error"
-            ? "text-red-700 dark:text-red-300"
-            : "text-foreground",
-        )}
-      >
-        {title}
-      </p>
-      <p
-        className={cn(
-          "mx-auto mt-1.5 max-w-md text-xs leading-relaxed",
-          tone === "error"
-            ? "text-red-600/90 dark:text-red-300/90"
-            : "text-muted-foreground",
-        )}
-      >
-        {description}
-      </p>
+
+      <div className="flex flex-1 flex-col gap-2 px-3.5 py-4">
+        <span
+          className={cn(
+            "text-[1.75rem] font-semibold tabular-nums leading-none tracking-tight",
+            tone === "saving" && "text-emerald-600 dark:text-emerald-400",
+            tone === "costlier" && "text-amber-600 dark:text-amber-500",
+            (tone === "baseline" || tone === "neutral") && "text-foreground",
+          )}
+        >
+          {value}
+        </span>
+        <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
+      </div>
+    </div>
+  );
+}
+
+function EmptyStage({
+  icon: Icon,
+  title,
+  description,
+  tone = "default",
+  steps = false,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  description: React.ReactNode;
+  tone?: "default" | "error";
+  steps?: boolean;
+}) {
+  if (tone === "error") {
+    return (
+      <div className="flex min-h-[280px] flex-col items-center justify-center gap-3 rounded-xl border border-red-300/60 bg-red-50/60 px-5 py-10 text-center dark:border-red-900/40 dark:bg-red-950/20">
+        <div className="flex size-10 items-center justify-center rounded-lg border border-red-300/50 bg-red-500/10 text-red-600 dark:border-red-900/40 dark:text-red-400">
+          <Icon className="size-4" />
+        </div>
+        <p className="text-sm font-medium text-red-700 dark:text-red-300">
+          {title}
+        </p>
+        <p className="mx-auto max-w-md text-xs leading-relaxed text-red-600/90 dark:text-red-300/90">
+          {description}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[280px] flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+      <div className="relative">
+        <div className="absolute -inset-6 rounded-full bg-brand/10 blur-2xl" />
+        <div className="relative flex size-16 items-center justify-center rounded-3xl border border-brand-border/80 bg-linear-to-br from-brand-subtle via-brand-subtle/60 to-background shadow-lg shadow-brand-border/30 sm:size-20">
+          <Icon className="size-7 text-brand-strong sm:size-9" />
+          <div className="absolute inset-0 rounded-3xl bg-linear-to-br from-white/50 to-transparent dark:from-white/5" />
+        </div>
+      </div>
+
+      <div className="flex max-w-md flex-col gap-2">
+        <p className="text-lg font-semibold tracking-tight text-foreground">
+          {title}
+        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      </div>
+
+      {steps ? (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+          <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">
+            ① Select feature
+          </span>
+          <span className="text-muted-foreground/40">→</span>
+          <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">
+            ② Pick target model
+          </span>
+          <span className="text-muted-foreground/40">→</span>
+          <span className="rounded-full border border-border/60 bg-muted/30 px-3 py-1">
+            ③ See projected cost
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function ResultSkeleton() {
   return (
-    <Card
-      className={cn(
-        DASHBOARD_SURFACE_CLASS,
-        "gap-0 overflow-hidden py-0 shadow-sm",
-      )}
-    >
-      <CardContent className="px-4 py-3.5 sm:px-5">
-        <Skeleton className="h-4 w-28" />
-        <div className="mt-2.5 flex gap-2">
-          <Skeleton className="h-6 w-28 rounded-md" />
-          <Skeleton className="h-6 w-32 rounded-md" />
-        </div>
-      </CardContent>
-      <div className="border-t border-border/60 px-4 py-4 sm:px-5">
-        <Skeleton className="h-32 w-full rounded-xl" />
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <Skeleton className="h-28 rounded-xl" />
-          <Skeleton className="h-28 rounded-xl" />
-        </div>
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-11 w-full rounded-xl" />
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
       </div>
-      <div className="border-t border-border/60 px-4 py-3 sm:px-5">
-        <Skeleton className="h-8 w-full" />
-      </div>
-    </Card>
+      <Skeleton className="h-14 w-full rounded-lg" />
+    </div>
   );
 }

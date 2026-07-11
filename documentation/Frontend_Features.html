@@ -1068,7 +1068,7 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Audit &amp; Save</div>
             <ul class="feature-list">
-              <li>Violations table (timestamp, type, reason, action taken, model)</li>
+              <li>Violations table (type icon, time, guardrail, status, model, reason)</li>
               <li>Section-header Save/Reset with unsaved-changes indicator</li>
             </ul>
           </div>
@@ -1112,7 +1112,7 @@
             <li>Configuration: neutral budget-enforcement master toggle, then a 2-column card grid (monthly budget + alert thresholds, full-width enforcement policy) with status pills and segmented policy controls — matches Guardrails Configuration layout</li>
             <li>Fallback model picker uses the same searchable ModelCombobox as Playground settings (provider-grouped, search-to-filter, no Auto option)</li>
             <li>Cost anomaly detection as its own section card (multiplier × average, minimum daily spend), independent of budget enforcement</li>
-            <li>What-if calculator: scenario builder (time-range segmented control + feature / current → target model) with a hero savings/extra-cost delta, baseline vs projected metric cards, and directional disclaimer via <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code></li>
+            <li>What-if lab (playground-style): brand header with live context pills, scenario composer (time-range + feature / current → target), and a compare stage with summary strip + side-by-side Actual vs Projected columns via <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/api/whatif</code></li>
             <li>Anomalies table: detected daily spend spikes; Activity stacks recent alerts/actions + billing history (no nested tabs)</li>
             <li>Live budget status and spend forecast remain on <strong>Cost Analytics</strong> (<code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg-subtle);padding:2px 6px;border-radius:4px">/dashboard/cost</code>) with an in-page link from Configuration</li>
             <li>Header Save/Reset with unsaved / up-to-date badges; mobile sticky save footer when Configuration has changes</li>
@@ -1236,7 +1236,7 @@
           <div class="card">
             <div class="card-title"><span class="dot"></span>Evaluations</div>
             <ul class="feature-list">
-              <li>Evaluations table (type icon, time, model, confidence, explanation, risk pill) with row-size selector, numbered pagination, and request-logs link — click a row for the detail drawer</li>
+              <li>Evaluations table (type icon, time, model, risk pill, confidence, explanation) with row-size selector, numbered pagination, and request-logs link — click a row for the detail drawer</li>
               <li>Click a row → detail drawer with the verdict plus extracted Prompt &amp; Response (full JSON via View in Request Logs)</li>
               <li>Risk pills (Low/Medium/High) and confidence tinted green→amber→red by trustworthiness</li>
             </ul>

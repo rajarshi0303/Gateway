@@ -27,6 +27,11 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { PROVIDER_LABELS } from "@/lib/validations/provider-keys";
 import {
@@ -451,13 +456,28 @@ function scoreLabel(score: number): string {
   return "Poor";
 }
 
-const SCORE_COMPONENT_BARS: Record<string, string> = {
+const SCORE_COMPONENT_DOT: Record<string, string> = {
   reliability: "bg-emerald-500",
   latency: "bg-primary",
   trustworthiness: "bg-violet-500",
 };
 
-function ScoreComponentRow({
+const SCORE_COMPONENT_BAR: Record<string, string> = {
+  reliability: "bg-emerald-500/80",
+  latency: "bg-primary/80",
+  trustworthiness: "bg-violet-500/80",
+};
+
+// Short labels for the compact strip; full names stay in tooltips.
+const SCORE_COMPONENT_SHORT: Record<string, string> = {
+  reliability: "Reliability",
+  latency: "Latency",
+  trustworthiness: "Trust",
+};
+
+// Compact metric cell — label + value + thin bar + weight. Designed to sit in a
+// 2–3 column strip so the score block stays short instead of stretching bars.
+function ScoreComponentCell({
   componentKey,
   label,
   value,
@@ -468,38 +488,53 @@ function ScoreComponentRow({
   value: number;
   weight: number;
 }) {
-  const bar =
-    SCORE_COMPONENT_BARS[componentKey] ?? "bg-muted-foreground";
+  const dot = SCORE_COMPONENT_DOT[componentKey] ?? "bg-muted-foreground";
+  const bar = SCORE_COMPONENT_BAR[componentKey] ?? "bg-muted-foreground/70";
+  const shortLabel = SCORE_COMPONENT_SHORT[componentKey] ?? label;
   const weightPct = Math.round(weight * 100);
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <span className="w-[5.5rem] shrink-0 text-[11px] text-muted-foreground">
-          {label}
-        </span>
-        <div className="min-w-0 flex-1 overflow-hidden rounded-full bg-muted/70">
-          <div
-            className={cn(
-              "h-1 rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
-              bar,
-            )}
-            style={{ width: `${value}%` }}
-          />
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className="group flex cursor-default flex-col gap-1.5 bg-muted/15 px-2.5 py-2 transition-colors hover:bg-muted/35">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                className={cn("size-1.5 shrink-0 rounded-full", dot)}
+                aria-hidden
+              />
+              <span className="truncate text-[10px] font-medium text-muted-foreground">
+                {shortLabel}
+              </span>
+            </div>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-foreground">
+              {value}
+            </span>
+          </div>
+          <div className="h-0.5 w-full overflow-hidden rounded-full bg-muted/80">
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none",
+                bar,
+              )}
+              style={{ width: `${value}%` }}
+            />
+          </div>
+          <span className="text-[9px] tabular-nums text-muted-foreground/55">
+            {weightPct}% weight
+          </span>
         </div>
-        <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-foreground">
-          {value}
-          <span className="ml-1 text-muted-foreground/60">{weightPct}%</span>
-        </span>
-      </div>
-    </div>
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}: {value}/100 · {weightPct}% of score
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
 // Per-response quality score with its component breakdown (backend migration
-// 040). Renders the headline number, each contributing component's sub-score +
-// weight, and — when trustworthiness wasn't sampled — a note so a 2-signal score
-// isn't mistaken for a full one.
+// 040). Compact strip: headline score is primary; components sit in a short
+// grid so the block stays easy to scan without dominating the drawer.
 function ResponseScoreSection({
   score,
   breakdown,
@@ -518,18 +553,13 @@ function ResponseScoreSection({
   const hasTrust = breakdown?.components.trustworthiness != null;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-3.5 text-muted-foreground/60" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Response Score
-          </h3>
-        </div>
-        <div className="flex items-center gap-1.5">
+    <Section title="Response Score" icon={Sparkles}>
+      <div className="overflow-hidden rounded-lg border border-border/60">
+        {/* Headline — score is the visual anchor */}
+        <div className="flex items-baseline gap-2.5 bg-muted/20 px-3.5 py-2.5">
           <span
             className={cn(
-              "font-mono text-sm font-semibold tabular-nums leading-none",
+              "font-mono text-2xl font-semibold tabular-nums leading-none tracking-tight",
               scoreNumberTone(score),
             )}
           >
@@ -543,43 +573,41 @@ function ResponseScoreSection({
           >
             {scoreLabel(score)}
           </span>
+          <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/50">
+            / 100
+          </span>
         </div>
+
+        {components.length > 0 && (
+          <div
+            className={cn(
+              "grid gap-px border-t border-border/50 bg-border/40",
+              components.length >= 3 ? "grid-cols-3" : "grid-cols-2",
+            )}
+          >
+            {components.map((c) => (
+              <ScoreComponentCell
+                key={c.key}
+                componentKey={c.key}
+                label={RESPONSE_SCORE_COMPONENT_LABELS[c.key] ?? c.key}
+                value={c.value}
+                weight={c.weight}
+              />
+            ))}
+          </div>
+        )}
+
+        {breakdown && !hasTrust && (
+          <div className="flex items-start gap-1.5 border-t border-border/50 bg-muted/10 px-3 py-1.5">
+            <Info className="mt-px size-3 shrink-0 text-muted-foreground/60" />
+            <p className="text-[10px] leading-snug text-muted-foreground">
+              Trustworthiness wasn&apos;t sampled — scored on remaining signals
+              (re-normalized), not penalized.
+            </p>
+          </div>
+        )}
       </div>
-
-      {(components.length > 0 || (breakdown && !hasTrust)) && (
-        <div className="rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-          {components.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              {components.map((c) => (
-                <ScoreComponentRow
-                  key={c.key}
-                  componentKey={c.key}
-                  label={RESPONSE_SCORE_COMPONENT_LABELS[c.key] ?? c.key}
-                  value={c.value}
-                  weight={c.weight}
-                />
-              ))}
-            </div>
-          )}
-
-          {breakdown && !hasTrust && (
-            <div
-              className={cn(
-                "flex gap-2",
-                components.length > 0 &&
-                  "mt-2 border-t border-border/50 pt-2",
-              )}
-            >
-              <Info className="mt-px size-3 shrink-0 text-muted-foreground/70" />
-              <p className="text-[10px] leading-relaxed text-muted-foreground">
-                Trustworthiness wasn&apos;t sampled — scored on remaining
-                signals (re-normalized), not penalized.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+    </Section>
   );
 }
 
